@@ -887,6 +887,55 @@
           }
         }
       }
+    },
+    "/admin/overview": {
+      "get": {
+        "operationId": "getAdminOverview",
+        "summary": "Conteos operativos agregados, solo admin",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resumen de perfiles de negocio, sin datos personales",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "profileCount",
+                    "enabledProfileCount",
+                    "sampledAt"
+                  ],
+                  "properties": {
+                    "profileCount": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "enabledProfileCount": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "sampledAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token inválido o ausente"
+          },
+          "403": {
+            "description": "Perfil no activo o rol admin ausente"
+          }
+        }
+      }
     }
   },
   "components": {

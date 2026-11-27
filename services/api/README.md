@@ -1,5 +1,7 @@
 # API principal · NestJS + TypeScript
 
+**Vista operativa del equipo · 26/11/2026:** `GET /api/v1/admin/overview` requiere JWT, perfil activo y rol `admin`; devuelve solo cantidad de perfiles totales/habilitados y hora de consulta. Contrato en OpenAPI; no habilita lectura de hábitos ni biometría ajenos. [Seed local, acceso y validación](../../apps/web/docs/interaccion-equipo-2026-11-26.md).
+
 **Actividad operativa · 26/11/2026:** con observabilidad habilitada, la API expone perfiles activos en ventana de 5 minutos y peticiones en curso, sin IDs en etiquetas. El conteo solo acepta perfiles verificados por el guard y respuestas exitosas. Definiciones, caducidad y límites en el [panel de exposición](../../infrastructure/observability/exposicion.md).
 
 **Docker · 20/11/2026:** el [arranque completo](../../README.md#instalación-y-ejecución) incluye tareas opt-in `migrate` y `profile` del perfil Compose `tools`. `migrate` usa la etapa `migration` de la imagen para aplicar el ledger y preparar permisos en la base dedicada; `profile` reutiliza el aprovisionamiento existente con el rol runtime y un subject Keycloak suministrado explícitamente. Son tareas de una ejecución, no servidores ni semillas automáticas. La [verificación web real](../../scripts/verify-docker-web.mjs) comprobó React/Keycloak/API local con lecturas 200, perfil ausente 403 y logout; no acredita sesión móvil ni despliegue público.

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { weeklyValues } from "@/shared/fixtures/demo";
 import { weekdayLabels } from "@/features/habits/data/model";
 
@@ -17,9 +17,10 @@ export function Chart({
   todayIndex?: number;
   detailsByDay?: string[];
 }) {
+  const gradientId = useId().replaceAll(":", "");
   const [hovered, setHovered] = useState<number | null>(null);
-  const [chartType, setChartType] = useState<"bars" | "area">("bars");
-  const safeValues = values.length ? values : weeklyValues;
+  const [chartType, setChartType] = useState<"bars" | "area">("area");
+  const safeValues = values.length ? values.map(v => Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0) : [0, 0, 0, 0, 0, 0, 0];
 
   const ariaSummary = safeValues
     .map(
@@ -46,19 +47,23 @@ export function Chart({
     return { x, y, value: clamped };
   });
 
-  const polylinePoints = points.map((p) => `${p.x},${p.y}`).join(" ");
+  const linePath = points.map((p, i) => {
+    if (!i) return `M ${p.x},${p.y}`;
+    const previous = points[i - 1], mid = (previous.x + p.x) / 2;
+    return `C ${mid},${previous.y} ${mid},${p.y} ${p.x},${p.y}`;
+  }).join(" ");
   const areaPath =
     points.length > 1
       ? `M ${points[0].x},${padY + usableH} ` +
-        points.map((p) => `L ${p.x},${p.y}`).join(" ") +
+        `L ${points[0].x},${points[0].y} ${linePath.slice(linePath.indexOf("C"))}` +
         ` L ${points[points.length - 1].x},${padY + usableH} Z`
       : "";
 
   return (
-    <div className="qc-animated-chart-wrapper">
+    <div className="qc-animated-chart-wrapper" onMouseLeave={() => setHovered(null)}>
       {expanded && (
         <div
-          className="row-between"
+          className="chart-toolbar"
           style={{ marginBottom: "0.75rem", flexWrap: "wrap", gap: "0.5rem" }}
         >
           <div className="tabs" role="group" aria-label="Tipo de visualización">
@@ -79,6 +84,7 @@ export function Chart({
               Curva de tendencia
             </button>
           </div>
+          <div className="chart-detail-slot" aria-live="polite">
           {hovered !== null && (
             <span className="ai-badge" role="status">
               {weekdayLabels[hovered] || labels[hovered]}
@@ -87,6 +93,7 @@ export function Chart({
               {detailsByDay?.[hovered] ? ` · ${detailsByDay[hovered]}` : ""}
             </span>
           )}
+          </div>
         </div>
       )}
 
@@ -118,7 +125,7 @@ export function Chart({
                   className={`bar-column ${isToday ? "is-today" : ""}`}
                   key={i}
                   onMouseEnter={() => setHovered(i)}
-                  onMouseLeave={() => setHovered(null)}
+
                 >
                   <div className="bar-track">
                     <span
@@ -143,7 +150,7 @@ export function Chart({
       ) : (
         <div
           className="qc-svg-chart-container"
-          role="img"
+          role="group"
           aria-label={`Gráfica de tendencia: ${ariaSummary}`}
         >
           <svg
@@ -151,14 +158,14 @@ export function Chart({
             className="qc-trend-svg"
           >
             <defs>
-              <linearGradient id="qcAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#0EA5E9" stopOpacity="0.45" />
-                <stop offset="100%" stopColor="#275BC0" stopOpacity="0.02" />
+              <linearGradient id={`${gradientId}-area`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--qc-icon-active)" stopOpacity="0.45" />
+                <stop offset="100%" stopColor="var(--qc-action)" stopOpacity="0.02" />
               </linearGradient>
-              <linearGradient id="qcLineGrad" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#275BC0" />
-                <stop offset="50%" stopColor="#0EA5E9" />
-                <stop offset="100%" stopColor="#10B981" />
+              <linearGradient id={`${gradientId}-line`} x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="var(--qc-action)" />
+                <stop offset="50%" stopColor="var(--qc-icon-active)" />
+                <stop offset="100%" stopColor="var(--qc-focus)" />
               </linearGradient>
             </defs>
             {[0, 50, 100].map((lvl) => {
@@ -188,17 +195,18 @@ export function Chart({
             {areaPath && (
               <path
                 d={areaPath}
-                fill="url(#qcAreaGrad)"
+                fill={`url(#${gradientId}-area)`}
                 className="qc-animated-area"
               />
             )}
-            <polyline
+            <path
               fill="none"
-              stroke="url(#qcLineGrad)"
+              stroke={`url(#${gradientId}-line)`}
               strokeWidth="3.5"
               strokeLinecap="round"
               strokeLinejoin="round"
-              points={polylinePoints}
+              d={linePath}
+              pathLength={1}
               className="qc-animated-line"
             />
             {points.map((p, idx) => {
@@ -206,6 +214,13 @@ export function Chart({
               return (
                 <g
                   key={idx}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`${dates?.[idx] || labels[idx]}: ${p.value}%`}
+                  onFocus={() => setHovered(idx)}
+                  onBlur={() => setHovered(null)}
+                  onClick={() => setHovered(idx)}
+                  onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setHovered(idx); } }}
                   onMouseEnter={() => setHovered(idx)}
                   onMouseLeave={() => setHovered(null)}
                   style={{ cursor: "pointer" }}

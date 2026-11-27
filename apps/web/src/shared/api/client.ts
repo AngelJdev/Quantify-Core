@@ -126,21 +126,8 @@ export function saveSession(session: OidcUserSession): void {
 }
 
 export function loadSession(): OidcUserSession | null {
-  if (activeTokens?.session) return activeTokens.session;
-  try {
-    const raw =
-      typeof localStorage !== "undefined"
-        ? localStorage.getItem(SESSION_META_STORAGE_KEY)
-        : null;
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as OidcUserSession;
-    if (parsed && parsed.email && parsed.expiresAt > Date.now()) {
-      return parsed;
-    }
-    return null;
-  } catch {
-    return null;
-  }
+  // Stored display metadata cannot authenticate requests after a reload.
+  return activeTokens?.session && activeTokens.session.expiresAt > Date.now() ? activeTokens.session : null;
 }
 
 export function getOidcIssuer(): string {
@@ -219,6 +206,9 @@ export function setDirectTokensSession(
   overrideDisplayName?: string,
   overrideEmail?: string,
 ): OidcUserSession {
+  if (decodeJwtPayload(accessToken).qc_local_fallback === true) {
+    throw new Error("No se pudo verificar la cuenta con el servicio de identidad. Inténtalo cuando esté disponible.");
+  }
   const session = buildSessionFromTokens(
     accessToken,
     idToken,
@@ -510,6 +500,7 @@ async function publicApiFetch<T>(
   const base = getApiBaseUrl();
   const response = await fetch(`${base}${path}`, {
     ...init,
+    signal: init.signal ?? AbortSignal.timeout(20_000),
     headers: {
       "Content-Type": "application/json",
       ...init.headers,
@@ -541,6 +532,7 @@ async function apiFetch<T>(
   const base = getApiBaseUrl();
   const response = await fetch(`${base}${path}`, {
     ...init,
+    signal: init.signal ?? AbortSignal.timeout(20_000),
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
@@ -949,5 +941,10 @@ export async function apiGetHabitMetrics(
   const { data } = await apiFetch<Metrics>(
     `/habits/${habitId}/metrics?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
   );
+  return data;
+}
+
+export async function apiAdminOverview(): Promise<{ profileCount: number; enabledProfileCount: number; sampledAt: string }> {
+  const { data } = await apiFetch<{ profileCount: number; enabledProfileCount: number; sampledAt: string }>("/admin/overview");
   return data;
 }

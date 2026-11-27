@@ -459,84 +459,15 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     try {
       const [apiProfile, initialHabits, extProfile, evidenceList] =
         await Promise.all([
-          apiGetProfile().catch(() => ({
-            id: session.subject,
-            timeZone: "America/Mexico_City",
-            roles: session.roles,
-            status: "active" as const,
-          })),
-          apiListHabits().catch(() => []),
+          apiGetProfile(),
+          apiListHabits(),
           apiGetExtendedProfile().catch(
             (): Record<string, unknown> => ({}),
           ),
           apiListEvidence().catch(() => []),
         ]);
 
-      let apiHabits = initialHabits;
-      // Seed 3 initial production habits if a brand-new user has 0 habits
-      if (apiHabits.length === 0) {
-        const zone = apiProfile.timeZone || "America/Mexico_City";
-        const today = getBusinessDateInZone(zone);
-        const seeds: Array<{
-          name: string;
-          targetValue: number;
-          unit: string;
-          detail: string;
-          intention: string;
-          color: HabitView["color"];
-          icon: IconName;
-        }> = [
-          {
-            name: "Hidratación diaria",
-            targetValue: 8,
-            unit: "vasos",
-            detail: "Por la mañana",
-            intention: "Mantener energía y claridad mental durante el día",
-            color: "blue",
-            icon: "habitos",
-          },
-          {
-            name: "Lectura y enfoque técnico",
-            targetValue: 30,
-            unit: "min",
-            detail: "Por la noche",
-            intention: "Aprender algo nuevo cada día sin distracciones",
-            color: "cyan",
-            icon: "lectura",
-          },
-          {
-            name: "Caminata activa",
-            targetValue: 6000,
-            unit: "pasos",
-            detail: "Por la mañana",
-            intention: "Cuidar mi salud física y reducir el estrés académico",
-            color: "emerald",
-            icon: "movimiento",
-          },
-        ];
-        const createdSeeds = [];
-        for (const s of seeds) {
-          try {
-            const c = await apiCreateHabit({
-              name: s.name,
-              targetValue: s.targetValue,
-              unit: s.unit,
-              timeZone: zone,
-              schedule: { weekdays: [1, 2, 3, 4, 5, 6, 7], effectiveFrom: today },
-            });
-            writeUiMeta(c.id, {
-              detail: s.detail,
-              intention: s.intention,
-              color: s.color,
-              icon: s.icon,
-            });
-            createdSeeds.push(c);
-          } catch {
-            // ignore if write disabled
-          }
-        }
-        if (createdSeeds.length > 0) apiHabits = createdSeeds;
-      }
+      const apiHabits = initialHabits;
 
       const uiMeta = readUiMeta();
       const entries: DemoEntry[] = [];
@@ -586,7 +517,6 @@ export function DemoProvider({ children }: { children: ReactNode }) {
                 const todayCheckIn = habitCheckIns.find(
                   (c) => c.businessDate === today,
                 );
-                const latestCheckIn = habitCheckIns.at(-1);
                 const meta = uiMeta[resource.id];
                 return {
                   resource,
@@ -597,11 +527,11 @@ export function DemoProvider({ children }: { children: ReactNode }) {
                   color: meta?.color || COLORS[idx % COLORS.length],
                   icon:
                     meta?.icon || inferHabitIcon(resource.unit, resource.name),
-                  value: todayCheckIn?.value ?? latestCheckIn?.value ?? 0,
+                  value: todayCheckIn?.value ?? 0,
                 };
               }),
             )
-          : structuredClone(fixtureHabits).map((h) => ({ ...h, value: 0 }));
+          : [];
 
       entries.sort((a, b) => b.date.localeCompare(a.date));
 

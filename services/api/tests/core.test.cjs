@@ -60,6 +60,15 @@ test('core HTTP writes and reads real PostgreSQL with durable history',async t=>
   async function start(overrides={}) {app=await createApi({...config,...overrides});await app.listen(0,'127.0.0.1');base=`http://127.0.0.1:${app.getHttpServer().address().port}/api/v1`;}
   await start();
   const tokens=[await token('a'),await token('b',{realm_access:{roles:['admin']}})];
+  await t.test('admin summary enforces identity and role and returns only aggregate counts',async()=>{
+    assert.equal((await fetch(base+'/admin/overview')).status,401);
+    assert.equal((await fetch(base+'/admin/overview',{headers:{Authorization:'Bearer '+tokens[0]}})).status,403);
+    const response=await fetch(base+'/admin/overview',{headers:{Authorization:'Bearer '+tokens[1]}});
+    assert.equal(response.status,200);
+    const data=await response.json();
+    assert.deepEqual(Object.keys(data).sort(),['enabledProfileCount','profileCount','sampledAt']);
+    assert.equal(data.profileCount,2);assert.equal(data.enabledProfileCount,2);
+  });
   const specification=JSON.parse(await fs.readFile(path.resolve(__dirname,'../../../packages/contracts/openapi.json'),'utf8'));
   const ajv=new Ajv({strict:true});addFormats(ajv);
   const defs=JSON.parse(JSON.stringify(specification.components.schemas).replaceAll('#/components/schemas/','#/$defs/'));

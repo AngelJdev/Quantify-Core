@@ -1,3 +1,4 @@
+import { AdminPage } from "@/features/admin/AdminPage";
 import { hasPendingOidcHandshake } from "@/shared/api/client";
 import {
   createBrowserRouter,
@@ -101,6 +102,7 @@ export const routes = [
     element: <MainLayout />,
     errorElement: <RouteError />,
     children: [
+      { path: "/administracion", element: <AdminPage /> },
       { path: "/hoy", element: <DashboardPage /> },
       { path: "/dashboard", element: <DashboardPage /> },
       { path: "/habitos", element: <HabitsPage /> },

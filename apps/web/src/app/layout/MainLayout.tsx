@@ -31,6 +31,7 @@ const shortcuts: [string, string, IconName][] = [
 ];
 
 const titles: Record<string, [string, string]> = {
+  administracion: ["Tu plataforma, en perspectiva", "Estado del entorno y herramientas de operación para el equipo."],
   hoy: [
     "Tu rutina, a tu ritmo",
     "Registra tus hábitos con un clic, observa tu progreso y mantén tu constancia.",
@@ -100,7 +101,7 @@ export function MainLayout() {
     "Esta página no está aquí",
     "El enlace no corresponde a una vista disponible.",
   ];
-  const section = ["analisis", "historial", "logros"].includes(page)
+  const section = page === "administracion" ? "administracion" : ["analisis", "historial", "logros"].includes(page)
     ? "analisis"
     : page === "sugerencias"
       ? "sugerencias"
@@ -112,6 +113,21 @@ export function MainLayout() {
   const [compact, setCompact] = useState(false),
     [online, setOnline] = useState(navigator.onLine);
   const surfaceRoot = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 12);
+    const measure = () => {
+      const header = headerRef.current;
+      if (header) surfaceRoot.current?.style.setProperty("--header-clearance", `${header.getBoundingClientRect().height + (parseFloat(getComputedStyle(header).top) || 0) + 24}px`);
+    };
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : undefined;
+    if (headerRef.current) observer?.observe(headerRef.current);
+    update(); measure();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => { observer?.disconnect(); window.removeEventListener("scroll", update); };
+  }, []);
 
   useSurfaceMotion(surfaceRoot, pathname);
   useFluidNavigation(surfaceRoot, pathname, compact);
@@ -169,7 +185,7 @@ export function MainLayout() {
   return (
     <div
       ref={surfaceRoot}
-      className={"island-app " + (compact ? "rail-compact" : "")}
+      className={"island-app " + (compact ? "rail-compact " : "") + (scrolled ? "is-scrolled" : "")}
       style={islandStyle}
     >
       <a
@@ -182,7 +198,8 @@ export function MainLayout() {
       >
         Saltar al contenido
       </a>
-      <header className="island-header app-header">
+      <div className="header-scroll-veil" aria-hidden="true" />
+      <header ref={headerRef} className="island-header app-header">
         <Link
           to="/hoy"
           className="personal-mark"
@@ -251,7 +268,7 @@ export function MainLayout() {
           </nav>
           <div className="rail-shortcuts">
             <p className="rail-label">EN TU ESPACIO</p>
-            <nav aria-label="Accesos rápidos">{shortcutLinks()}</nav>
+            <nav aria-label="Accesos rápidos">{shortcutLinks()}{state.profile.roles?.includes("admin") && <Link to="/administracion" title="Administración" aria-current={page === "administracion" ? "page" : undefined}><Icon name="privacidad" /><span className="rail-label">Administración</span></Link>}</nav>
           </div>
           <div className="rail-privacy">
             <Icon name="privacidad" />
@@ -324,6 +341,7 @@ export function MainLayout() {
         <nav aria-label="Menú móvil">
           {primaryLinks()}
           {shortcutLinks()}
+          {state.profile.roles?.includes("admin") && <Link to="/administracion" onClick={() => menu.current?.close()}>Administración</Link>}
           <Link to="/instalar">Instalar app</Link>
           <button
             className="sidebar-logout-btn"

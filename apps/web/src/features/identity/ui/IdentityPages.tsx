@@ -1,4 +1,6 @@
+import { SessionTransition } from "./SessionTransition";
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -24,6 +26,7 @@ import {
   apiSubmitContactForm,
   apiVerifyRegistrationOtp,
   completeOidcCallback,
+  startOidcFlow,
   hasPendingOidcHandshake,
 } from "@/shared/api/client";
 
@@ -408,6 +411,14 @@ export function AuthPage({
   const [customGoogleEmail, setCustomGoogleEmail] = useState("");
 
   const [loading, setLoading] = useState(false);
+  const [entryReady, setEntryReady] = useState(false);
+  const [entryGoogle, setEntryGoogle] = useState(false);
+  const completeEntry = useCallback(async () => {
+    setEntryReady(true);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.qcMotion === "reduced";
+    if (!reduced) await new Promise(resolve => setTimeout(resolve, 700));
+    navigate("/hoy", { replace: true });
+  }, [navigate]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [googleClientId] = useState(
@@ -451,7 +462,7 @@ export function AuthPage({
           googleIdToken: idToken,
         })
           .then(({ session }) => syncWithBackend(session))
-          .then(() => navigate("/hoy"))
+          .then(completeEntry)
           .catch((err) =>
             setErrorMsg(
               err instanceof Error
@@ -478,7 +489,7 @@ export function AuthPage({
         googleIdToken: data.idToken,
       })
         .then(({ session }) => syncWithBackend(session))
-        .then(() => navigate("/hoy"))
+        .then(completeEntry)
         .catch((err) =>
           setErrorMsg(
             err instanceof Error
@@ -491,7 +502,7 @@ export function AuthPage({
 
     window.addEventListener("message", onPopupMessage);
     return () => window.removeEventListener("message", onPopupMessage);
-  }, [navigate, syncWithBackend]);
+  }, [completeEntry, syncWithBackend]);
 
   function handleOtpInput(next: string) {
     setOtpCode(next);
@@ -501,6 +512,8 @@ export function AuthPage({
 
   async function handleLoginSubmit(e: FormEvent) {
     e.preventDefault();
+    setEntryGoogle(false);
+    setEntryReady(false);
     setErrorMsg(null);
     setStatusMsg(null);
     if (!email.trim() || !secretInput) {
@@ -514,11 +527,9 @@ export function AuthPage({
         password: secretInput,
       });
       await syncWithBackend(session);
-      navigate("/hoy");
-    } catch {
-      setErrorMsg(
-        "Credenciales incorrectas o cuenta no registrada. Verifica tus datos o crea una cuenta.",
-      );
+      await completeEntry();
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "No se pudo iniciar sesión. Revisa tus datos y conexión.");
     } finally {
       setLoading(false);
     }
@@ -584,7 +595,7 @@ export function AuthPage({
       });
       setOtpVisualState("valid");
       await syncWithBackend(session);
-      setTimeout(() => navigate("/hoy"), 450);
+      await completeEntry();
     } catch (err) {
       setOtpVisualState("invalid");
       setErrorMsg(
@@ -656,6 +667,8 @@ export function AuthPage({
   }
 
   function handleOpenGoogleChooser() {
+    setEntryGoogle(true);
+    setEntryReady(false);
     setErrorMsg(null);
     const activeClientId = googleClientId.trim();
     const gsi = (
@@ -696,7 +709,7 @@ export function AuthPage({
             googleAccessToken: resp.access_token,
           })
             .then(({ session }) => syncWithBackend(session))
-            .then(() => navigate("/hoy"))
+            .then(completeEntry)
             .catch((err) =>
               setErrorMsg(
                 err instanceof Error
@@ -747,7 +760,7 @@ export function AuthPage({
         fullName: account.name,
       });
       await syncWithBackend(session);
-      navigate("/hoy");
+      await completeEntry();
     } catch (err) {
       setErrorMsg(
         err instanceof Error
@@ -768,7 +781,8 @@ export function AuthPage({
 
   return (
     <PublicShell title={pageTitle} className="auth-shell">
-      <section className="card auth-card">
+      {loading && <SessionTransition google={entryGoogle} ready={entryReady} providerMark={<GoogleLogoSvg />} message={view === "register" ? "Preparando tu verificación" : view === "verify-otp" ? "Verificando tu cuenta" : view === "forgot" || view === "reset" ? "Procesando tu solicitud" : "Preparando tu sesión"} />}
+      <section className="card auth-card" inert={loading}>
         <div className="auth-header">
           <div>
             <p className="eyebrow">QUANTIFY · CUENTA PERSONAL</p>
@@ -841,6 +855,7 @@ export function AuthPage({
         </div>
 
         <div className="auth-google-wrap">
+          <button type="button" className="button secondary full" onClick={() => void startOidcFlow("login").catch(() => setErrorMsg("No se pudo abrir el acceso del equipo."))}>Acceso del equipo con Keycloak</button>
           <button
             type="button"
             className="google-btn"
@@ -1318,6 +1333,8 @@ export function SessionPage({ callback = false }: { callback?: boolean }) {
   const [callbackStatus, setCallbackStatus] = useState<
     "idle" | "exchanging" | "error"
   >(hasHandshake && code && stateParam ? "exchanging" : "idle");
+  const callbackPromise = useRef<Promise<void> | null>(null);
+  const [callbackReady, setCallbackReady] = useState(false);
   const [callbackError, setCallbackError] = useState<string | null>(
     errorParam
       ? "El proveedor de identidad canceló o rechazó la solicitud."
@@ -1329,9 +1346,12 @@ export function SessionPage({ callback = false }: { callback?: boolean }) {
     let cancelled = false;
     (async () => {
       try {
-        const session = await completeOidcCallback(code, stateParam);
-        await syncWithBackend(session);
+        callbackPromise.current ??= completeOidcCallback(code, stateParam).then(syncWithBackend);
+        await callbackPromise.current;
         if (!cancelled) {
+          setCallbackReady(true);
+          if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) await new Promise(resolve => setTimeout(resolve, 700));
+          if (cancelled) return;
           navigate("/hoy", { replace: true });
         }
       } catch (err) {
@@ -1363,6 +1383,7 @@ export function SessionPage({ callback = false }: { callback?: boolean }) {
 
   return (
     <main className="welcome-page">
+      {callbackStatus === "exchanging" && <SessionTransition google={false} ready={callbackReady} message="Conectando tu sesión" providerMark={null} />}
       <section
         className="card"
         aria-busy={

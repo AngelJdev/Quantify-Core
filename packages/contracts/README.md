@@ -1,5 +1,7 @@
 # Contratos compartidos
 
+**Extensión operativa · 26/11/2026:** `/admin/overview` define conteos agregados de perfiles para un operador con perfil activo y rol `admin`. No expone identidades ni datos de hábitos. [Implementación y validación](../../apps/web/docs/interaccion-equipo-2026-11-26.md).
+
 > **Estado: primer flujo en borrador y telemetría sintética ejecutable localmente.** Esta carpeta es la fuente canónica de interfaces de Quantify Core. [openapi.json](openapi.json), versión `0.4.0-draft`, conserva el primer flujo propuesto y referencia la ampliación QUANCORE-35. No acredita una API productiva desplegada ni una versión liberada de la aplicación.
 
 QUANCORE-43 añade al mismo borrador las rutas públicas mínimas `/health/live` y `/health/ready`, sin modificar los esquemas del primer flujo ni los contratos dashboard/telemetría. El [núcleo NestJS](../../services/api/README.md) implementa el primer recorrido y monta el puerto SQL de dashboard, sujeto a revisión de vigencias, precisión y retención. La salud no implica que la sesión de clientes esté integrada.

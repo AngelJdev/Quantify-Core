@@ -57,27 +57,28 @@ export function DashboardPage() {
     const { series } = computeDailySeriesForDates(dates, habits, state.entries);
     const todayDate = dates[todayIndex];
 
-    const completed = habits.filter((h) => {
+    const scheduled = habits.filter(h => h.schedule.weekdays.includes(todayIndex + 1) && h.schedule.effectiveFrom <= todayDate);
+    const completed = scheduled.filter((h) => {
       const entry = state.entries.find(
         (e) => e.habitId === h.id && e.date === todayDate,
       );
       return h.target > 0 && (entry?.value ?? 0) >= h.target;
     }).length;
 
-    const avgPct = habits.length
+    const avgPct = scheduled.length
       ? Math.round(
-          (habits.reduce((acc, h) => {
+          (scheduled.reduce((acc, h) => {
             const entry = state.entries.find(
               (e) => e.habitId === h.id && e.date === todayDate,
             );
             return acc + clampProgress(entry?.value ?? 0, h.target);
           }, 0) /
-            habits.length) *
+            scheduled.length) *
             10,
         ) / 10
       : 0;
 
-    const timeMinutes = habits
+    const timeMinutes = scheduled
       .filter((h) => h.unit === "min" || h.unit === "minutos")
       .reduce((acc, h) => {
         const entry = state.entries.find(
@@ -89,7 +90,7 @@ export function DashboardPage() {
     return {
       completionRate: avgPct,
       completed,
-      eligible: habits.length,
+      eligible: scheduled.length,
       timeMinutes,
       period: `Hoy ${weekdayLabels[todayIndex]} (${todayDate})`,
       series,
@@ -98,7 +99,10 @@ export function DashboardPage() {
     };
   }, [hasLiveActivity, habits, state.entries, referenceDate]);
 
-  const pending = habits.filter((h) => h.value < h.target).length;
+  const todayHabits = habits.filter(h => h.schedule.weekdays.includes(summary.todayIndex + 1) && h.schedule.effectiveFrom <= referenceDate);
+  const pending = todayHabits.filter(h => h.value < h.target).length;
+  const weekEntries = state.entries.filter(e => summary.dates.includes(e.date) && e.date <= referenceDate && e.value > 0);
+  const activeDays = new Set(weekEntries.map(e => e.date)).size;
   const metrics: [string, string | number, string, IconName][] = [
     [
       "Hábitos activos",
@@ -106,9 +110,11 @@ export function DashboardPage() {
       "Rutinas en seguimiento",
       "habitos",
     ],
+    ["Metas de hoy", `${summary.completed}/${summary.eligible}`, "Completadas de las programadas", "confirmado"],
+    ["Días con actividad", `${activeDays}/7`, "Registros positivos de esta semana", "historial"],
     ["Cumplimiento", summary.completionRate + " %", summary.period, "analisis"],
     [
-      "Tiempo enfocado",
+      "Tiempo registrado",
       summary.timeMinutes + " min",
       "Acumulado de hoy",
       "calendario",
@@ -138,7 +144,7 @@ export function DashboardPage() {
         <Link to="/historial">Actividad</Link>
         <span>
           {referenceDate} ·{" "}
-          {pending === 0 ? "¡Todo cumplido hoy!" : `${pending} por completar`}
+          {todayHabits.length === 0 ? "Sin metas programadas hoy" : pending === 0 ? "¡Todo cumplido hoy!" : `${pending} por completar`}
         </span>
       </nav>
       <section
@@ -175,9 +181,9 @@ export function DashboardPage() {
           )}
 
           <div className="habit-list">
-            {habits.length ? (
+            {todayHabits.length ? (
               <>
-                {habits.map((h) => {
+                {todayHabits.map((h) => {
                   const step =
                     h.target >= 1000
                       ? 1000
@@ -248,7 +254,7 @@ export function DashboardPage() {
         <aside className="island-card rhythm-panel">
           <div className="row-between">
             <div>
-              <p className="eyebrow">PULSO EN TIEMPO REAL</p>
+              <p className="eyebrow">TU AVANCE REGISTRADO</p>
               <h2>Tu ritmo hoy</h2>
             </div>
             <DonutRing
@@ -260,6 +266,7 @@ export function DashboardPage() {
           <div className="rhythm-week">
             <span>Evolución semanal</span>
             <Chart
+              expanded
               values={summary.series}
               dates={summary.dates}
               todayIndex={summary.todayIndex}
