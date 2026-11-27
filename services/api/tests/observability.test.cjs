@@ -3,6 +3,51 @@ const assert = require('node:assert/strict');
 const express = require('express');
 const { OperationalSignals } = require('../build/src/platform/operational-signals');
 const { configuration } = require('../build/src/platform/config');
+const { ActiveUsers } = require('../build/src/platform/active-users');
+const { EventEmitter } = require('node:events');
+
+test('active profiles expire, deduplicate and remain bounded without storing raw IDs', () => {
+  let now = 0;
+  const users = new ActiveUsers(() => now);
+  users.observe('private-profile'); users.observe('private-profile');
+  assert.equal(users.count(), 1);
+  assert.ok(![...users.seen.keys()].includes('private-profile'));
+  now = 299999; assert.equal(users.count(), 1);
+  now = 300000; assert.equal(users.count(), 0);
+  for (let i = 0; i < 10000; i++) assert.equal(users.observe(`profile-${i}`), true);
+  assert.equal(users.observe('overflow'), false);
+  assert.equal(users.observe('profile-0'), true);
+  assert.equal(users.count(), 10000);
+  now += 300000;
+  assert.equal(users.observe('overflow'), true);
+  assert.equal(users.count(), 1);
+});
+
+test('activity requires trusted profile and success; in-flight releases on abort and finish once', async t => {
+  const signals = new OperationalSignals({port:0,host:'127.0.0.1'});
+  t.after(() => signals.onModuleDestroy());
+  const metric = async name => (await signals.registry.getSingleMetric(name).get()).values[0].value;
+  function request(owner, status = 200, path = '/api/v1/me') {
+    const req = {method:'GET',path,route:{path},headers:{authorization:'Bearer private-canary'},telemetryOwner:owner};
+    const res = Object.assign(new EventEmitter(), {statusCode:status,setHeader(){}});
+    signals.middleware(req,res,()=>{}); return res;
+  }
+  request(undefined).emit('finish');
+  request('denied',403).emit('finish');
+  request('failed',500).emit('finish');
+  request('probe',200,'/api/v1/health/ready').emit('finish');
+  assert.equal(await metric('quantify_active_users_5m'),0);
+  const response=request('private-profile');
+  assert.equal(await metric('quantify_http_in_flight'),1);
+  response.emit('finish');response.emit('close');
+  request('private-profile').emit('finish');
+  const aborted=request('aborted');aborted.emit('close');
+  assert.equal(await metric('quantify_http_in_flight'),0);
+  assert.equal(await metric('quantify_active_users_5m'),1);
+  const exported = await signals.registry.metrics();
+  assert.ok(!exported.includes('private-profile'));
+  assert.ok(!exported.includes('private-canary'));
+});
 
 test('operational metrics bound route cardinality and exclude request data', async t => {
   const signals = new OperationalSignals({port:0,host:'127.0.0.1'});

@@ -1,5 +1,7 @@
 # API principal · NestJS + TypeScript
 
+**Actividad operativa · 26/11/2026:** con observabilidad habilitada, la API expone perfiles activos en ventana de 5 minutos y peticiones en curso, sin IDs en etiquetas. El conteo solo acepta perfiles verificados por el guard y respuestas exitosas. Definiciones, caducidad y límites en el [panel de exposición](../../infrastructure/observability/exposicion.md).
+
 **Docker · 20/11/2026:** el [arranque completo](../../README.md#instalación-y-ejecución) incluye tareas opt-in `migrate` y `profile` del perfil Compose `tools`. `migrate` usa la etapa `migration` de la imagen para aplicar el ledger y preparar permisos en la base dedicada; `profile` reutiliza el aprovisionamiento existente con el rol runtime y un subject Keycloak suministrado explícitamente. Son tareas de una ejecución, no servidores ni semillas automáticas. La [verificación web real](../../scripts/verify-docker-web.mjs) comprobó React/Keycloak/API local con lecturas 200, perfil ausente 403 y logout; no acredita sesión móvil ni despliegue público.
 
 **Base técnica (16/11/2026):** [guía del equipo](../../docs/guias/base-tecnica.md) y [ADR-0007](../../docs/arquitectura/adr/0007-base-tecnica-prototipo.md). El harness real verifica Keycloak y API con rol SQL runtime separado. Sesión de clientes, revisión del equipo y despliegue público siguen pendientes.

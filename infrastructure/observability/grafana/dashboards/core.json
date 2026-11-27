@@ -1,234 +1,1057 @@
 {
   "uid": "core-local",
-  "title": "Quantify Core - local review",
+  "title": "Quantify Core · Pulso en vivo",
+  "description": "Actividad autenticada y rendimiento real del laboratorio. Métricas agregadas; sin datos personales.",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 4,
   "refresh": "5s",
-  "timezone": "utc",
+  "timezone": "browser",
   "time": {
     "from": "now-15m",
     "to": "now"
   },
   "tags": [
+    "quantify",
+    "exposicion",
     "local-review"
+  ],
+  "editable": true,
+  "graphTooltip": 1,
+  "links": [
+    {
+      "title": "Abrir Quantify",
+      "url": "http://localhost:5173/",
+      "type": "link",
+      "targetBlank": true
+    }
   ],
   "panels": [
     {
       "id": 1,
-      "title": "API disponible",
-      "type": "stat",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus-core"
-      },
+      "title": "QUANTIFY CORE  /  PULSO EN VIVO",
+      "type": "text",
       "gridPos": {
-        "h": 7,
-        "w": 12,
         "x": 0,
-        "y": 0
+        "y": 0,
+        "w": 24,
+        "h": 4
       },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "up{job=\"core-api\"}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "Sin datos"
-        },
-        "overrides": []
-      },
-      "options": {}
+      "options": {
+        "mode": "markdown",
+        "content": "### Uso real · rendimiento · disponibilidad\nActualización **cada 5 s** · Tasas sobre **1 minuto** · Laboratorio local\n\n**Activos:** perfiles autenticados con respuestas exitosas en los últimos 5 minutos. El tráfico de aplicación excluye chequeos de salud y preflight. La demo visual no genera actividad autenticada."
+      }
     },
     {
       "id": 2,
-      "title": "SQL listo",
+      "title": "Usuarios activos · 5 min",
       "type": "stat",
+      "description": "Perfiles distintos con respuesta 2xx, identidad verificada y perfil activo. Una instancia; se reinicia al arrancar la API. No equivale a sesiones abiertas ni cuentas registradas. Límite 10000; consultar contador de omisiones.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus-core"
       },
       "gridPos": {
-        "h": 7,
-        "w": 12,
-        "x": 12,
-        "y": 0
+        "x": 0,
+        "y": 4,
+        "w": 4,
+        "h": 5
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "quantify_core_ready"
+          "expr": "quantify_active_users_5m{job=\"core-api\"} and on(job,instance) (up == 1)",
+          "legendFormat": "Perfiles activos",
+          "range": true
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "Sin datos"
+          "unit": "short",
+          "noValue": "Sin datos",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "cyan"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 16,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 0
         },
         "overrides": []
       },
-      "options": {}
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true
+      }
     },
     {
       "id": 3,
-      "title": "Solicitudes / segundo",
-      "type": "timeseries",
+      "title": "Peticiones por minuto",
+      "type": "stat",
+      "description": "Promedio móvil de 1 minuto. Incluye respuestas 4xx/5xx y rutas desconocidas; excluye salud y OPTIONS.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus-core"
       },
       "gridPos": {
-        "h": 7,
-        "w": 12,
-        "x": 0,
-        "y": 7
+        "x": 4,
+        "y": 4,
+        "w": 4,
+        "h": 5
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(quantify_http_requests_total[1m]))"
+          "expr": "(sum(rate(quantify_http_requests_total{job=\"core-api\",route!~\"/api/v1/health/.*\",method!=\"OPTIONS\"}[1m])) or on() (0 * (max(up{job=\"core-api\"}) == 1))) * 60",
+          "legendFormat": "pet/min",
+          "range": true
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "Sin datos"
+          "unit": "reqpm",
+          "noValue": "Sin datos",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 16,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 0
         },
         "overrides": []
       },
-      "options": {}
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true
+      }
     },
     {
       "id": 4,
-      "title": "Errores 5xx / segundo",
-      "type": "timeseries",
+      "title": "Peticiones del período ≈",
+      "type": "stat",
+      "description": "Estimación de Prometheus por incremento extrapolado en el período del selector; no es un conteo contable exacto.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus-core"
       },
       "gridPos": {
-        "h": 7,
-        "w": 12,
-        "x": 12,
-        "y": 7
+        "x": 8,
+        "y": 4,
+        "w": 4,
+        "h": 5
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(quantify_http_requests_total{status_class=\"5xx\"}[1m]))"
+          "expr": "sum(increase(quantify_http_requests_total{job=\"core-api\",route!~\"/api/v1/health/.*\",method!=\"OPTIONS\"}[$__range])) or on() (0 * (max(up{job=\"core-api\"}) == 1))",
+          "legendFormat": "Peticiones",
+          "range": true
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "Sin datos"
+          "unit": "short",
+          "noValue": "Sin datos",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 16,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 0
         },
         "overrides": []
       },
-      "options": {}
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true
+      }
     },
     {
       "id": 5,
-      "title": "Latencia p95 (segundos)",
-      "type": "timeseries",
+      "title": "Éxito HTTP · 1 min",
+      "type": "stat",
+      "description": "Porcentaje HTTP 2xx/3xx entre las peticiones de aplicación. Sin tráfico no se calcula un porcentaje.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus-core"
       },
       "gridPos": {
-        "h": 7,
-        "w": 12,
-        "x": 0,
-        "y": 14
+        "x": 12,
+        "y": 4,
+        "w": 4,
+        "h": 5
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.95,sum by (le)(rate(quantify_http_request_duration_seconds_bucket[2m])))"
+          "expr": "(100 * (sum(rate(quantify_http_requests_total{job=\"core-api\",route!~\"/api/v1/health/.*\",method!=\"OPTIONS\",status_class=~\"2xx|3xx\"}[1m])) or on() (0 * (max(up{job=\"core-api\"}) == 1))) / (sum(rate(quantify_http_requests_total{job=\"core-api\",route!~\"/api/v1/health/.*\",method!=\"OPTIONS\"}[1m])) or on() (0 * (max(up{job=\"core-api\"}) == 1)))) >= 0",
+          "legendFormat": "Éxito",
+          "range": true
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "Sin datos"
+          "unit": "percent",
+          "noValue": "Sin tráfico",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 16,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 1
         },
         "overrides": []
       },
-      "options": {}
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true
+      }
     },
     {
       "id": 6,
-      "title": "Memoria RSS (bytes)",
-      "type": "timeseries",
+      "title": "Tiempo p95 · 2 min",
+      "type": "stat",
+      "description": "Estimación: 95% de respuestas por debajo de este tiempo. Histograma de API, no tiempo completo del navegador.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus-core"
       },
       "gridPos": {
-        "h": 7,
-        "w": 12,
-        "x": 12,
-        "y": 14
+        "x": 16,
+        "y": 4,
+        "w": 4,
+        "h": 5
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "process_resident_memory_bytes"
+          "expr": "(1000 * histogram_quantile(0.95,sum by(le)(rate(quantify_http_request_duration_seconds_bucket{job=\"core-api\",route!~\"/api/v1/health/.*\",method!=\"OPTIONS\"}[2m])))) >= 0",
+          "legendFormat": "p95",
+          "range": true
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "Sin datos"
+          "unit": "ms",
+          "noValue": "Sin tráfico",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 16,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 0
         },
         "overrides": []
       },
-      "options": {}
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true
+      }
     },
     {
       "id": 7,
-      "title": "Logs descartados",
-      "type": "timeseries",
+      "title": "API + base de datos",
+      "type": "stat",
+      "description": "Combina scrape del proceso y último chequeo SQL. No acredita autenticación ni disponibilidad de todos los servicios.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus-core"
       },
       "gridPos": {
-        "h": 7,
-        "w": 12,
-        "x": 0,
-        "y": 21
+        "x": 20,
+        "y": 4,
+        "w": 4,
+        "h": 5
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "quantify_operational_logs_dropped_total"
+          "expr": "min(up{job=\"core-api\"}) * min(quantify_core_ready{job=\"core-api\"})",
+          "legendFormat": "Estado",
+          "range": true
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "Sin datos"
+          "unit": "short",
+          "noValue": "Sin datos",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 16,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Revisar",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "Operativa",
+                  "color": "green"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
-      "options": {}
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true
+      }
     },
     {
       "id": 8,
-      "title": "Logs operativos minimizados",
+      "title": "Tráfico de aplicación · peticiones/minuto",
+      "type": "timeseries",
+      "description": "Se actualiza cada 5 s; promedio móvil de 1 min, no eventos individuales.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-core"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 16,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(rate(quantify_http_requests_total{job=\"core-api\",route!~\"/api/v1/health/.*\",method!=\"OPTIONS\"}[1m])) or on() (0 * (max(up{job=\"core-api\"}) == 1))) * 60",
+          "legendFormat": "Aplicación",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqpm",
+          "noValue": "Sin datos",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 16,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisSoftMax": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "Personas usando la API · ventana de 5 min",
+      "type": "timeseries",
+      "description": "Se conserva actividad 5 min desde la última respuesta exitosa. Cero es válido cuando no hay usuarios autenticados.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-core"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 9,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantify_active_users_5m{job=\"core-api\"} and on(job,instance) (up == 1)",
+          "legendFormat": "Perfiles activos",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Sin datos",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "cyan"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 16,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisSoftMax": 5
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Velocidad de respuesta · mediana y p95",
+      "type": "timeseries",
+      "description": "Sin solicitudes no hay percentiles; no se inventa latencia cero.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-core"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(1000 * histogram_quantile(0.5,sum by(le)(rate(quantify_http_request_duration_seconds_bucket{job=\"core-api\",route!~\"/api/v1/health/.*\",method!=\"OPTIONS\"}[2m])))) >= 0",
+          "legendFormat": "Mediana",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "(1000 * histogram_quantile(0.95,sum by(le)(rate(quantify_http_request_duration_seconds_bucket{job=\"core-api\",route!~\"/api/v1/health/.*\",method!=\"OPTIONS\"}[2m])))) >= 0",
+          "legendFormat": "p95",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "Sin datos",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 16,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisSoftMax": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "Resultados HTTP · peticiones/minuto",
+      "type": "timeseries",
+      "description": "4xx incluye acceso denegado y validación; no se presenta como fallo interno.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-core"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 17,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(rate(quantify_http_requests_total{job=\"core-api\",route!~\"/api/v1/health/.*\",method!=\"OPTIONS\",status_class=\"2xx\"}[1m])) or on() (0 * (max(up{job=\"core-api\"}) == 1))) * 60",
+          "legendFormat": "2xx · Correctas",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "(sum(rate(quantify_http_requests_total{job=\"core-api\",route!~\"/api/v1/health/.*\",method!=\"OPTIONS\",status_class=\"3xx\"}[1m])) or on() (0 * (max(up{job=\"core-api\"}) == 1))) * 60",
+          "legendFormat": "3xx · Redirecciones",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "expr": "(sum(rate(quantify_http_requests_total{job=\"core-api\",route!~\"/api/v1/health/.*\",method!=\"OPTIONS\",status_class=\"4xx\"}[1m])) or on() (0 * (max(up{job=\"core-api\"}) == 1))) * 60",
+          "legendFormat": "4xx · Acceso o solicitud",
+          "range": true
+        },
+        {
+          "refId": "D",
+          "expr": "(sum(rate(quantify_http_requests_total{job=\"core-api\",route!~\"/api/v1/health/.*\",method!=\"OPTIONS\",status_class=\"5xx\"}[1m])) or on() (0 * (max(up{job=\"core-api\"}) == 1))) * 60",
+          "legendFormat": "5xx · Fallos del servidor",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqpm",
+          "noValue": "Sin datos",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 16,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisSoftMax": 10
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2xx · Correctas"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "3xx · Redirecciones"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "4xx · Acceso o solicitud"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "5xx · Fallos del servidor"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "Rutas más utilizadas · período elegido ≈",
+      "type": "bargauge",
+      "description": "Rutas normalizadas sin identificadores. Incremento estimado en el período elegido.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-core"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(6,sum by(route)(increase(quantify_http_requests_total{job=\"core-api\",route!~\"/api/v1/health/.*\",method!=\"OPTIONS\"}[$__range])))",
+          "legendFormat": "{{route}}",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Sin datos",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 16,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "Peticiones en curso ahora",
+      "type": "stat",
+      "description": "Muestra instantánea cada 5 s. Las peticiones muy cortas pueden ocurrir entre muestras; cero no significa ausencia de tráfico.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-core"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 25,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantify_http_in_flight{job=\"core-api\"}",
+          "legendFormat": "En curso",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Sin datos",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 16,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true
+      }
+    },
+    {
+      "id": 14,
+      "title": "Memoria del proceso API",
+      "type": "stat",
+      "description": "Memoria residente del proceso Node, no de todo Docker.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-core"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 25,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "process_resident_memory_bytes{job=\"core-api\"}",
+          "legendFormat": "RSS",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "noValue": "Sin datos",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 16,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true
+      }
+    },
+    {
+      "id": 15,
+      "title": "Chequeos automáticos/min · separados",
+      "type": "stat",
+      "description": "Actividad del monitoreo; excluida de las cifras de uso de aplicación.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-core"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 29,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(quantify_http_requests_total{job=\"core-api\",route=~\"/api/v1/health/.*\"}[1m])) * 60",
+          "legendFormat": "Sondeos",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqpm",
+          "noValue": "Sin datos",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 16,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true
+      }
+    },
+    {
+      "id": 16,
+      "title": "Omisiones por límite de usuarios",
+      "type": "stat",
+      "description": "Si aumenta, el conteo de usuarios es un límite inferior: capacidad 10000 perfiles por instancia. Reinicia con el proceso.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-core"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 29,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantify_active_users_overflow_total{job=\"core-api\"}",
+          "legendFormat": "Omisiones",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Sin datos",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 16,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true
+      }
+    },
+    {
+      "id": 17,
+      "title": "Diagnóstico · eventos técnicos de la API",
       "type": "logs",
       "datasource": {
         "type": "loki",
         "uid": "loki-core"
       },
       "gridPos": {
-        "h": 7,
-        "w": 12,
-        "x": 12,
-        "y": 21
+        "x": 0,
+        "y": 33,
+        "w": 24,
+        "h": 8
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "{service=\"api\",environment=\"local-review\"}"
+          "expr": "{service=\"api\",environment=\"local-review\"} | json | operation !~ \"/api/v1/health/.*\""
         }
-      ]
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      }
     }
   ]
 }

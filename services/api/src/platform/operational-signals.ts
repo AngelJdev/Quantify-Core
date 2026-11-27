@@ -3,6 +3,7 @@ import { randomUUID, randomBytes } from 'node:crypto';
 import { Registry, Histogram, Counter, Gauge, collectDefaultMetrics } from '@prometheus-io/client';
 import type { Request, Response, NextFunction } from 'express';
 import type { CoreConfig } from './config';
+import { ActiveUsers } from './active-users';
 
 // Technical allowlist only: never pass request bodies, URLs, queries or headers to logs.
 export class OperationalSignals {
@@ -11,6 +12,9 @@ export class OperationalSignals {
   private readonly requests: Counter<'method' | 'route' | 'status_class'>;
   private readonly dropped: Counter;
   private readonly ready: Gauge;
+  private readonly activeUsers = new ActiveUsers();
+  private readonly activityOverflow: Counter;
+  private readonly inFlight: Gauge;
   private readonly queue: { timestamp: string; severity: string; service: string; environment: string;
     operation: string; code: string; requestId: string; traceId: string; durationMs: number }[] = [];
   private server?: Server;
@@ -25,18 +29,36 @@ export class OperationalSignals {
       labelNames: ['method','route'], buckets: [0.005,0.01,0.025,0.05,0.1,0.25,0.5,1,2.5,5,10], registers: [this.registry] });
     this.dropped = new Counter({ name: 'quantify_operational_logs_dropped_total', help: 'Operational logs dropped', registers: [this.registry] });
     this.ready = new Gauge({ name: 'quantify_core_ready', help: 'Last observed SQL readiness, not login availability', registers: [this.registry] });
+    const activeUsers = this.activeUsers;
+    new Gauge({ name: 'quantify_active_users_5m', help: 'Distinct active profiles with successful API responses in the last 5 minutes; per process, resets on restart, capped at 10000',
+      registers: [this.registry], collect() { this.set(activeUsers.count()); } });
+    this.activityOverflow = new Counter({ name: 'quantify_active_users_overflow_total', help: 'Activity observations omitted at the 10000-profile capacity', registers: [this.registry] });
+    this.inFlight = new Gauge({ name: 'quantify_http_in_flight', help: 'Application HTTP requests currently in progress, excluding health probes and OPTIONS', registers: [this.registry] });
   }
   middleware = (request: Request, response: Response, next: NextFunction) => {
     const started = performance.now();
     // Server-generated correlation cannot carry a caller's personal identifier.
     const requestId = randomUUID(), traceId = randomBytes(16).toString('hex');
     response.setHeader('X-Request-ID', requestId);
+    const applicationRequest = request.method !== 'OPTIONS' && !/^\/api\/v1\/health\/(live|ready)$/.test(request.path);
+    if (applicationRequest) {
+      this.inFlight.inc();
+      let completed = false;
+      const release = () => { if (!completed) { completed = true; this.inFlight.dec(); } };
+      response.once('finish', release);
+      response.once('close', release);
+    }
     response.once('finish', () => {
       const method = ['GET','POST','PATCH','OPTIONS','HEAD'].includes(request.method) ? request.method : 'OTHER';
       const matched = request.route?.path;
       const route = typeof matched === 'string' ? matched.replace(/:[A-Za-z][\w]*/g, ':id') : 'unmatched';
       const duration = (performance.now() - started) / 1000;
       const status = response.statusCode;
+      // Populated by the existing guard after JWT verification and active-profile lookup.
+      const owner = (request as Request & { telemetryOwner?: string }).telemetryOwner;
+      if (applicationRequest && status >= 200 && status < 300 && typeof owner === 'string' && owner) {
+        if (!this.activeUsers.observe(owner)) this.activityOverflow.inc();
+      }
       if (route === '/api/v1/health/ready') this.ready.set(status === 200 ? 1 : 0);
       this.requests.inc({ method, route, status_class: `${Math.floor(status/100)}xx` });
       this.duration.observe({ method, route }, duration);

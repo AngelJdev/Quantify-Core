@@ -1,5 +1,7 @@
 # Observabilidad técnica
 
+**Panel para exposición · 26/11/2026:** [Pulso en vivo](http://localhost:3300/d/core-local) es el inicio de Grafana. Incluye actividad autenticada de los últimos 5 minutos, tráfico de aplicación, resultados HTTP, percentiles, rutas más usadas y diagnóstico. Ver [definiciones, arranque y guion](exposicion.md). Usa señales reales; los chequeos automáticos se muestran aparte.
+
 Esta carpeta definirá cómo saber si Quantify Core funciona, detectar degradaciones y seguir un fallo entre componentes. El objetivo es que cualquier integrante pueda relacionar una solicitud con sus errores y trabajos asociados sin depender de mensajes de depuración particulares de otro desarrollador.
 
 **Estado actual (16/11/2026):** laboratorio ejecutable Prometheus/Grafana/Loki/Alertmanager con fuentes reales de API, paneles y prueba de caída/recuperación. Seguir el [runbook](../../docs/despliegue/runbook-observabilidad.md), [ficha de niveles](../../docs/despliegue/niveles-servicio.md) y [ADR-0008](../../docs/arquitectura/adr/0008-observabilidad-local.md). OpenTelemetry distribuido, FastAPI instrumentado, destino público y acuerdo SLA siguen pendientes. Aplican las [convenciones de infraestructura](../README.md).
