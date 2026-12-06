@@ -89,3 +89,17 @@ Referencias de Apple sobre [Services ID y dominio](https://developer.apple.com/h
 [autorización y form_post](https://developer.apple.com/documentation/signinwithapplerestapi/request-an-authorization-to-the-sign-in-with-apple-server.)
 y [canje y secreto de cliente](https://developer.apple.com/documentation/signinwithapplerestapi/generate-and-validate-tokens).
 Consultar el [callback del broker de Keycloak 26.8.1](https://github.com/keycloak/keycloak/blob/26.8.1/services/src/main/java/org/keycloak/broker/oidc/AbstractOAuth2IdentityProvider.java).
+
+## Resultado en la Victus
+
+El 06/12/2026 la PWA y la API se reconstruyeron sobre el entorno local, con
+Keycloak 26.8.1. Desde `http://localhost:5173/login` se observó el formulario de
+correo y el acceso a la pantalla oficial de Google, con el retorno del broker
+correcto. El acceso con una cuenta Google y el regreso a Hoy quedan por probar
+con la persona titular. Facebook está oculto hasta registrar la app de Meta y
+configurar su proveedor. Apple está oculto por las dependencias indicadas arriba.
+
+Pasaron 92 pruebas web, 38 de API y 12 de navegador con Keycloak y API
+interceptados. Estas últimas cubren perfil nuevo, perfil existente, suspensión,
+cancelación, nonce inválido y cierre de sesión. El build y lint de web y el
+comprobador de enlaces también pasaron.
