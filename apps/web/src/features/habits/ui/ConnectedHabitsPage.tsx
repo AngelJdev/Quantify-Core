@@ -83,8 +83,8 @@ export function ConnectedHabitsPage() {
   }, [pathname, state, navigate]);
   useEffect(() => { document.title = "Hábitos de la API · Quantify Core"; }, []);
   return (
-    <main className="welcome-page">
-      <section className="card stack">
+    <main className="welcome-page qc-connected-read">
+      <section className="card stack qc-connected-read-card">
         <p className="eyebrow">CONEXIÓN LOCAL · SOLO LECTURA</p>
         <h1>Hábitos de tu cuenta</h1>
         <p>Consulta tu perfil y tus hábitos confirmados por la API. Las consultas requieren conexión y autorización.</p>

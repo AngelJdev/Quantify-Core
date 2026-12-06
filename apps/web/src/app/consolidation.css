@@ -2131,3 +2131,14 @@ th {
     display: none;
   }
 }
+
+
+/* Keep read-only account controls legible as the callback resolves. */
+.qc-connected-read .qc-connected-read-card,
+.qc-connected-read .qc-connected-read-card .card {
+  animation: none;
+}
+
+.qc-connected-read :is(select, .button.secondary) {
+  color: var(--qc-text);
+}
