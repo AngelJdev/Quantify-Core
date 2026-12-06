@@ -29,7 +29,7 @@ import {
   apiGetExtendedProfile,
   apiGetHabitMetrics,
   apiGetProfile,
-  apiEnsureFacebookProfile,
+  apiEnsureFederatedProfile,
   apiListCheckIns,
   apiListEvidence,
   apiListHabits,
@@ -459,8 +459,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     dispatch({ type: "sync-state", syncing: true, error: null });
     try {
       // The API must confirm the account before we load or display its data.
-      const apiProfile = session.provider === "facebook"
-        ? await apiEnsureFacebookProfile()
+      const apiProfile = session.provider === "facebook" || session.provider === "google"
+        ? await apiEnsureFederatedProfile()
         : await apiGetProfile();
       const [apiHabits, extProfile, evidenceList] = await Promise.all([
         apiListHabits(),

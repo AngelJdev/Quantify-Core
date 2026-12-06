@@ -7,6 +7,7 @@ services:
       dockerfile: infrastructure/docker/web.Dockerfile
       args:
         VITE_FACEBOOK_IDP_ENABLED: "${VITE_FACEBOOK_IDP_ENABLED:-0}"
+        VITE_GOOGLE_IDP_ENABLED: "${VITE_GOOGLE_IDP_ENABLED:-0}"
     ports:
       - "127.0.0.1:5173:8080"
     healthcheck:
@@ -51,6 +52,7 @@ services:
       VITE_OIDC_ISSUER: http://localhost:8180/realms/quantify
       VITE_OIDC_CLIENT_ID: quantify-web
       VITE_FACEBOOK_IDP_ENABLED: "${VITE_FACEBOOK_IDP_ENABLED:-0}"
+      VITE_GOOGLE_IDP_ENABLED: "${VITE_GOOGLE_IDP_ENABLED:-0}"
       QC_DOCKER_POLLING: "1"
     ports:
       - "127.0.0.1:5173:5173"

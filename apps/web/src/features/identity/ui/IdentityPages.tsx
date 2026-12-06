@@ -18,7 +18,6 @@ import { PublicShell, WeekStrip } from "@/shared/ui/Prototype";
 import {
   apiConfirmPasswordReset,
   apiLoginWithCredentials,
-  apiLoginWithGoogle,
   apiRequestPasswordResetOtp,
   apiRequestRegistrationOtp,
   apiSubmitContactForm,
@@ -26,7 +25,7 @@ import {
   completeOidcCallback,
   discardPendingOidcHandshake,
   hasPendingOidcHandshake,
-  isFacebookLoginEnabled,
+  isSocialLoginEnabled,
   logoutOidcSession,
   startOidcFlow,
 } from "@/shared/api/client";
@@ -56,7 +55,7 @@ const states: Record<string, [string, string]> = {
   ],
   "sin-sesion": [
     "Accede a tu espacio",
-    "Inicia sesión con tu cuenta o con Google para sincronizar tus hábitos.",
+    "Inicia sesión con tu cuenta para sincronizar tus hábitos.",
   ],
   vencida: [
     "Tu sesión terminó",
@@ -364,24 +363,6 @@ function OtpSixBoxes({
 
 type AuthViewMode = "login" | "register" | "verify-otp" | "forgot" | "reset";
 
-const GOOGLE_PRESET_ACCOUNTS = [
-  {
-    name: "Sofía Ramírez",
-    email: "sofia.ramirez@gmail.com",
-    role: "Cuenta personal",
-  },
-  {
-    name: "Carlos Mendoza",
-    email: "carlos.mendoza@gmail.com",
-    role: "Cuenta personal",
-  },
-  {
-    name: "Valeria Torres",
-    email: "valeria.torres@gmail.com",
-    role: "Cuenta académica",
-  },
-];
-
 export function AuthPage({
   register = false,
   recovery = false,
@@ -391,7 +372,6 @@ export function AuthPage({
 }) {
   const { state, syncWithBackend, endSession } = useDemo();
   const navigate = useNavigate();
-  const googleDialogRef = useRef<HTMLDialogElement>(null);
 
   const [view, setView] = useState<AuthViewMode>(
     recovery ? "forgot" : register ? "register" : "login",
@@ -407,96 +387,10 @@ export function AuthPage({
   >("idle");
   const [showSecret, setShowSecret] = useState(false);
 
-  const [customGoogleMode, setCustomGoogleMode] = useState(false);
-  const [customGoogleName, setCustomGoogleName] = useState("");
-  const [customGoogleEmail, setCustomGoogleEmail] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [googleClientId] = useState(
-    () =>
-      (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim() ||
-      localStorage.getItem("qc_google_client_id") ||
-      "407760133660-prkbri2o3pg25s9vr6r1uhld0v1600vv.apps.googleusercontent.com",
-  );
-
-  useEffect(() => {
-    if (!document.getElementById("google-gsi-client-script")) {
-      const script = document.createElement("script");
-      script.id = "google-gsi-client-script";
-      script.src = "https://accounts.google.com/gsi/client";
-      script.async = true;
-      script.defer = true;
-      document.head.appendChild(script);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (window.location.hash.includes("access_token=")) {
-      const hashParams = new URLSearchParams(window.location.hash.slice(1));
-      const accessToken = hashParams.get("access_token") || "";
-      const idToken = hashParams.get("id_token") || "";
-      if (accessToken || idToken) {
-        if (window.opener && window.opener !== window) {
-          window.opener.postMessage(
-            { type: "QC_GOOGLE_OAUTH_TOKEN", accessToken, idToken },
-            window.location.origin,
-          );
-          window.close();
-          return;
-        }
-        window.history.replaceState(null, "", window.location.pathname);
-        setLoading(true);
-        apiLoginWithGoogle({
-          email: "usuario@gmail.com",
-          fullName: "Usuario Google",
-          googleAccessToken: accessToken,
-          googleIdToken: idToken,
-        })
-          .then(({ session }) => syncWithBackend(session))
-          .then(() => navigate("/hoy"))
-          .catch((err) =>
-            setErrorMsg(
-              err instanceof Error
-                ? err.message
-                : "No se pudo validar tu cuenta de Google.",
-            ),
-          )
-          .finally(() => setLoading(false));
-      }
-    }
-
-    function onPopupMessage(event: MessageEvent) {
-      if (event.origin !== window.location.origin) return;
-      const data = event.data as
-        | { type?: string; accessToken?: string; idToken?: string }
-        | undefined;
-      if (data?.type !== "QC_GOOGLE_OAUTH_TOKEN") return;
-      googleDialogRef.current?.close();
-      setLoading(true);
-      apiLoginWithGoogle({
-        email: "usuario@gmail.com",
-        fullName: "Usuario Google",
-        googleAccessToken: data.accessToken,
-        googleIdToken: data.idToken,
-      })
-        .then(({ session }) => syncWithBackend(session))
-        .then(() => navigate("/hoy"))
-        .catch((err) =>
-          setErrorMsg(
-            err instanceof Error
-              ? err.message
-              : "No se pudo completar el inicio de sesión con Google.",
-          ),
-        )
-        .finally(() => setLoading(false));
-    }
-
-    window.addEventListener("message", onPopupMessage);
-    return () => window.removeEventListener("message", onPopupMessage);
-  }, [navigate, syncWithBackend]);
-
   function handleOtpInput(next: string) {
     setOtpCode(next);
     setErrorMsg(null);
@@ -659,118 +553,14 @@ export function AuthPage({
     }
   }
 
-  async function handleFacebookLogin() {
+  async function handleSocialLogin(provider: "google" | "facebook") {
     setErrorMsg(null);
     setStatusMsg(null);
     setLoading(true);
     try {
-      await startOidcFlow("facebook");
+      await startOidcFlow(provider);
     } catch {
-      setErrorMsg("No pudimos iniciar el acceso con Facebook. Inténtalo de nuevo.");
-      setLoading(false);
-    }
-  }
-
-  function handleOpenGoogleChooser() {
-    setErrorMsg(null);
-    const activeClientId = googleClientId.trim();
-    const gsi = (
-      window as unknown as {
-        google?: {
-          accounts?: {
-            oauth2?: {
-              initTokenClient: (cfg: {
-                client_id: string;
-                scope: string;
-                callback: (resp: {
-                  access_token?: string;
-                  error?: string;
-                }) => void;
-              }) => {
-                requestAccessToken: (opts?: { prompt?: string }) => void;
-              };
-            };
-          };
-        };
-      }
-    ).google;
-
-    if (activeClientId && gsi?.accounts?.oauth2) {
-      localStorage.setItem("qc_google_client_id", activeClientId);
-      const tokenClient = gsi.accounts.oauth2.initTokenClient({
-        client_id: activeClientId,
-        scope: "openid email profile",
-        callback: (resp) => {
-          if (resp.error || !resp.access_token) {
-            setErrorMsg("Inicio de sesión con Google cancelado.");
-            return;
-          }
-          setLoading(true);
-          apiLoginWithGoogle({
-            email: "usuario@gmail.com",
-            fullName: "Usuario Google",
-            googleAccessToken: resp.access_token,
-          })
-            .then(({ session }) => syncWithBackend(session))
-            .then(() => navigate("/hoy"))
-            .catch((err) =>
-              setErrorMsg(
-                err instanceof Error
-                  ? err.message
-                  : "No se pudo autenticar con Google.",
-              ),
-            )
-            .finally(() => setLoading(false));
-        },
-      });
-      tokenClient.requestAccessToken({ prompt: "select_account" });
-      return;
-    }
-
-    if (activeClientId) {
-      localStorage.setItem("qc_google_client_id", activeClientId);
-      const redirectUri = `${window.location.origin}/auth`;
-      const oauthUrl =
-        `https://accounts.google.com/o/oauth2/v2/auth?` +
-        new URLSearchParams({
-          client_id: activeClientId,
-          redirect_uri: redirectUri,
-          response_type: "token",
-          scope: "openid email profile",
-          prompt: "select_account",
-        }).toString();
-      window.open(
-        oauthUrl,
-        "google_oauth_popup",
-        "width=500,height=650,menubar=no,toolbar=no,location=yes",
-      );
-      return;
-    }
-    setCustomGoogleMode(false);
-    googleDialogRef.current?.showModal();
-  }
-
-  async function handleSelectGoogleAccount(account: {
-    name: string;
-    email: string;
-  }) {
-    googleDialogRef.current?.close();
-    setLoading(true);
-    setErrorMsg(null);
-    try {
-      const { session } = await apiLoginWithGoogle({
-        email: account.email,
-        fullName: account.name,
-      });
-      await syncWithBackend(session);
-      navigate("/hoy");
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : "No se pudo autenticar con Google.",
-      );
-    } finally {
+      setErrorMsg("No pudimos abrir el proveedor de identidad. Inténtalo de nuevo.");
       setLoading(false);
     }
   }
@@ -856,27 +646,23 @@ export function AuthPage({
           </button>
         </div>
 
-        <div className="auth-social-wrap">
-          <button
-            type="button"
-            className="social-login-btn"
-            disabled={loading}
-            onClick={handleOpenGoogleChooser}
-          >
-            <GoogleLogoSvg />
-            <span>Continuar con Google</span>
-          </button>
-          {isFacebookLoginEnabled() && (view === "login" || view === "register") && !state.session && (
-            <button
-              type="button"
-              className="social-login-btn"
-              disabled={loading}
-              onClick={() => void handleFacebookLogin()}
-            >
-              Continuar con Facebook
-            </button>
-          )}
-        </div>
+        {(view === "login" || view === "register") && !state.session &&
+          (isSocialLoginEnabled("google") || isSocialLoginEnabled("facebook")) && (
+          <div className="auth-social-wrap">
+            {isSocialLoginEnabled("google") && (
+              <button type="button" className="social-login-btn" disabled={loading}
+                onClick={() => void handleSocialLogin("google")}>
+                <GoogleLogoSvg /> Continuar con Google
+              </button>
+            )}
+            {isSocialLoginEnabled("facebook") && (
+              <button type="button" className="social-login-btn" disabled={loading}
+                onClick={() => void handleSocialLogin("facebook")}>
+                Continuar con Facebook
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="auth-divider" aria-hidden="true">
           <span>o con tu correo</span>
@@ -1219,112 +1005,6 @@ export function AuthPage({
         </div>
       </section>
 
-      <dialog
-        ref={googleDialogRef}
-        className="google-chooser-dialog"
-        aria-labelledby="google-chooser-title"
-      >
-        <div className="google-chooser-header">
-          <GoogleLogoSvg />
-          <span>Iniciar sesión con Google</span>
-        </div>
-        <div className="google-chooser-body">
-          <h2 id="google-chooser-title" className="google-chooser-title">
-            Selecciona una cuenta
-          </h2>
-          <p className="google-chooser-subtitle">
-            Para continuar en <strong>Quantify</strong>
-          </p>
-
-          {!customGoogleMode ? (
-            <div>
-              {GOOGLE_PRESET_ACCOUNTS.map((acc) => (
-                <button
-                  type="button"
-                  key={acc.email}
-                  className="google-account-item"
-                  onClick={() => void handleSelectGoogleAccount(acc)}
-                >
-                  <span className="google-account-avatar">
-                    {acc.name.charAt(0).toUpperCase()}
-                  </span>
-                  <div>
-                    <div className="google-account-name">{acc.name}</div>
-                    <div className="google-account-email">{acc.email}</div>
-                  </div>
-                </button>
-              ))}
-              <button
-                type="button"
-                className="google-account-item"
-                onClick={() => setCustomGoogleMode(true)}
-              >
-                <span className="google-account-avatar alt">+</span>
-                <div className="google-account-name">Usar otra cuenta</div>
-              </button>
-            </div>
-          ) : (
-            <form
-              className="auth-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!customGoogleEmail.trim()) return;
-                void handleSelectGoogleAccount({
-                  name:
-                    customGoogleName.trim() || customGoogleEmail.split("@")[0],
-                  email: customGoogleEmail.trim(),
-                });
-              }}
-            >
-              <div className="auth-field">
-                <label htmlFor="google-custom-name">Nombre completo</label>
-                <input
-                  id="google-custom-name"
-                  value={customGoogleName}
-                  onChange={(e) => setCustomGoogleName(e.target.value)}
-                  placeholder="Ej. Sofía Ramírez"
-                  required
-                />
-              </div>
-              <div className="auth-field">
-                <label htmlFor="google-custom-email">
-                  Correo de Google (@gmail.com)
-                </label>
-                <input
-                  id="google-custom-email"
-                  type="email"
-                  value={customGoogleEmail}
-                  onChange={(e) => setCustomGoogleEmail(e.target.value)}
-                  placeholder="sofia.ramirez@gmail.com"
-                  required
-                />
-              </div>
-              <div className="auth-actions">
-                <button
-                  type="button"
-                  className="button secondary auth-submit-btn"
-                  onClick={() => setCustomGoogleMode(false)}
-                >
-                  Atrás
-                </button>
-                <button type="submit" className="button primary auth-submit-btn">
-                  Continuar con esta cuenta
-                </button>
-              </div>
-            </form>
-          )}
-
-          <div className="google-chooser-footer">
-            <button
-              type="button"
-              className="text-link"
-              onClick={() => googleDialogRef.current?.close()}
-            >
-              Cancelar
-            </button>
-          </div>
-        </div>
-      </dialog>
     </PublicShell>
   );
 }
@@ -1583,7 +1263,7 @@ export function AboutPage({ team = false }: { team?: boolean }) {
             <span className="eyebrow">ACCESO PRIVADO Y PERSONALIZADO</span>
             <h2>Tu ritmo. Tus decisiones.</h2>
             <p>
-              Crea tu cuenta gratuita o inicia sesión con Google para empezar a
+              Crea tu cuenta gratuita o inicia sesión para empezar a
               construir tu rutina y desbloquear tus primeros logros hoy mismo.
             </p>
           </div>

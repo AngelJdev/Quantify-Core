@@ -1,10 +1,9 @@
-# Acceso con Facebook en la PWA (RF-01)
+# Acceso federado en la PWA (RF-01)
 
 El botón **Continuar con Facebook** usa el proveedor nativo de Keycloak, con
 Authorization Code + PKCE S256. La web no carga el SDK de Meta ni recibe su
 secreto. Keycloak devuelve a la PWA por `/auth/callback`; la API sigue aceptando
-solo el token de Quantify, no el de Facebook. El acceso por correo y Google no
-requiere configurar Facebook.
+solo el token de Quantify, no el de Facebook. El acceso por correo y Google funciona de manera independiente de Facebook.
 
 ## Habilitar en un entorno existente
 
@@ -49,3 +48,44 @@ activa con información antigua. No almacenes tokens en el service worker.
   un perfil duplicado, cancelación sin conceder sesión y cierre. Probar
   también el formulario de correo como control. No usar cuentas reales en
   fixtures ni publicar secretos como evidencia.
+
+
+## Google
+
+Configura el proveedor nativo `google` de Keycloak y registra en Google Cloud
+el retorno exacto del broker. En la Victus es
+`http://localhost:8180/realms/quantify/broker/google/endpoint`. Mantén **first
+broker login** con confirmación y verificación de la cuenta existente. En
+Docker o Vite activa `VITE_GOOGLE_IDP_ENABLED=1` cuando el proveedor esté listo.
+El App Secret de Google permanece en el servidor. El botón inicia el mismo
+flujo S256 de Facebook. Se retiró el puente previo de Google de la web y la API.
+
+En ambos proveedores, si el correo coincide con una cuenta existente, termina
+la confirmación y verifica la cuenta de Quantify para conservar el mismo
+perfil. Si usas otro correo o un alias privado y quieres conservar tu perfil,
+inicia primero con tu cuenta existente y vincula el proveedor desde la consola
+de cuenta de Keycloak, cuando el proveedor esté habilitado. El sistema no puede
+inferir que dos correos distintos pertenecen a la misma persona.
+
+## Apple ID
+
+La UI conserva Apple oculto. Keycloak 26.8.1 no trae un proveedor nativo de
+Apple. Su broker OIDC genérico hereda un callback GET. Apple exige
+`response_mode=form_post` para solicitar correo o nombre y entrega la respuesta
+al callback del servidor. Se necesita un adaptador de broker revisado y
+compatible con esa versión antes de habilitar el botón.
+
+Registra un Services ID asociado a un App ID primario con Sign in with Apple.
+Proporciona el dominio HTTPS y registra el retorno exacto del adaptador,
+por ejemplo `https://<host-keycloak>/realms/quantify/broker/apple/endpoint`.
+Apple no admite localhost o IP como retorno. El servidor necesita Team ID,
+Key ID y la clave privada de Apple para firmar y renovar el JWT de cliente
+ES256 que usará como `client_secret`. El adaptador debe validar estado,
+firma, emisor, audiencia y nonce de Apple antes de entregar la identidad a
+Keycloak. La PWA seguiría recibiendo exclusivamente el código de Keycloak
+en `/auth/callback` mediante PKCE.
+
+Referencias de Apple sobre [Services ID y dominio](https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web),
+[autorización y form_post](https://developer.apple.com/documentation/signinwithapplerestapi/request-an-authorization-to-the-sign-in-with-apple-server.)
+y [canje y secreto de cliente](https://developer.apple.com/documentation/signinwithapplerestapi/generate-and-validate-tokens).
+Consultar el [callback del broker de Keycloak 26.8.1](https://github.com/keycloak/keycloak/blob/26.8.1/services/src/main/java/org/keycloak/broker/oidc/AbstractOAuth2IdentityProvider.java).

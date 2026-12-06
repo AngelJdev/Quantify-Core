@@ -8,13 +8,13 @@ const profile = {
   timeZone: "UTC", roles: ["user"], status: "active",
 };
 
-async function broker(page: Page, outcome: "ok" | "cancel" | "invalid-nonce") {
+async function broker(page: Page, outcome: "ok" | "cancel" | "invalid-nonce", provider: "facebook" | "google" = "facebook") {
   let calls = 0;
   await page.route("https://accounts.google.com/**", (route) => route.abort());
   await page.route(`${issuer}/protocol/openid-connect/**`, async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith("/auth")) {
-      expect(url.searchParams.get("kc_idp_hint")).toBe("facebook");
+      expect(url.searchParams.get("kc_idp_hint")).toBe(provider);
       expect(url.searchParams.get("code_challenge_method")).toBe("S256");
       expect(url.searchParams.get("client_id")).toBe("quantify-web");
       const callback = new URL(url.searchParams.get("redirect_uri")!);
@@ -148,4 +148,39 @@ test("Hoy no cuenta un hábito completado ayer como progreso de hoy", async ({ p
   await expect(page).toHaveURL(/\/hoy$/);
   await expect(page.getByText("Lectura de prueba", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "✓ Completar hoy" })).toBeVisible();
+});
+
+test("Google comparte el broker y reutiliza el perfil en accesos posteriores", async ({ page }) => {
+  const tokenCalls = await broker(page, "ok", "google");
+  let writes = 0;
+  let logouts = 0;
+  await page.route(issuer + "/protocol/openid-connect/logout", route => {
+    logouts++;
+    return route.fulfill({ status: 204 });
+  });
+  await page.route(api + "/**", route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/me")) {
+      if (route.request().method() === "POST") {
+        writes++;
+        return route.fulfill({ status: 201, json: profile });
+      }
+      return writes ? route.fulfill({ json: profile })
+        : route.fulfill({ status: 403, json: { code: "PROFILE_NOT_ACTIVE" } });
+    }
+    if (path.endsWith("/workspace/evidence")) return route.fulfill({ json: [] });
+    if (path.endsWith("/workspace/profile")) return route.fulfill({ json: {} });
+    return route.fulfill({ json: { items: [], nextCursor: null } });
+  });
+  await page.goto("/login");
+  await expect(page.getByLabel("Contraseña", { exact: true })).toBeVisible();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await page.getByRole("button", { name: "Continuar con Google" }).click();
+    await expect(page).toHaveURL(/\/hoy$/);
+    await page.locator("header").getByRole("button", { name: "Cerrar sesión" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+  }
+  expect(writes).toBe(1);
+  expect(tokenCalls()).toBe(2);
+  expect(logouts).toBe(2);
 });

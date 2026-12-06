@@ -228,8 +228,10 @@ export function hasPendingOidcHandshake(stateParam: string | null): boolean {
   return pendingHandshake(stateParam) !== null;
 }
 
-export function isFacebookLoginEnabled(): boolean {
-  return import.meta.env.VITE_FACEBOOK_IDP_ENABLED === "1";
+export function isSocialLoginEnabled(provider: "google" | "facebook"): boolean {
+  return provider === "google"
+    ? import.meta.env.VITE_GOOGLE_IDP_ENABLED === "1"
+    : import.meta.env.VITE_FACEBOOK_IDP_ENABLED === "1";
 }
 
 const HANDSHAKE_TTL_MS = 10 * 60 * 1000;
@@ -255,9 +257,9 @@ export function discardPendingOidcHandshake(state: string | null): void {
 
 export async function startOidcFlow(
   mode: OidcAuthMode,
-  options?: { loginHint?: string; useGoogleIdpHint?: boolean },
+  options?: { loginHint?: string },
 ): Promise<void> {
-  if (mode === "facebook" && !isFacebookLoginEnabled()) {
+  if ((mode === "google" || mode === "facebook") && !isSocialLoginEnabled(mode)) {
     throw new Error("El acceso con Facebook no está habilitado.");
   }
   const { verifier, challenge } = await createPkcePair();
@@ -294,15 +296,8 @@ export async function startOidcFlow(
   if (options?.loginHint) {
     params.set("login_hint", options.loginHint);
   }
-  if (
-    mode === "google" &&
-    (options?.useGoogleIdpHint ||
-      import.meta.env.VITE_GOOGLE_IDP_ENABLED === "1")
-  ) {
-    params.set("kc_idp_hint", "google");
-  }
-  if (mode === "facebook") {
-    params.set("kc_idp_hint", "facebook");
+  if (mode === "google" || mode === "facebook") {
+    params.set("kc_idp_hint", mode);
   }
   if (mode === "forgot-password") {
     params.set("kc_action", "UPDATE_PASSWORD");
@@ -464,15 +459,6 @@ export async function logoutOidcSession(): Promise<void> {
     localStorage.removeItem(SESSION_META_STORAGE_KEY);
   } catch {
     // ignore storage errors
-  }
-  try {
-    (
-      window as {
-        google?: { accounts?: { id?: { disableAutoSelect?: () => void } } };
-      }
-    ).google?.accounts?.id?.disableAutoSelect?.();
-  } catch {
-    // Ignore if Google Identity Services script is not loaded
   }
   if (!refresh) return;
   try {
@@ -744,39 +730,6 @@ export async function apiLoginWithCredentials(payload: {
   return { session, profile: res.profile };
 }
 
-export async function apiLoginWithGoogle(payload: {
-  email: string;
-  fullName: string;
-  picture?: string;
-  googleAccessToken?: string;
-  googleIdToken?: string;
-}) {
-  const res = await publicApiFetch<{
-    access_token: string;
-    refresh_token?: string;
-    id_token?: string;
-    profile: {
-      id: string;
-      displayName: string;
-      email: string;
-      timeZone: string;
-      avatarDataUrl?: string;
-    };
-  }>("/workspace/auth/google", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
-  const session = setDirectTokensSession(
-    res.access_token,
-    res.refresh_token,
-    res.id_token,
-    "google",
-    res.profile.displayName,
-    res.profile.email,
-  );
-  return { session, profile: res.profile };
-}
-
 export async function apiRequestPasswordResetOtp(payload: { email: string }) {
   return publicApiFetch<{
     ok: boolean;
@@ -887,7 +840,7 @@ export async function apiGetProfile(): Promise<Profile> {
   return data;
 }
 
-export async function apiEnsureFacebookProfile(): Promise<Profile> {
+export async function apiEnsureFederatedProfile(): Promise<Profile> {
   try {
     return await apiGetProfile();
   } catch (error) {

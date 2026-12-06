@@ -23,7 +23,7 @@ Para revisar la PWA instalable sin depender de API o Keycloak, desde `apps/web`:
 **Estado: aplicación React ejecutable, modular y conectada con Keycloak OIDC (`Code + PKCE S256`) y la API NestJS (`/api/v1`), manteniendo también el modo demostración con fixtures explícitos.** Al iniciar sesión con Keycloak, los hábitos, avances, historial, métricas y perfil se sincronizan con PostgreSQL. La PWA ofrece instalación y shell estático offline; identidad y datos personales requieren red.
 
 
-**Acceso con Facebook:** [configuración de Meta y Keycloak, variables y pruebas](docs/acceso-facebook.md). El botón se habilita por entorno una vez configurado el proveedor.
+**Acceso federado:** [configuración de Google y Facebook en Keycloak, requisitos de Apple y pruebas](docs/acceso-facebook.md). Cada botón se habilita por entorno cuando su proveedor está configurado.
 
 ## Ejecutar y verificar
 

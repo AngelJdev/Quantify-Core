@@ -1,11 +1,11 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { isFacebookLoginEnabled, loadSession, startOidcFlow } from "@/shared/api/client";
+import { isSocialLoginEnabled, loadSession, startOidcFlow } from "@/shared/api/client";
 
 afterEach(() => vi.unstubAllEnvs());
 
 it("deja Facebook deshabilitado por defecto", async () => {
   vi.stubEnv("VITE_FACEBOOK_IDP_ENABLED", "");
-  expect(isFacebookLoginEnabled()).toBe(false);
+  expect(isSocialLoginEnabled("facebook")).toBe(false);
   await expect(startOidcFlow("facebook")).rejects.toThrow("no está habilitado");
   expect(sessionStorage.getItem("qc_oidc_pkce_handshake")).toBeNull();
 });
