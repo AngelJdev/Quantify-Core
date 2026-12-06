@@ -24,7 +24,11 @@ import {
   apiSubmitContactForm,
   apiVerifyRegistrationOtp,
   completeOidcCallback,
+  discardPendingOidcHandshake,
   hasPendingOidcHandshake,
+  isFacebookLoginEnabled,
+  logoutOidcSession,
+  startOidcFlow,
 } from "@/shared/api/client";
 
 const steps: [IconName, string, string][] = [
@@ -655,6 +659,18 @@ export function AuthPage({
     }
   }
 
+  async function handleFacebookLogin() {
+    setErrorMsg(null);
+    setStatusMsg(null);
+    setLoading(true);
+    try {
+      await startOidcFlow("facebook");
+    } catch {
+      setErrorMsg("No pudimos iniciar el acceso con Facebook. Inténtalo de nuevo.");
+      setLoading(false);
+    }
+  }
+
   function handleOpenGoogleChooser() {
     setErrorMsg(null);
     const activeClientId = googleClientId.trim();
@@ -840,16 +856,26 @@ export function AuthPage({
           </button>
         </div>
 
-        <div className="auth-google-wrap">
+        <div className="auth-social-wrap">
           <button
             type="button"
-            className="google-btn"
+            className="social-login-btn"
             disabled={loading}
             onClick={handleOpenGoogleChooser}
           >
             <GoogleLogoSvg />
             <span>Continuar con Google</span>
           </button>
+          {isFacebookLoginEnabled() && (view === "login" || view === "register") && !state.session && (
+            <button
+              type="button"
+              className="social-login-btn"
+              disabled={loading}
+              onClick={() => void handleFacebookLogin()}
+            >
+              Continuar con Facebook
+            </button>
+          )}
         </div>
 
         <div className="auth-divider" aria-hidden="true">
@@ -1317,38 +1343,47 @@ export function SessionPage({ callback = false }: { callback?: boolean }) {
   );
   const [callbackStatus, setCallbackStatus] = useState<
     "idle" | "exchanging" | "error"
-  >(hasHandshake && code && stateParam ? "exchanging" : "idle");
+  >(hasHandshake && code && stateParam && !errorParam ? "exchanging" : "idle");
   const [callbackError, setCallbackError] = useState<string | null>(
     errorParam
       ? "El proveedor de identidad canceló o rechazó la solicitud."
       : null,
   );
 
+  const exchange = useRef<Promise<void> | null>(null);
   useEffect(() => {
-    if (!callback || !hasHandshake || !code || !stateParam) return;
+    if (!callback) return;
+    if (errorParam) {
+      discardPendingOidcHandshake(stateParam);
+      return;
+    }
+    if (!hasHandshake || !code || !stateParam) return;
     let cancelled = false;
-    (async () => {
+    // StrictMode reruns the effect; an authorization code is single-use.
+    exchange.current ??= (async () => {
+      const session = await completeOidcCallback(code, stateParam);
       try {
-        const session = await completeOidcCallback(code, stateParam);
         await syncWithBackend(session);
-        if (!cancelled) {
-          navigate("/hoy", { replace: true });
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setCallbackStatus("error");
-          setCallbackError(
-            err instanceof Error
-              ? err.message
-              : "No se pudo completar el inicio de sesión.",
-          );
-        }
+      } catch (error) {
+        await logoutOidcSession();
+        throw error;
       }
     })();
+    void exchange.current.then(
+      () => {
+        if (!cancelled) navigate("/hoy", { replace: true });
+      },
+      () => {
+        if (!cancelled) {
+          setCallbackStatus("error");
+          setCallbackError("No se pudo completar el acceso. Revisa tu conexión o vuelve a intentarlo.");
+        }
+      },
+    );
     return () => {
       cancelled = true;
     };
-  }, [callback, hasHandshake, code, stateParam, syncWithBackend, navigate]);
+  }, [callback, hasHandshake, code, stateParam, errorParam, syncWithBackend, navigate]);
 
   const [title, description] = callback
     ? callbackStatus === "exchanging"

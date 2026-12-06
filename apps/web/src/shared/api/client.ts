@@ -15,6 +15,7 @@ export type OidcAuthMode =
   | "login"
   | "register"
   | "google"
+  | "facebook"
   | "forgot-password"
   | "verify-email";
 
@@ -25,7 +26,7 @@ export type OidcUserSession = {
   username: string;
   emailVerified: boolean;
   roles: Array<"user" | "admin">;
-  provider: "keycloak" | "google";
+  provider: "keycloak" | "google" | "facebook";
   expiresAt: number;
 };
 
@@ -118,29 +119,16 @@ export function saveSession(session: OidcUserSession): void {
     idToken: activeTokens?.idToken,
     session,
   };
-  try {
-    localStorage.setItem(SESSION_META_STORAGE_KEY, JSON.stringify(session));
-  } catch {
-    // ignore storage errors
-  }
 }
 
 export function loadSession(): OidcUserSession | null {
-  if (activeTokens?.session) return activeTokens.session;
   try {
-    const raw =
-      typeof localStorage !== "undefined"
-        ? localStorage.getItem(SESSION_META_STORAGE_KEY)
-        : null;
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as OidcUserSession;
-    if (parsed && parsed.email && parsed.expiresAt > Date.now()) {
-      return parsed;
-    }
-    return null;
+    // Remove metadata from older builds; it cannot authenticate API requests.
+    localStorage.removeItem(SESSION_META_STORAGE_KEY);
   } catch {
-    return null;
+    // Ignore when storage is unavailable.
   }
+  return activeTokens?.session ?? null;
 }
 
 export function getOidcIssuer(): string {
@@ -237,21 +225,41 @@ export function setDirectTokensSession(
 }
 
 export function hasPendingOidcHandshake(stateParam: string | null): boolean {
-  if (!stateParam) return false;
+  return pendingHandshake(stateParam) !== null;
+}
+
+export function isFacebookLoginEnabled(): boolean {
+  return import.meta.env.VITE_FACEBOOK_IDP_ENABLED === "1";
+}
+
+const HANDSHAKE_TTL_MS = 10 * 60 * 1000;
+
+function pendingHandshake(state: string | null): PendingHandshake | null {
+  if (!state) return null;
   try {
     const raw = sessionStorage.getItem(HANDSHAKE_STORAGE_KEY);
-    if (!raw) return false;
-    const parsed = JSON.parse(raw) as PendingHandshake;
-    return Boolean(parsed?.state && parsed.state === stateParam);
+    if (!raw) return null;
+    const pending = JSON.parse(raw) as PendingHandshake;
+    const age = Date.now() - pending.createdAt;
+    return pending.state === state && age >= 0 && age <= HANDSHAKE_TTL_MS
+      ? pending
+      : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+export function discardPendingOidcHandshake(state: string | null): void {
+  if (pendingHandshake(state)) sessionStorage.removeItem(HANDSHAKE_STORAGE_KEY);
 }
 
 export async function startOidcFlow(
   mode: OidcAuthMode,
   options?: { loginHint?: string; useGoogleIdpHint?: boolean },
 ): Promise<void> {
+  if (mode === "facebook" && !isFacebookLoginEnabled()) {
+    throw new Error("El acceso con Facebook no está habilitado.");
+  }
   const { verifier, challenge } = await createPkcePair();
   const state = crypto.randomUUID();
   const nonce = crypto.randomUUID();
@@ -292,6 +300,9 @@ export async function startOidcFlow(
       import.meta.env.VITE_GOOGLE_IDP_ENABLED === "1")
   ) {
     params.set("kc_idp_hint", "google");
+  }
+  if (mode === "facebook") {
+    params.set("kc_idp_hint", "facebook");
   }
   if (mode === "forgot-password") {
     params.set("kc_action", "UPDATE_PASSWORD");
@@ -348,7 +359,7 @@ function buildSessionFromTokens(
     username,
     emailVerified,
     roles: safeRoles,
-    provider: mode === "google" ? "google" : "keycloak",
+    provider: mode === "google" || mode === "facebook" ? mode : "keycloak",
     expiresAt,
   };
 }
@@ -357,13 +368,9 @@ export async function completeOidcCallback(
   code: string,
   state: string,
 ): Promise<OidcUserSession> {
-  const raw = sessionStorage.getItem(HANDSHAKE_STORAGE_KEY);
+  const handshake = pendingHandshake(state);
+  if (!handshake) throw new Error("La solicitud de acceso no coincide o expiró.");
   sessionStorage.removeItem(HANDSHAKE_STORAGE_KEY);
-  if (!raw) throw new Error("No se encontró una solicitud PKCE activa.");
-  const handshake = JSON.parse(raw) as PendingHandshake;
-  if (handshake.state !== state) {
-    throw new Error("El parámetro state de seguridad no coincide.");
-  }
 
   const issuer = getOidcIssuer();
   const redirectUri = `${window.location.origin}/auth/callback`;
@@ -389,11 +396,12 @@ export async function completeOidcCallback(
     id_token?: string;
   };
 
-  if (data.id_token) {
-    const idClaims = decodeJwtPayload(data.id_token);
-    if (idClaims.nonce && idClaims.nonce !== handshake.nonce) {
-      throw new Error("El nonce del token de identidad no coincide.");
-    }
+  if (!data.id_token || !data.access_token) {
+    throw new Error("La respuesta del proveedor de identidad está incompleta.");
+  }
+  const idClaims = decodeJwtPayload(data.id_token);
+  if (idClaims.nonce !== handshake.nonce) {
+    throw new Error("El nonce del token de identidad no coincide.");
   }
 
   const session = buildSessionFromTokens(
@@ -434,7 +442,7 @@ export async function refreshOidcSession(): Promise<boolean> {
     const session = buildSessionFromTokens(
       data.access_token,
       data.id_token ?? activeTokens.idToken,
-      activeTokens.session.provider === "google" ? "google" : "login",
+      activeTokens.session.provider === "keycloak" ? "login" : activeTokens.session.provider,
     );
     activeTokens = {
       accessToken: data.access_token,
@@ -471,6 +479,7 @@ export async function logoutOidcSession(): Promise<void> {
     const issuer = getOidcIssuer();
     await fetch(`${issuer}/protocol/openid-connect/logout`, {
       method: "POST",
+      signal: AbortSignal.timeout(5_000),
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
         client_id: getOidcClientId(),
@@ -875,6 +884,25 @@ export async function apiRunGeminiAi(
 // --- Core Canonical Endpoints ---
 export async function apiGetProfile(): Promise<Profile> {
   const { data } = await apiFetch<Profile>("/me");
+  return data;
+}
+
+export async function apiEnsureFacebookProfile(): Promise<Profile> {
+  try {
+    return await apiGetProfile();
+  } catch (error) {
+    // The API uses the same code for missing and inactive profiles.
+    // Its POST refuses to reactivate a suspended account.
+    if (!(error instanceof ApiClientError) ||
+      error.status !== 403 || error.code !== "PROFILE_NOT_ACTIVE") throw error;
+  }
+  const { data } = await apiFetch<Profile>("/me", {
+    method: "POST",
+    headers: { "Idempotency-Key": crypto.randomUUID() },
+    body: JSON.stringify({
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Mexico_City",
+    }),
+  });
   return data;
 }
 

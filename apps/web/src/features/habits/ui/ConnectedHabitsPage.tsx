@@ -94,7 +94,7 @@ export function ConnectedHabitsPage() {
         {state === "expired" && <p role="alert">Tu sesión terminó. Vuelve a acceder con Keycloak.</p>}
         {state === "signedOut" && <p role="status">Accede con Keycloak para consultar tus datos. No se crean cuentas ni perfiles desde esta vista.</p>}
         {["signedOut", "expired", "error"].includes(state) && <button className="button primary" onClick={() => void session.login()}>Iniciar sesión con Keycloak</button>}
-        {state === "authenticated" && api && <>
+        {state === "authenticated" && api && pathname === "/conexion" && <>
           <button className="button secondary" onClick={() => void session.logout()}>Cerrar sesión</button>
           <OwnHabits api={api} />
         </>}

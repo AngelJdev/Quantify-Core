@@ -676,7 +676,7 @@ p {
 }
 
 /* Google OAuth Button & Account Chooser Modal */
-.google-btn {
+.social-login-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -699,7 +699,7 @@ p {
     box-shadow var(--qc-duration-fast) var(--qc-ease-out);
 }
 
-.google-btn:hover:not(:disabled) {
+.social-login-btn:hover:not(:disabled) {
   border-color: var(--qc-action);
   box-shadow:
     var(--qc-specular),
@@ -707,7 +707,7 @@ p {
   transform: translateY(-1.5px);
 }
 
-.google-btn:active:not(:disabled) {
+.social-login-btn:active:not(:disabled) {
   transform: scale(0.975);
 }
 
@@ -914,7 +914,9 @@ p {
   box-shadow: var(--qc-specular), 0 2px 8px color-mix(in srgb, var(--qc-text) 7%, transparent);
 }
 
-.auth-google-wrap {
+.auth-social-wrap {
+  display: grid;
+  gap: 0.6rem;
   margin: 0;
 }
 
