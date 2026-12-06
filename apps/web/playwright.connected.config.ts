@@ -11,6 +11,6 @@ export default defineConfig({
   webServer: {
     command: "npm run dev -- --host localhost --port 5173 --strictPort",
     url: "http://localhost:5173", reuseExistingServer: false,
-    env: { VITE_API_BASE_URL: "http://localhost:3000/api/v1", VITE_OIDC_ISSUER: "http://localhost:8180/realms/quantify", VITE_OIDC_CLIENT_ID: "quantify-web" },
+    env: { VITE_API_BASE_URL: "http://localhost:3000/api/v1", VITE_OIDC_ISSUER: "http://localhost:8180/realms/quantify", VITE_OIDC_CLIENT_ID: "quantify-web", VITE_FACEBOOK_IDP_ENABLED: "1" },
   },
 });
