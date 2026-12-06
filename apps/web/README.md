@@ -23,6 +23,8 @@ Para revisar la PWA instalable sin depender de API o Keycloak, desde `apps/web`:
 **Estado: aplicación React ejecutable, modular y conectada con Keycloak OIDC (`Code + PKCE S256`) y la API NestJS (`/api/v1`), manteniendo también el modo demostración con fixtures explícitos.** Al iniciar sesión con Keycloak, los hábitos, avances, historial, métricas y perfil se sincronizan con PostgreSQL. La PWA ofrece instalación y shell estático offline; identidad y datos personales requieren red.
 
 
+**Acceso con Facebook:** [configuración de Meta y Keycloak, variables y pruebas](docs/acceso-facebook.md). El botón se habilita por entorno una vez configurado el proveedor.
+
 ## Ejecutar y verificar
 
 ### Desarrollo con Docker
@@ -36,7 +38,7 @@ node scripts/dev-base.mjs status
 
 Abrir **http://localhost:5173/**. `web-docker` construye la imagen e inicia solo `web`; se puede usar junto al entorno API/monitoreo ya iniciado. Detener antes cualquier Vite del host que ocupe 5173. Node y las dependencias web se ejecutan en el contenedor como usuario sin privilegios. Los fuentes y recursos canónicos se montan en solo lectura; las dependencias Linux quedan en la imagen, separadas de `node_modules` de Windows. Polling de 500 ms permite detectar cambios al guardar en Windows/OneDrive. Después de cambiar `package.json` o el lockfile, repetir `web-docker` para reconstruir.
 
-Compose proporciona exclusivamente las cuatro variables públicas de API/Keycloak de la topología local; no monta los `.env.local`. Las solicitudes parten del navegador hacia `localhost:3000` y `localhost:8180`, conservando callback y CORS de 5173. `/conexion` sigue requiriendo servicios activos y cuenta/perfil habilitados. Para modificar esos valores en esta modalidad, editar `environment` de `web` y repetir `web-docker`.
+Compose proporciona variables públicas de API y Keycloak para la topología local, incluida la opción de Facebook; no monta los `.env.local`. Las solicitudes parten del navegador hacia `localhost:3000` y `localhost:8180`, conservando callback y CORS de 5173. `/conexion` sigue requiriendo servicios activos y cuenta/perfil habilitados. Para modificar esos valores en esta modalidad, editar `environment` de `web` y repetir `web-docker`.
 
 ```powershell
 node scripts/dev-base.mjs web-stop
