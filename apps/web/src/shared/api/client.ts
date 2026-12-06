@@ -948,3 +948,16 @@ export async function apiAdminOverview(): Promise<{ profileCount: number; enable
   const { data } = await apiFetch<{ profileCount: number; enabledProfileCount: number; sampledAt: string }>("/admin/overview");
   return data;
 }
+
+export function getPendingOidcMode(): OidcAuthMode | null {
+  try { const raw = sessionStorage.getItem(HANDSHAKE_STORAGE_KEY); return raw ? (JSON.parse(raw) as PendingHandshake).mode : null; } catch { return null; }
+}
+
+export async function apiEnsureOwnProfile(): Promise<Profile> {
+  try { return await apiGetProfile(); }
+  catch (error) {
+    if (!(error instanceof ApiClientError) || error.status !== 403 || error.code !== "PROFILE_NOT_ACTIVE") throw error;
+    const { data } = await apiFetch<Profile>("/me", { method: "POST", headers: { "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Mexico_City" }) });
+    return data;
+  }
+}

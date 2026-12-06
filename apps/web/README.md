@@ -1,5 +1,7 @@
 # Frontend de Quantify Core V2
 
+**Google local · 26/11/2026:** «Continuar con Google» usa el proveedor federado de Keycloak mediante Code+PKCE. La configuración privada del laboratorio se aplicó y la redirección se comprobó hasta la pantalla oficial de Google. El acceso completo con consentimiento del usuario queda por comprobar. [Configuración, pruebas y alcance](docs/interaccion-equipo-2026-11-26.md).
+
 **Revisión de interacción · 26/11/2026:** [transiciones, scroll y vista de equipo](docs/interaccion-equipo-2026-11-26.md). Cabecera con velo difuminado, menú sin barras de desplazamiento visibles, detalle de gráfica sin desplazamientos al pasar el cursor, animación de entrada accesible y resumen diario según programación. `/administracion` muestra operaciones agregadas con rol `admin` verificado por API. Las cuentas del equipo entran desde **Acceso del equipo con Keycloak**; los tokens permanecen en memoria y recargar exige reconectar.
 
 **Apariencia y movimiento · 20/11/2026:** el botón **Apariencia** de la cabecera y **Perfil → Apariencia** permiten activar Liquid Glass, ajustar su intensidad y reducir movimiento. El material predeterminado es sólido. Solo estas preferencias visuales se guardan localmente; los fixtures siguen en memoria. La reducción de movimiento/transparencia del sistema tiene prioridad. [Entrega, revisión y capturas](docs/apariencia-2026-11-20.md) · [Reglas visuales](../../docs/diseno/materiales-movimiento.md).

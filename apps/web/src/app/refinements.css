@@ -19,7 +19,7 @@
 .chart-toolbar { display: grid; gap: 8px; }
 .chart-detail-slot { height: 44px; min-width: 0; overflow: hidden; pointer-events: none; }
 .chart-detail-slot .ai-badge { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.qc-trend-svg g:hover circle { r: unset; filter: none; }
+.qc-trend-svg g:hover circle { filter: none; }
 .qc-trend-svg g { transform: none; }
 .island-app .dashboard-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .dashboard-islands .dashboard-kpi { border-radius: 28px; overflow: hidden; position: relative; }

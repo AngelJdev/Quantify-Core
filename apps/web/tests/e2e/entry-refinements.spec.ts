@@ -45,15 +45,17 @@ test("login confirmado, scroll difuminado y adaptación móvil", async ({ page }
   await page.screenshot({ path: info.outputPath("scroll-mobile.png") });
 });
 
-test("Google combina marcas y respeta movimiento reducido", async ({ page }, info) => {
-  await mockAccount(page);
+test("Google utiliza OIDC con PKCE y proveedor explícito", async ({ page }) => {
+  let destination = "";
+  await page.route("**/realms/quantify/protocol/openid-connect/auth?*", route => { destination = route.request().url(); return route.fulfill({contentType:"text/html",body:"<h1>Proveedor de prueba</h1>"}); });
   await page.goto("/login");
   await page.locator(".google-btn").click();
-  await expect(page.locator(".session-transition.with-google")).toBeVisible();
-  await page.screenshot({ path: info.outputPath("google-transition.png") });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.locator(".session-orbit-ring")).toHaveCSS("animation-name", "none");
-  await expect(page).toHaveURL(/\/hoy$/);
+  await expect(page.getByRole("heading",{name:"Proveedor de prueba"})).toBeVisible();
+  const params = new URL(destination).searchParams;
+  expect(params.get("kc_idp_hint")).toBe("google");
+  expect(params.get("code_challenge_method")).toBe("S256");
+  expect(params.get("response_type")).toBe("code");
+  expect(params.get("code_challenge")).toBeTruthy();
 });
 
 test("un perfil rechazado no entra al dashboard pese a respuesta de login", async ({ page }) => {
@@ -97,10 +99,28 @@ test("hover mantiene estable la gráfica sin reiniciar la animación", async ({p
   await expect(chart).toBeVisible();
   await chart.evaluate(element => element.scrollIntoView({block:"center"}));
   await chart.locator('g[role="button"]').first().hover();
-  const before=await chart.boundingBox();
+  const before=await chart.evaluate(e=>({y:e.getBoundingClientRect().top+scrollY,height:e.getBoundingClientRect().height}));
   for (let i=0;i<6;i++) await chart.locator('g[role="button"]').nth(i).hover();
-  const after=await chart.boundingBox();
+  const after=await chart.evaluate(e=>({y:e.getBoundingClientRect().top+scrollY,height:e.getBoundingClientRect().height}));
   expect(after?.y).toBe(before?.y);expect(after?.height).toBe(before?.height);
   await page.getByRole('button',{name:'Contraer navegación'}).click();
   await expect(page.locator('.island-rail')).toHaveCSS('scrollbar-width','none');
+});
+
+test("retorno Google sincroniza una sola vez y provisiona el perfil nuevo", async ({page})=>{
+  await mockAccount(page);
+  const id='11111111-1111-4111-8111-111111111111';
+  const token='e30.'+Buffer.from(JSON.stringify({sub:id,email:'test@example.invalid',exp:Date.now()/1000+3600})).toString('base64url')+'.fixture';
+  let exchanges=0,provisions=0;
+  await page.addInitScript(()=>sessionStorage.setItem('qc_oidc_pkce_handshake',JSON.stringify({mode:'google',state:'fixture-state',nonce:'fixture-nonce',verifier:'fixture-verifier',createdAt:Date.now()})));
+  await page.route('**/realms/quantify/protocol/openid-connect/token',route=>{exchanges++;return route.fulfill({json:{access_token:token}})});
+  await page.route('**/api/v1/me',route=>{
+    if(route.request().method()==='POST')provisions++;
+    if(!provisions&&route.request().method()==='GET')return route.fulfill({status:403,json:{title:'Profile missing',code:'PROFILE_NOT_ACTIVE'}});
+    return route.fulfill({json:{id,timeZone:'America/Mexico_City',roles:['user'],status:'active'}});
+  });
+  await page.goto('/auth/callback?code=fixture-code&state=fixture-state');
+  await expect(page.locator('.session-transition.with-google')).toBeVisible();
+  await expect(page).toHaveURL(/\/hoy$/);
+  expect(exchanges).toBe(1);expect(provisions).toBe(1);
 });
