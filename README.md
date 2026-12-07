@@ -37,6 +37,7 @@ El **[Centro del proyecto](https://angeljdev.github.io/Quantify-Core/)** reúne 
 - [Manual móvil integral](docs/manual%20de%20instalacion/MANUAL_MOVIL_INTEGRAL.pdf)
 - [Práctica 05 — Diagrama Interactivo de Roles de Usuario](https://angeljdev.github.io/Quantify-Core/docs/Practica05/diagrama-roles-quantify.html)
 - [Examen de arquitectura — Plano interactivo](https://angeljdev.github.io/Quantify-Core/docs/examen/index.html)
+- [Coevaluación del equipo — Evaluación interactiva y formatos PDF](https://angeljdev.github.io/Quantify-Core/#coevaluacion)
 
 ## Documentación para desarrollar
 
@@ -549,6 +550,10 @@ Los colores no deben ser el único medio para comunicar estados; toda interfaz d
 | Al Farias Leyva | Desarrollador Frontend |
 | Francisco García García | Desarrollador Backend |
 | Jesús Alejandro Artiaga Morales | Administrador de BD |
+
+### Coevaluación del equipo
+
+La actividad de coevaluación del equipo **Nexus Core** está documentada en [docs/gestion/coevaluacion/README.md](docs/gestion/coevaluacion/README.md) e integrada en el [portal en GitHub Pages](https://angeljdev.github.io/Quantify-Core/#coevaluacion). Los cuatro formatos individuales ([Ángel](docs/gestion/coevaluacion/Coevaluacion_Angel.pdf), [Francisco](docs/gestion/coevaluacion/Coevaluacion_Francisco.pdf), [Al Farias](docs/gestion/coevaluacion/Coevaluacion_Al_Farias.pdf) y [Jesús Alejandro](docs/gestion/coevaluacion/Coevaluacion_Jesus_Alejandro.pdf)) se publican sin contestar; las calificaciones se procesan únicamente en el navegador local mediante `localStorage`.
 
 ### Información académica
 
