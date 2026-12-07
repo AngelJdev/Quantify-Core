@@ -34,6 +34,7 @@ Este índice reúne producto, planificación, ingeniería, diseño, calidad y op
 | Paquetes y seguimiento | [EDT/WBS y diccionario](gestion/edt.md); resultados, criterios de salida y dependencias. Fechas y seguimiento en Jira, sin porcentajes deducidos de commits. |
 | Responsabilidades | [Matriz RACI](gestion/raci.md); propuesta contrastada con README y Jira, sin reasignar personas ni sustituir aceptación. |
 | Recursos y costos | [Estimación preliminar](gestion/presupuesto.md); rubros, método y escenarios. Faltan horas, tarifas, destino y aprobación; no hay total ni gasto confirmado. |
+| Coevaluación del equipo | [Coevaluación Nexus Core](gestion/coevaluacion/README.md); cuatro formatos PDF individuales sin contestar, criterios 1–10 y [evaluación interactiva](../index.html#coevaluacion) en navegador sin backend. |
 
 ### Arquitectura e ingeniería
 
@@ -110,6 +111,7 @@ Estas carpetas organizan la lectura solicitada. Los requisitos, reglas y contrat
 - [Examen de arquitectura — Plano interactivo](https://angeljdev.github.io/Quantify-Core/docs/examen/index.html)
 - [Práctica 07 — Prototipo Interactivo de Sketches](https://angeljdev.github.io/Quantify-Core/docs/practica-07/)
 - [Práctica 07 — Mapa de Navegación de Sketches](https://angeljdev.github.io/Quantify-Core/docs/practica-07/navegacion.html)
+- [Coevaluación del equipo — Biblioteca y evaluación interactiva](https://angeljdev.github.io/Quantify-Core/#coevaluacion)
 
 ## Cómo se conectan las decisiones
 
