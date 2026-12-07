@@ -1,6 +1,11 @@
 import { mountEdt } from "./edt.js";
 import { mountEvidence } from "./github.js";
 import { serviceWorkflow } from "./workflow.js";
+import {
+  mountCoevaluation,
+  renderLibraryCoevaluationSection,
+  wireLibraryCoevaluation,
+} from "./coevaluacion.js";
 const main = document.querySelector("#content");
 const esc = (value) =>
   String(value ?? "").replace(
@@ -22,6 +27,7 @@ const card = (title, text, href, label = "Explorar", tag = "") =>
 const titles = {
   inicio: "Vista general",
   biblioteca: "Biblioteca documental",
+  coevaluacion: "Coevaluación del equipo",
   edt: "Estructura del trabajo",
   workflow: "Workflow de Quantify",
   flujo: "Flujo de hábitos",
@@ -204,7 +210,9 @@ function library(params) {
       "Encuentra la pieza que necesitas.",
       "Consulta las fuentes del proyecto aquí mismo. Busca por título, tema o ruta y filtra por área.",
     ) +
-    `<div class="filters"><label class="query">Buscar documentos<input id="query" type="search" placeholder="Ej. Keycloak, hábitos, RACI…" value="${esc(query)}"></label><label>Área<select id="area"><option value="">Todas las áreas</option>${categories.map((c) => `<option${c === area ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label><button id="clear">Limpiar filtros</button></div><p id="count" class="result-count" role="status"></p><div id="results" class="grid"></div>`;
+    `<div class="filters"><label class="query">Buscar documentos<input id="query" type="search" placeholder="Ej. Keycloak, hábitos, RACI…" value="${esc(query)}"></label><label>Área<select id="area"><option value="">Todas las áreas</option>${categories.map((c) => `<option${c === area ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label><button id="clear">Limpiar filtros</button></div><p id="count" class="result-count" role="status"></p><div id="results" class="grid"></div>` +
+    renderLibraryCoevaluationSection();
+  wireLibraryCoevaluation(main);
   const normalize = (text) =>
     text
       .normalize("NFD")
@@ -399,6 +407,7 @@ async function route({ initial = false } = {}) {
     await {
       inicio: home,
       biblioteca: library,
+      coevaluacion: () => mountCoevaluation(main),
       diseno: design,
       ingenieria: engineering,
       edt: wbs,
