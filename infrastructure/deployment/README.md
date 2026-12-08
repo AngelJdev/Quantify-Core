@@ -2,7 +2,7 @@
 
 Esta carpeta contendrá la configuración para publicar componentes de Quantify Core y recuperar una versión conocida cuando una actualización falle. Cada entrega debe poder relacionarse con su código, sus artefactos, su configuración y el resultado de su verificación.
 
-**Estado actual:** base documental. No hay proveedor de backend, manifiestos ni automatización de despliegue definidos en esta carpeta. Las [convenciones de infraestructura](../README.md) y las decisiones de arquitectura guían su implementación futura.
+**Estado actual:** base documental y configuración inicial de empaquetado para pruebas en nube ([guía de Railway](railway/README.md)). Las [convenciones de infraestructura](../README.md) y las decisiones de arquitectura guían su validación y operación.
 
 ## Qué se desarrollará
 
