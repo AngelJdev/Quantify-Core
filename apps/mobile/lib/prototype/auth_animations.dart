@@ -231,7 +231,7 @@ void showLoginSlidePage(BuildContext context, Widget page) {
   );
 }
 
-enum AuthProviderSplashKind { keycloak, register, google }
+enum AuthProviderSplashKind { keycloak, register, google, facebook }
 
 Future<void> openAuthConnectionSplash(
   BuildContext context, {
@@ -318,12 +318,14 @@ class _AuthConnectionSplashState extends State<AuthConnectionSplash>
 
   bool get _needsInternetCheck =>
       widget.kind == AuthProviderSplashKind.keycloak ||
-      widget.kind == AuthProviderSplashKind.google;
+      widget.kind == AuthProviderSplashKind.google ||
+      widget.kind == AuthProviderSplashKind.facebook;
 
   String get _onlineTitle => switch (widget.kind) {
     AuthProviderSplashKind.keycloak => 'Conectando con Keycloak',
     AuthProviderSplashKind.register => 'Cargando',
     AuthProviderSplashKind.google => 'Conectando con el servicio',
+    AuthProviderSplashKind.facebook => 'Conectando con Facebook',
   };
 
   String get _onlineSubtitle => switch (widget.kind) {
@@ -333,12 +335,15 @@ class _AuthConnectionSplashState extends State<AuthConnectionSplash>
       'Preparando el registro de tu cuenta en Quantify…',
     AuthProviderSplashKind.google =>
       'Enlazando tu cuenta de Google de forma segura…',
+    AuthProviderSplashKind.facebook =>
+      'Enlazando tu cuenta de Facebook de forma segura…',
   };
 
   String get _eyebrow => switch (widget.kind) {
     AuthProviderSplashKind.keycloak => 'IDENTIDAD INSTITUCIONAL · OIDC',
     AuthProviderSplashKind.register => 'NUEVA CUENTA · QUANTIFY V2.0',
     AuthProviderSplashKind.google => 'ACCESO FEDERADO · GOOGLE',
+    AuthProviderSplashKind.facebook => 'ACCESO FEDERADO · FACEBOOK',
   };
 
   @override
@@ -409,7 +414,11 @@ class _AuthConnectionSplashState extends State<AuthConnectionSplash>
     try {
       await session.signIn(
         register: widget.kind == AuthProviderSplashKind.register,
-        idpHint: widget.kind == AuthProviderSplashKind.google ? 'google' : null,
+        idpHint: switch (widget.kind) {
+          AuthProviderSplashKind.google => 'google',
+          AuthProviderSplashKind.facebook => 'facebook',
+          _ => null,
+        },
       );
     } finally {
       if (!_cancelled) {
@@ -576,6 +585,8 @@ class _AuthConnectionSplashState extends State<AuthConnectionSplash>
                                             const QMark(size: 46),
                                           AuthProviderSplashKind.google =>
                                             const GoogleLogoMark(size: 44),
+                                          AuthProviderSplashKind.facebook =>
+                                            const FacebookLogoMark(size: 44),
                                         },
                                       ),
                                     ),
@@ -857,7 +868,67 @@ class _GooglePainter extends CustomPainter {
   bool shouldRepaint(_GooglePainter oldDelegate) => false;
 }
 
-/// Reusable user avatar that displays Google HTTPS photo with graceful fallback to user icon.
+/// Vector circular Facebook 'f' mark.
+class FacebookLogoMark extends StatelessWidget {
+  const FacebookLogoMark({super.key, this.size = 44});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size.square(size),
+    painter: const _FacebookPainter(),
+  );
+}
+
+class _FacebookPainter extends CustomPainter {
+  const _FacebookPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 100;
+    canvas.save();
+    canvas.scale(s, s);
+
+    canvas.drawCircle(
+      const Offset(50, 50),
+      46,
+      Paint()..color = const Color(0xFF1877F2),
+    );
+
+    final fPath = Path()
+      ..moveTo(55.5, 95.5)
+      ..lineTo(55.5, 63)
+      ..lineTo(66.5, 63)
+      ..lineTo(68.2, 50)
+      ..lineTo(55.5, 50)
+      ..lineTo(55.5, 41.8)
+      ..quadraticBezierTo(55.5, 36.2, 61.8, 36.2)
+      ..lineTo(68.5, 36.2)
+      ..lineTo(68.5, 24.5)
+      ..quadraticBezierTo(64.5, 24, 58.6, 24)
+      ..quadraticBezierTo(44.2, 24, 44.2, 39.2)
+      ..lineTo(44.2, 50)
+      ..lineTo(33.5, 50)
+      ..lineTo(33.5, 63)
+      ..lineTo(44.2, 63)
+      ..lineTo(44.2, 95.5)
+      ..close();
+
+    canvas.save();
+    canvas.clipPath(
+      Path()..addOval(Rect.fromCircle(center: const Offset(50, 50), radius: 46)),
+    );
+    canvas.drawPath(fPath, Paint()..color = MobileTokens.white);
+    canvas.restore();
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_FacebookPainter oldDelegate) => false;
+}
+
+/// Reusable user avatar that displays federated HTTPS photo with graceful fallback to user icon.
 class UserAvatarMedallion extends StatelessWidget {
   const UserAvatarMedallion({
     super.key,
@@ -1034,6 +1105,8 @@ class _UserWelcomeSplashState extends State<UserWelcomeSplash>
         ? 'CUENTA CREADA · QUANTIFY V2.0'
         : widget.identity.provider == 'google'
         ? 'CONECTADO CON GOOGLE · V2.0'
+        : widget.identity.provider == 'facebook'
+        ? 'CONECTADO CON FACEBOOK · V2.0'
         : 'SESIÓN INICIADA · QUANTIFY V2.0';
 
     return Scaffold(
@@ -1191,9 +1264,11 @@ class _UserWelcomeSplashState extends State<UserWelcomeSplash>
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Icon(
-                                        widget.identity.provider == 'google'
-                                            ? Icons.g_mobiledata_rounded
-                                            : Icons.person_outline_rounded,
+                                        switch (widget.identity.provider) {
+                                          'google' => Icons.g_mobiledata_rounded,
+                                          'facebook' => Icons.facebook_rounded,
+                                          _ => Icons.person_outline_rounded,
+                                        },
                                         size: 18,
                                         color: accent,
                                       ),

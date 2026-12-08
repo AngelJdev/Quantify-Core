@@ -1739,7 +1739,7 @@ class ProfilePage extends StatelessWidget {
                 LiquidSurface(
                   child: Text(
                     model.isConnected
-                        ? 'Keycloak gestiona las credenciales y el acceso con Google mediante Authorization Code + PKCE. La sesión se guarda cifrada en el almacén seguro del dispositivo sin respaldo en la nube; tus hábitos y check-ins se almacenan en PostgreSQL vía Quantify API.\n\nEl asistente conversacional Gemini requiere consentimiento explícito revocable desde IA hábitos y no retiene el historial de mensajes en el servidor. Consentimiento biométrico y dispositivos siguen pendientes.'
+                        ? 'Keycloak gestiona las credenciales y el acceso federado con Google y Facebook mediante Authorization Code + PKCE. La sesión se guarda cifrada en el almacén seguro del dispositivo sin respaldo en la nube; tus hábitos y check-ins se almacenan en PostgreSQL vía Quantify API.\n\nEl asistente conversacional Gemini requiere consentimiento explícito revocable desde IA hábitos y no retiene el historial de mensajes en el servidor. Consentimiento biométrico y dispositivos siguen pendientes.'
                         : 'Los hábitos y métricas son datos sintéticos en memoria. Cuando conectes la app con Keycloak, la sesión se guardará de forma segura en el dispositivo.\n\nConsentimiento, dispositivos y datos de negocio conectados siguen pendientes.',
                     style: const TextStyle(height: 1.8),
                   ),
@@ -1949,33 +1949,52 @@ class AccessPreview extends StatelessWidget {
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 16),
-                StaggeredSlideFade(
-                  index: 3,
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: AnimatedPressButton(
-                      enabled: canTrigger,
-                      child: OutlinedButton.icon(
-                        onPressed: canTrigger
-                            ? () => openAuthConnectionSplash(
-                                context,
-                                kind: AuthProviderSplashKind.google,
-                              )
-                            : null,
-                        icon: const GoogleLogoMark(size: 20),
-                        label: const Text('Continuar con Google'),
+                for (final provider in [
+                  (
+                    index: 3,
+                    label: 'Google',
+                    kind: AuthProviderSplashKind.google,
+                    icon: const GoogleLogoMark(size: 20),
+                  ),
+                  if (session.config.facebookEnabled)
+                    (
+                      index: 4,
+                      label: 'Facebook',
+                      kind: AuthProviderSplashKind.facebook,
+                      icon: const FacebookLogoMark(size: 20),
+                    ),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: StaggeredSlideFade(
+                      index: provider.index,
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: AnimatedPressButton(
+                          enabled: canTrigger,
+                          child: OutlinedButton.icon(
+                            onPressed: canTrigger
+                                ? () => openAuthConnectionSplash(
+                                    context,
+                                    kind: provider.kind,
+                                  )
+                                : null,
+                            icon: provider.icon,
+                            label: Text('Continuar con ${provider.label}'),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 6),
                 Text(
                   'Próximamente',
                   style: TextStyle(color: context.color('muted')),
                 ),
                 const SizedBox(height: 12),
-                for (final provider in const [
-                  (label: 'Facebook', icon: Icons.facebook_rounded),
+                for (final provider in [
+                  if (!session.config.facebookEnabled)
+                    (label: 'Facebook', icon: Icons.facebook_rounded),
                   (label: 'Apple ID', icon: Icons.apple_rounded),
                 ])
                   Padding(

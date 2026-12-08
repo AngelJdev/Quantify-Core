@@ -8,13 +8,22 @@ import 'package:flutter_appauth/flutter_appauth.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class MobileIdentityConfig {
-  const MobileIdentityConfig({required this.issuer, this.usbDebug = false});
+  const MobileIdentityConfig({
+    required this.issuer,
+    this.usbDebug = false,
+    this.facebookEnabled = true,
+  });
   factory MobileIdentityConfig.environment() => const MobileIdentityConfig(
     issuer: String.fromEnvironment('OIDC_ISSUER'),
     usbDebug: bool.fromEnvironment('OIDC_USB_DEBUG'),
+    facebookEnabled: bool.fromEnvironment(
+      'FACEBOOK_IDP_ENABLED',
+      defaultValue: true,
+    ),
   );
   final String issuer;
   final bool usbDebug;
+  final bool facebookEnabled;
   static const clientId = 'quantify-mobile';
   static const redirect = 'com.quantify.app:/oauth2redirect';
 
@@ -199,12 +208,21 @@ MobileUserIdentity _extractUserIdentity({
   final picture =
       _sanitizePictureUrl(idClaims['picture']) ??
       _sanitizePictureUrl(accessClaims['picture']);
+  final pictureHost = picture == null ? null : Uri.tryParse(picture)?.host;
+  final inferredProvider = pictureHost == null
+      ? null
+      : pictureHost.endsWith('googleusercontent.com')
+      ? 'google'
+      : (pictureHost.endsWith('fbcdn.net') ||
+            pictureHost.endsWith('fbsbx.com') ||
+            pictureHost.endsWith('facebook.com'))
+      ? 'facebook'
+      : null;
   final resolvedProvider =
       providerHint ??
       pickString('identity_provider') ??
-      (picture != null && picture.contains('googleusercontent.com')
-          ? 'google'
-          : 'keycloak');
+      inferredProvider ??
+      'keycloak';
 
   return MobileUserIdentity(
     displayName: resolveDisplayName(),

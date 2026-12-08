@@ -1,16 +1,17 @@
 # Sesión móvil y dashboard de ejemplo
 
-## Actualización de sesión persistente y Google · 25/11/2026
+## Actualización de sesión persistente, Google y Facebook · 08/12/2026
 
-El corte inicial del 23/11 conservaba los tokens solo en memoria. A partir del 25/11 ([ADR-0010](../../../docs/arquitectura/adr/0010-persistencia-renovacion-google-movil.md)):
+El corte inicial del 23/11 conservaba los tokens solo en memoria. A partir del 25/11 ([ADR-0010](../../../docs/arquitectura/adr/0010-persistencia-renovacion-google-movil.md)) y la ampliación del 08/12:
 
 - Los tokens (`accessToken`, `refreshToken`, `idToken` y expiración) se persisten localmente con `flutter_secure_storage` (Keystore en Android, con `android:allowBackup="false"` y `android:fullBackupContent="false"`), y se limpian al cerrar sesión o revocarse el `refreshToken`.
 - `MobileSession` renueva el `accessToken` automáticamente mediante `TokenRequest` antes de vencer, al reanudar la app y ante un primer `401`.
 - **Continuar con Google** queda habilitado enviando `kc_idp_hint=google` y `prompt=login` a Keycloak, con `prompt=select_account` configurado en el proveedor Google para solicitar siempre la selección de cuenta. Para activarlo localmente, completa `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` en `infrastructure/docker/.env.local` (ignorado por Git) y ejecuta `node scripts/configure-mobile-identity.mjs --apply-local`. Nunca colocar secretos en `realm-export.json`.
+- **Continuar con Facebook** envía `kc_idp_hint=facebook` y `prompt=login` a Keycloak (`--dart-define=FACEBOOK_IDP_ENABLED=false` permite deshabilitarlo en una compilación si no se dispone del proveedor). Para activarlo localmente, completa `FACEBOOK_APP_ID` y `FACEBOOK_APP_SECRET` en `infrastructure/docker/.env.local` y ejecuta `node scripts/configure-mobile-identity.mjs --apply-local`. El proveedor mantiene `trustEmail: false`, `storeToken: false`, `firstBrokerLoginFlowAlias: 'first broker login'` y mapeo `facebook-picture` (`picture.data.url` → `picture`). En Meta for Developers debe registrarse el Redirect URI exacto del broker (`http://localhost:8180/realms/quantify/broker/facebook/endpoint` en desarrollo USB en Modo Desarrollo, o `https://<host-keycloak>/realms/quantify/broker/facebook/endpoint` en HTTPS).
 
 ## Continuación por el equipo
 
-La integración del 26/11/2026 incorpora la rama `feature/prototipo-flutter-backend` al trabajo compartido. Con `API_BASE_URL` configurado, la app usa REST para perfil, hábitos, avances y métricas; sin él conserva la demostración. Google se delega a Keycloak y requiere configurar el proveedor fuera de Git. Facebook y Apple siguen pendientes, igual que HTTPS público e iOS en macOS.
+La integración del 26/11/2026 incorpora la rama `feature/prototipo-flutter-backend` al trabajo compartido. Con `API_BASE_URL` configurado, la app usa REST para perfil, hábitos, avances, métricas y asistente Gemini; sin él conserva la demostración. Google y Facebook se delegan a Keycloak y requieren configurar cada proveedor fuera de Git. Apple ID sigue pendiente, igual que HTTPS público e iOS en macOS.
 
 ## Antecedente del 23/11/2026 (histórico)
 

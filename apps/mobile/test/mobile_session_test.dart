@@ -501,4 +501,117 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     session.dispose();
   });
+
+  testWidgets(
+    'Continuar con Facebook muestra splash de 2s con giro 360°, envía kc_idp_hint=facebook y bienvenida con foto',
+    (tester) async {
+      final auth = FakeAppAuth()
+        ..idTokenValue = _fakeJwt({
+          'name': 'Francisco García',
+          'email': 'francisco@example.com',
+          'picture': 'https://platform-lookaside.fbsbx.com/platform/profilepic/?asid=123',
+        });
+      final session = create(auth);
+      addTearDown(session.dispose);
+
+      await tester.pumpWidget(MobilePrototypeApp(session: session));
+      await tester.scrollUntilVisible(
+        find.text('Iniciar sesión o crear cuenta'),
+        250,
+      );
+      await tester.ensureVisible(find.text('Iniciar sesión o crear cuenta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Iniciar sesión o crear cuenta'));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(find.text('Continuar con Facebook'), 250);
+      await tester.ensureVisible(find.text('Continuar con Facebook'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continuar con Facebook'));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('Conectando con Facebook'), findsOneWidget);
+      expect(find.byType(FacebookLogoMark), findsWidgets);
+
+      final spinBefore = tester
+          .widget<Transform>(
+            find.byKey(const ValueKey('auth-spinning-logo-facebook')),
+          )
+          .transform;
+      await tester.pump(const Duration(milliseconds: 400));
+      final spinAfter = tester
+          .widget<Transform>(
+            find.byKey(const ValueKey('auth-spinning-logo-facebook')),
+          )
+          .transform;
+      expect(spinAfter, isNot(equals(spinBefore)));
+      expect(auth.calls, 0);
+
+      await tester.pump(const Duration(milliseconds: 1200));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(auth.calls, 1);
+      expect(auth.request!.additionalParameters, {'kc_idp_hint': 'facebook'});
+      expect(auth.request!.promptValues, const ['login']);
+      expect(session.userIdentity!.provider, 'facebook');
+      expect(
+        session.userIdentity!.pictureUrl,
+        'https://platform-lookaside.fbsbx.com/platform/profilepic/?asid=123',
+      );
+      expect(find.byType(UserWelcomeSplash), findsOneWidget);
+      expect(find.text('CONECTADO CON FACEBOOK · V2.0'), findsOneWidget);
+      expect(find.text('¡Bienvenido, Francisco García!'), findsOneWidget);
+
+      await tester.pumpAndSettle();
+      expect(find.byType(UserWelcomeSplash), findsNothing);
+      expect(find.byType(PrototypeShell), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      session.dispose();
+    },
+  );
+
+  testWidgets(
+    'AccessPreview deshabilita Facebook cuando facebookEnabled es false',
+    (tester) async {
+      final auth = FakeAppAuth();
+      final session = MobileSession(
+        config: const MobileIdentityConfig(
+          issuer: 'https://identity.example/realms/quantify',
+          facebookEnabled: false,
+        ),
+        appAuth: auth,
+      );
+      addTearDown(session.dispose);
+
+      await tester.pumpWidget(MobilePrototypeApp(session: session));
+      await tester.scrollUntilVisible(
+        find.text('Iniciar sesión o crear cuenta'),
+        250,
+      );
+      await tester.ensureVisible(find.text('Iniciar sesión o crear cuenta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Iniciar sesión o crear cuenta'));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(find.text('Continuar con Facebook'), 250);
+      await tester.ensureVisible(find.text('Continuar con Facebook'));
+      await tester.pumpAndSettle();
+      final button = tester.widget<OutlinedButton>(
+        find.ancestor(
+          of: find.text('Continuar con Facebook'),
+          matching: find.byType(OutlinedButton),
+        ),
+      );
+      expect(button.onPressed, isNull);
+      await tester.tap(find.text('Continuar con Facebook'));
+      await tester.pumpAndSettle();
+      expect(auth.calls, 0);
+      expect(session.authenticated, isFalse);
+      await tester.pumpWidget(const SizedBox.shrink());
+      session.dispose();
+    },
+  );
 }
