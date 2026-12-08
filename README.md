@@ -38,6 +38,7 @@ El **[Centro del proyecto](https://angeljdev.github.io/Quantify-Core/)** reúne 
 - [Práctica 05 — Diagrama Interactivo de Roles de Usuario](https://angeljdev.github.io/Quantify-Core/docs/Practica05/diagrama-roles-quantify.html)
 - [Examen de arquitectura — Plano interactivo](https://angeljdev.github.io/Quantify-Core/docs/examen/index.html)
 - [Coevaluación del equipo — Evaluación interactiva y formatos PDF](https://angeljdev.github.io/Quantify-Core/#coevaluacion)
+- [Aplicación móvil en línea (Appetize.io)](https://appetize.io/app/b_3zbsnf2vdatzzi6cuwalrzdh7m) · [Guía móvil](apps/mobile/README.md)
 
 ## Documentación para desarrollar
 

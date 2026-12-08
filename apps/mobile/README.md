@@ -1,5 +1,14 @@
 # Aplicación móvil
 
+## Demostración interactiva en Appetize.io · 08/12/2026
+
+La aplicación móvil Flutter puede probarse directamente desde el navegador en un emulador Android mediante **Appetize.io**:
+
+- **Enlace público:** [Quantify Core en Appetize.io](https://appetize.io/app/b_3zbsnf2vdatzzi6cuwalrzdh7m)
+- **Artefacto subido:** `app-release.apk` universal (`arm64-v8a`, `armeabi-v7a`, `x86_64`), compilado desde la entrada principal `lib/main.dart` (`flutter build apk --release --target lib/main.dart`).
+- **Alcance verificado en esta publicación:** splash animado Quantify V2.0, identidad Liquid Glass (claro/oscuro, efectos ligeros, alto contraste y movimiento reducido), bienvenida con acceso a **Explorar demostración**, navegación de cuatro destinos (**Hoy**, **Progreso**, **IA hábitos**, **Perfil**), creación/edición local de hábitos y vista de proveedores de acceso (Keycloak, Google y Facebook).
+- **Límite explícito:** esta compilación inicial en Appetize.io se genera en modo demostración sin `API_BASE_URL` para operar de forma autónoma sin dependencias locales; para conexión HTTPS en vivo a PostgreSQL, Keycloak y Gemini consultar la [guía de despliegue en Railway](../../infrastructure/deployment/railway/README.md).
+
 ## Conexión REST, sesión persistente, Google y Facebook · 08/12/2026
 
 Al ejecutar `lib/main.dart` (entrada principal por defecto; `lib/main_prototype.dart` se conserva como alias compatible) con `API_BASE_URL` válido (HTTPS o `http://localhost:3000/api/v1` en debug con `OIDC_USB_DEBUG=true`) e iniciar sesión con Keycloak, Google o Facebook, la app muestra el splash animado de Quantify y opera en modo conectado (`lib/api/mobile_api.dart`) contra `services/api` sin mezclar fixtures de demostración:

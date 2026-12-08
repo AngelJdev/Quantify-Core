@@ -112,6 +112,7 @@ Estas carpetas organizan la lectura solicitada. Los requisitos, reglas y contrat
 - [Práctica 07 — Prototipo Interactivo de Sketches](https://angeljdev.github.io/Quantify-Core/docs/practica-07/)
 - [Práctica 07 — Mapa de Navegación de Sketches](https://angeljdev.github.io/Quantify-Core/docs/practica-07/navegacion.html)
 - [Coevaluación del equipo — Biblioteca y evaluación interactiva](https://angeljdev.github.io/Quantify-Core/#coevaluacion)
+- [Aplicación móvil interactiva en Appetize.io](https://appetize.io/app/b_3zbsnf2vdatzzi6cuwalrzdh7m) · [Documentación móvil](../apps/mobile/README.md)
 
 ## Cómo se conectan las decisiones
 
