@@ -15,15 +15,18 @@ const esc = (value) =>
         c
       ],
   );
+const APPETIZE_URL = "https://appetize.io/app/b_3zbsnf2vdatzzi6cuwalrzdh7m";
+const externalAttrs = (href) =>
+  /^https?:\/\//.test(href) ? ' target="_blank" rel="noopener noreferrer"' : "";
 const read = (src, anchor) =>
   "#documento?" + new URLSearchParams({ src, ...(anchor ? { anchor } : {}) });
 const view = (id) => "#vista?id=" + id;
 const button = (text, href, primary = false) =>
-  `<a class="button${primary ? " primary" : ""}" href="${esc(href)}">${esc(text)}</a>`;
+  `<a class="button${primary ? " primary" : ""}" href="${esc(href)}"${externalAttrs(href)}>${esc(text)}</a>`;
 const heading = (kicker, title, description) =>
   `<div class="page-heading"><span class="eyebrow">${esc(kicker)}</span><h1>${esc(title)}</h1><p>${esc(description)}</p></div>`;
 const card = (title, text, href, label = "Explorar", tag = "") =>
-  `<article class="card">${tag ? `<span class="tag">${esc(tag)}</span>` : ""}<h3><a href="${esc(href)}">${esc(title)}</a></h3><p>${esc(text)}</p><a href="${esc(href)}">${esc(label)} →</a></article>`;
+  `<article class="card">${tag ? `<span class="tag">${esc(tag)}</span>` : ""}<h3><a href="${esc(href)}"${externalAttrs(href)}>${esc(title)}</a></h3><p>${esc(text)}</p><a href="${esc(href)}"${externalAttrs(href)}>${esc(label)} →</a></article>`;
 const titles = {
   inicio: "Vista general",
   biblioteca: "Biblioteca documental",
@@ -143,7 +146,7 @@ document.querySelector("#theme").addEventListener("click", () => {
 });
 theme();
 function home() {
-  main.innerHTML = `<section class="hero"><div><span class="eyebrow">QUANTIFY CORE / NEXUS CORE</span><h1>Una visión clara.<br><span class="accent">Todo conectado.</span></h1><p>Conoce el producto, recorre sus decisiones y explora cómo se convierte en una experiencia para mejorar hábitos.</p><div class="actions">${button("Explorar el proyecto", "#biblioteca", true)}${button("Ver los diseños", "#diseno")}</div></div><div class="hero-map"><strong>Tu ruta por el proyecto</strong><ol><li><a href="${read("docs/requerimientos/catalogo.md")}">Entender el producto y su alcance</a></li><li><a href="#edt">Conocer el trabajo y sus dependencias</a></li><li><a href="#flujo">Seguir un hábito de principio a fin</a></li><li><a href="#diseno">Explorar pantallas y prototipos</a></li><li><a href="#ingenieria">Revisar implementación y evidencias</a></li></ol></div></section>
+  main.innerHTML = `<section class="hero"><div><span class="eyebrow">QUANTIFY CORE / NEXUS CORE</span><h1>Una visión clara.<br><span class="accent">Todo conectado.</span></h1><p>Conoce el producto, recorre sus decisiones y explora cómo se convierte en una experiencia para mejorar hábitos.</p><div class="actions">${button("Explorar el proyecto", "#biblioteca", true)}${button("Ver los diseños", "#diseno")}${button("Probar app móvil ↗", APPETIZE_URL)}</div></div><div class="hero-map"><strong>Tu ruta por el proyecto</strong><ol><li><a href="${read("docs/requerimientos/catalogo.md")}">Entender el producto y su alcance</a></li><li><a href="#edt">Conocer el trabajo y sus dependencias</a></li><li><a href="#flujo">Seguir un hábito de principio a fin</a></li><li><a href="#diseno">Explorar pantallas y prototipos</a></li><li><a href="#ingenieria">Revisar implementación y evidencias</a></li><li><a href="${APPETIZE_URL}" target="_blank" rel="noopener noreferrer">Probar la app móvil en línea (Appetize.io) ↗</a></li></ol></div></section>
   <div class="section-heading"><h2>Explora por área</h2><span>Fuentes conectadas, sin perder el contexto</span></div><div class="grid">${[
     card(
       "Producto y requisitos",
@@ -276,7 +279,7 @@ function design() {
     '">03 · Refinar mockups</a><a href="' +
     view("prototype") +
     '">04 · Validar recorridos</a></div>' +
-    `<div class="notice">33 sketches y 33 wireframes por formato, con islas y medidas compartidas. PWA provisional con referencias de video revisadas. Mockups alineados, en claro y oscuro.</div><div class="grid">${["sketches", "wireframes", "mockups", "navigation", "prototype", "identity", "sheets", "archify"].map((id) => card(artifacts[id].title, artifacts[id].text, view(id), "Abrir visor", artifacts[id].type)).join("")}${card("Fuente editable en Figma", "Diseños editables; el acceso depende de los permisos del archivo.", "https://www.figma.com/design/L6ePtwcmyBeiC2xI1iDGM3", "Abrir Figma", "Fuente editable")}</div><div class="section-heading"><h2>Reglas compartidas</h2></div><div class="grid two">${card("Sistema de diseño", "Comportamiento, accesibilidad, componentes y movimiento.", read("docs/diseno/sistema-diseno.md"))}${card("Tokens e iconografía", "Una identidad compartida entre móvil, web y documentación.", read("packages/design-tokens/README.md"))}</div>`;
+    `<div class="notice">33 sketches y 33 wireframes por formato, con islas y medidas compartidas. PWA provisional con referencias de video revisadas. Mockups alineados, en claro y oscuro.</div><div class="grid">${["sketches", "wireframes", "mockups", "navigation", "prototype", "identity", "sheets", "archify"].map((id) => card(artifacts[id].title, artifacts[id].text, view(id), "Abrir visor", artifacts[id].type)).join("")}${card("Fuente editable en Figma", "Diseños editables; el acceso depende de los permisos del archivo.", "https://www.figma.com/design/L6ePtwcmyBeiC2xI1iDGM3", "Abrir Figma", "Fuente editable")}</div><div class="section-heading"><h2>Demostración móvil en línea</h2><span>Ejecución directa en el navegador sin instalación local</span></div><div class="grid two">${card("App móvil Android (Appetize.io)", "Ejecuta el APK de demostración en el navegador desde Appetize.io. Permite recorrer la interfaz móvil; no acredita operación pública del producto.", APPETIZE_URL, "Abrir en Appetize.io", "Demostración en línea")}${card("Documentación móvil y APK", "Requisitos de Flutter, compilación del APK, sesión OIDC y límites documentados de la app móvil.", read("apps/mobile/README.md"), "Leer documentación", "apps/mobile")}</div><div class="section-heading"><h2>Reglas compartidas</h2></div><div class="grid two">${card("Sistema de diseño", "Comportamiento, accesibilidad, componentes y movimiento.", read("docs/diseno/sistema-diseno.md"))}${card("Tokens e iconografía", "Una identidad compartida entre móvil, web y documentación.", read("packages/design-tokens/README.md"))}</div>`;
 }
 function engineering() {
   main.innerHTML =
@@ -324,7 +327,7 @@ function engineering() {
       ),
     ].join(
       "",
-    )}</div><div class="notice">API NestJS, PostgreSQL, Keycloak y monitoreo tienen evidencia local. Esto no acredita sesión final en React/Flutter, instalación PWA, rendimiento final ni operación pública.</div><div class="actions">${button("Informe de validación", "tests/evidencias/2026-11-16/resumen-validacion.json")}${button("Monitoreo verificado", "tests/evidencias/2026-11-16/observabilidad.json")}${button("Ver panel de monitoreo", "tests/evidencias/2026-11-16/grafana-local.png")}${button("Consultar decisiones", "#biblioteca?area=Arquitectura&q=ADR")}</div>`;
+    )}</div><div class="notice">API NestJS, PostgreSQL, Keycloak y monitoreo tienen evidencia local. Esto no acredita sesión final en React/Flutter, instalación PWA, rendimiento final ni operación pública.</div><div class="actions">${button("Informe de validación", "tests/evidencias/2026-11-16/resumen-validacion.json")}${button("Monitoreo verificado", "tests/evidencias/2026-11-16/observabilidad.json")}${button("Ver panel de monitoreo", "tests/evidencias/2026-11-16/grafana-local.png")}${button("Consultar decisiones", "#biblioteca?area=Arquitectura&q=ADR")}${button("Probar app móvil (Appetize.io) ↗", APPETIZE_URL)}</div>`;
 }
 function wbs(params) {
   return mountEdt(main, catalog, params);
