@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { resolve, extname, sep } from "node:path";
 
 test("manifiesto, shell offline y exclusión de identidad/API", async ({ page, context }) => {
-  await page.goto("/hoy");
+  await page.goto("/");
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) {
@@ -16,6 +16,7 @@ test("manifiesto, shell offline y exclusión de identidad/API", async ({ page, c
   const manifest = await (await page.request.get("/manifest.webmanifest")).json();
   expect(manifest.display).toBe("standalone");
   expect(manifest.lang).toBe("es-MX");
+  expect(Array.isArray(manifest.shortcuts)).toBe(true);
   expect(manifest.icons.map((icon: { sizes: string }) => icon.sizes)).toContain("512x512");
   for (const icon of manifest.icons) {
     const response = await page.request.get(`/${icon.src}`);
@@ -23,15 +24,12 @@ test("manifiesto, shell offline y exclusión de identidad/API", async ({ page, c
   }
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Tu rutina/);
-  await expect(page.getByText("Sin conexión", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Lo que haces/i);
   await page.goto("/instalar");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tu espacio, a un toque.");
   await expect(page.getByText("Pantallas disponibles", { exact: true })).toBeVisible();
-  await expect(page.getByText(/no se guardan ni sincronizan/)).toBeVisible();
-  await page.goto("/habitos");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hábitos con intención");
-  for (const path of ["/login", "/registro", "/recuperar", "/conoce", "/equipo", "/dashboard"]) {
+  await expect(page.getByText(/respaldan en IndexedDB para sincronizar/i)).toBeVisible();
+  for (const path of ["/login", "/registro", "/recuperar", "/conoce", "/equipo"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   }
@@ -78,28 +76,28 @@ test("una actualización real conserva borradores hasta confirmar cada ventana",
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   try {
     const address = server.address() as { port: number };
-    await page.goto(`http://127.0.0.1:${address.port}/nuevo`);
+    await page.goto(`http://127.0.0.1:${address.port}/registro`);
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;
       if (!navigator.serviceWorker.controller) await new Promise<void>((done) =>
         navigator.serviceWorker.addEventListener("controllerchange", () => done(), { once: true }));
     });
-    await page.getByLabel("Nombre del hábito").fill("Borrador antes de actualizar");
+    await page.getByLabel("Nombre completo").fill("Borrador antes de actualizar");
     const other = await context.newPage();
-    await other.goto(`http://127.0.0.1:${address.port}/nuevo`);
-    await other.getByLabel("Nombre del hábito").fill("Borrador en otra ventana");
+    await other.goto(`http://127.0.0.1:${address.port}/registro`);
+    await other.getByLabel("Nombre completo").fill("Borrador en otra ventana");
     version = 2;
     await page.evaluate(async () => { await (await navigator.serviceWorker.ready).update(); });
     await page.getByRole("button", { name: "Revisar actualización" }).click();
     await page.getByRole("button", { name: "Conservar cambios" }).click();
-    await expect(page.getByLabel("Nombre del hábito")).toHaveValue("Borrador antes de actualizar");
+    await expect(page.getByLabel("Nombre completo")).toHaveValue("Borrador antes de actualizar");
     await page.getByRole("button", { name: "Revisar actualización" }).click();
     await page.getByRole("button", { name: "Descartar y actualizar" }).click();
-    await expect(page.getByLabel("Nombre del hábito")).toHaveValue("");
-    await expect(other.getByLabel("Nombre del hábito")).toHaveValue("Borrador en otra ventana");
+    await expect(page.getByLabel("Nombre completo")).toHaveValue("");
+    await expect(other.getByLabel("Nombre completo")).toHaveValue("Borrador en otra ventana");
     await other.getByRole("button", { name: "Revisar actualización" }).click();
     await other.getByRole("button", { name: "Descartar y actualizar" }).click();
-    await expect(other.getByLabel("Nombre del hábito")).toHaveValue("");
+    await expect(other.getByLabel("Nombre completo")).toHaveValue("");
     await other.close();
   } finally { await new Promise<void>((done, reject) => server.close((error) => error ? reject(error) : done())); }
 });

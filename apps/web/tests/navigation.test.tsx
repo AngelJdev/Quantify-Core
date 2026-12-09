@@ -117,12 +117,11 @@ describe("Recorridos frontend desconectados", () => {
 
   it("registra progreso desde las islas con sesión iniciada y conserva el acceso a logros", async () => {
     open("/hoy", true);
-    const pendingBefore = screen.getAllByRole("button", {
+    const pendingButtons = await screen.findAllByRole("button", {
       name: "✓ Completar hoy",
-    }).length;
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "✓ Completar hoy" })[0],
-    );
+    });
+    const pendingBefore = pendingButtons.length;
+    fireEvent.click(pendingButtons[0]);
     await waitFor(() =>
       expect(
         screen.getAllByRole("button", { name: "✓ Completar hoy" }),
@@ -161,7 +160,7 @@ describe("Recorridos frontend desconectados", () => {
 
   it("no tiene formularios de contraseña ni concede sesión desde callback sin configuración", async () => {
     const { container } = open("/auth/callback?code=no-procesar");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
       "Hábitos de tu cuenta",
     );
     expect(await screen.findByRole("status")).toHaveTextContent(
@@ -185,7 +184,7 @@ describe("Recorridos frontend desconectados", () => {
 
   it("asocia errores a nombre, meta y días sin perder borrador", async () => {
     open("/nuevo", true);
-    fireEvent.change(screen.getByLabelText("Nombre del hábito"), {
+    fireEvent.change(await screen.findByLabelText("Nombre del hábito"), {
       target: { value: " " },
     });
     fireEvent.change(screen.getByLabelText("Meta diaria"), {
