@@ -740,8 +740,8 @@
   }
   @keyframes welcome-arrive {
     from {
-      opacity: 0;
-      transform: translateY(12px);
+      opacity: 0.94;
+      transform: translateY(10px);
     }
     to {
       opacity: 1;
