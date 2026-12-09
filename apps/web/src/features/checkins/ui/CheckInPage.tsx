@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useDemo } from "@/app/DemoProvider";
 import {
@@ -12,6 +12,16 @@ import {
   getBusinessDateInZone,
   resizeImageToDataUrl,
 } from "@/shared/api/client";
+import {
+  captureCurrentLocation,
+  capturePhotoFromVideo,
+  requestScreenWakeLock,
+  startLiveCameraStream,
+  stopMediaStream,
+  triggerHapticFeedback,
+  type GeoPositionSnapshot,
+  type WakeLockHandle,
+} from "@/app/pwa/deviceApis";
 
 export function CheckInPage() {
   const { habitId } = useParams(),
@@ -75,9 +85,119 @@ function CheckInForm({
   const [imageDataUrl, setImageDataUrl] = useState<string | undefined>(
     existingEntry?.imageDataUrl,
   );
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraBusy, setCameraBusy] = useState(false);
+  const [locationData, setLocationData] = useState<GeoPositionSnapshot | null>(
+    null,
+  );
+  const [locBusy, setLocBusy] = useState(false);
+  const [locError, setLocError] = useState("");
+  const [wakeLockActive, setWakeLockActive] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const wakeLockRef = useRef<WakeLockHandle | null>(null);
+
+  useEffect(() => {
+    return () => {
+      stopMediaStream(streamRef.current);
+      streamRef.current = null;
+      void wakeLockRef.current?.release().catch(() => {});
+      wakeLockRef.current = null;
+    };
+  }, []);
+
+  async function toggleCamera() {
+    if (cameraOpen) {
+      stopMediaStream(streamRef.current);
+      streamRef.current = null;
+      setCameraOpen(false);
+      return;
+    }
+    setCameraBusy(true);
+    setError("");
+    try {
+      const stream = await startLiveCameraStream();
+      streamRef.current = stream;
+      setCameraOpen(true);
+      requestAnimationFrame(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      });
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "No se pudo iniciar la cámara del dispositivo.",
+      );
+    } finally {
+      setCameraBusy(false);
+    }
+  }
+
+  function handleCapturePhoto() {
+    if (!videoRef.current) return;
+    const dataUrl = capturePhotoFromVideo(videoRef.current);
+    if (dataUrl) {
+      setImageDataUrl(dataUrl);
+      triggerHapticFeedback([15, 25]);
+      stopMediaStream(streamRef.current);
+      streamRef.current = null;
+      setCameraOpen(false);
+    }
+  }
+
+  async function handleCaptureLocation() {
+    setLocBusy(true);
+    setLocError("");
+    setError("");
+    try {
+      const loc = await captureCurrentLocation();
+      setLocationData(loc);
+      triggerHapticFeedback(12);
+    } catch (err) {
+      setLocError(
+        err instanceof Error
+          ? err.message
+          : "No se pudo obtener la ubicación GPS.",
+      );
+    } finally {
+      setLocBusy(false);
+    }
+  }
+
+  function handleUseTimezoneLocationFallback() {
+    setLocError("");
+    setLocationData({
+      latitude: 0,
+      longitude: 0,
+      accuracyMeters: 0,
+      capturedAt: new Date().toISOString(),
+      label: `Zona horaria del dispositivo (${habit.timeZone})`,
+    });
+    triggerHapticFeedback(10);
+  }
+
+  async function handleToggleWakeLock() {
+    if (wakeLockActive && wakeLockRef.current) {
+      await wakeLockRef.current.release().catch(() => {});
+      wakeLockRef.current = null;
+      setWakeLockActive(false);
+      return;
+    }
+    const sentinel = await requestScreenWakeLock();
+    if (sentinel) {
+      wakeLockRef.current = sentinel;
+      setWakeLockActive(true);
+      triggerHapticFeedback(10);
+    } else {
+      setError("Tu navegador no soporta Screen Wake Lock o bloqueó la solicitud.");
+    }
+  }
 
   async function handleImageUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -102,15 +222,24 @@ function CheckInForm({
     }
     setSubmitting(true);
     try {
+      const geoSuffix = locationData
+        ? ` [GPS: ${locationData.label}]`
+        : "";
+      const composedNote = note.trim()
+        ? `${note.trim()}${geoSuffix}`
+        : geoSuffix.trim();
+
       await recordHabitProgress(habit, amount, businessDate, reason, {
-        note: note.trim(),
+        note: composedNote,
         mood,
         energyLevel,
         imageDataUrl,
       });
       setError("");
       setMessage(
-        `Avance de ${amount} ${habit.unit} registrado correctamente para ${businessDate}.`,
+        navigator.onLine
+          ? `Avance de ${amount} ${habit.unit} registrado correctamente para ${businessDate}.`
+          : `Sin conexión: avance de ${amount} ${habit.unit} guardado en IndexedDB y encolado en Background Sync.`,
       );
     } catch (err) {
       setMessage("");
@@ -241,12 +370,83 @@ function CheckInForm({
 
         <div className="qc-field-group">
           <label htmlFor="checkin-photo">
-            Subir imagen de evidencia <small>Opcional · Galería de progreso</small>
+            Evidencia multimedia y sensores del dispositivo{" "}
+            <small>Cámara WebRTC · GPS · Wake Lock</small>
           </label>
+          <div className="form-actions" style={{ marginBottom: "8px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="button secondary qc-quick-btn"
+              disabled={cameraBusy}
+              onClick={() => void toggleCamera()}
+            >
+              {cameraOpen ? "Cerrar cámara" : cameraBusy ? "Abriendo..." : "📷 Usar cámara en vivo"}
+            </button>
+            <button
+              type="button"
+              className="button secondary qc-quick-btn"
+              disabled={locBusy}
+              onClick={() => void handleCaptureLocation()}
+            >
+              {locBusy ? "Localizando..." : locationData ? "📍 Actualizar GPS" : "📍 Adjuntar GPS"}
+            </button>
+            <button
+              type="button"
+              className={`button ${wakeLockActive ? "primary" : "secondary"} qc-quick-btn`}
+              onClick={() => void handleToggleWakeLock()}
+            >
+              {wakeLockActive ? "☀ Pantalla activa (ON)" : "☀ Mantener pantalla activa"}
+            </button>
+          </div>
+          {cameraOpen && (
+            <div className="qc-camera-preview">
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className="qc-camera-video"
+              />
+              <div className="form-actions" style={{ marginTop: "8px" }}>
+                <button
+                  type="button"
+                  className="button primary"
+                  onClick={handleCapturePhoto}
+                >
+                  Capturar fotografía
+                </button>
+              </div>
+            </div>
+          )}
+          {locationData && (
+            <p className="form-note" style={{ marginBottom: "8px" }}>
+              Ubicación adjunta: {locationData.label}{" "}
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => setLocationData(null)}
+              >
+                (Quitar)
+              </button>
+            </p>
+          )}
+          {locError && (
+            <div className="form-note" style={{ marginBottom: "8px", flexWrap: "wrap", justifyContent: "space-between" }}>
+              <span>{locError}</span>
+              <button
+                type="button"
+                className="button secondary qc-quick-btn"
+                onClick={handleUseTimezoneLocationFallback}
+              >
+                Usar zona ({habit.timeZone})
+              </button>
+            </div>
+          )}
           <input
             id="checkin-photo"
             type="file"
             accept="image/*"
+            capture="environment"
             onChange={(e) => void handleImageUpload(e)}
           />
           {imageDataUrl && (
@@ -303,7 +503,7 @@ function CheckInForm({
           Volver al hábito
         </Link>
         <button className="button primary" disabled={submitting}>
-          {submitting ? "Guardando..." : "Previsualizar avance"}
+          {submitting ? "Guardando..." : "Guardar avance y evidencia"}
         </button>
       </div>
       <Link className="text-link" to="/historial">

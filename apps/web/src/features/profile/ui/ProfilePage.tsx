@@ -1,4 +1,4 @@
-import { useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useDemo, type ProfileState } from "@/app/DemoProvider";
 import { useTheme } from "@/app/ThemeProvider";
@@ -6,11 +6,28 @@ import { Icon } from "@/shared/ui/Icon";
 import { AppearanceControls } from "@/app/appearance/AppearanceControls";
 import { resizeImageToDataUrl } from "@/shared/api/client";
 import { evaluateAllAchievements } from "@/features/achievements/data/achievements";
+import {
+  activatePushNotifications,
+  getPushStatus,
+  shareHabitProgress,
+  showPwaNotification,
+  triggerHapticFeedback,
+  type PushSubscriptionStatus,
+} from "@/app/pwa/deviceApis";
 
 
 export function ProfilePage() {
-  const { state, habits, dispatch, updateProfilePreferences, endSession } =
-      useDemo(),
+  const {
+      state,
+      habits,
+      dispatch,
+      updateProfilePreferences,
+      endSession,
+      pendingSyncCount,
+      lastSyncedAt,
+      offlineSnapshotActive,
+      flushOfflineSyncQueue,
+    } = useDemo(),
     { dark, setDark } = useTheme(),
     navigate = useNavigate(),
     [params, setParams] = useSearchParams();
@@ -28,6 +45,26 @@ export function ProfilePage() {
   const [avatarPreview, setAvatarPreview] = useState<string | undefined>(
     state.profile.avatarDataUrl,
   );
+  const [pushStatus, setPushStatus] = useState<PushSubscriptionStatus>(() => ({
+    supported: typeof window !== "undefined" && "Notification" in window,
+    permission:
+      typeof window !== "undefined" && "Notification" in window
+        ? Notification.permission
+        : "unsupported",
+    subscribed: false,
+    mode: "sw-local-notification",
+  }));
+  const [syncingQueue, setSyncingQueue] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void getPushStatus().then((st) => {
+      if (active) setPushStatus(st);
+    });
+    return () => {
+      active = false;
+    };
+  }, [tab]);
 
   const achievementsSummary = useMemo(
     () => evaluateAllAchievements(state, habits),
@@ -455,7 +492,7 @@ export function ProfilePage() {
         </section>
       )}
       {tab === "Dispositivos" && (
-        <section className="card form-card">
+        <section className="card qc-devices-wide">
           <span className="symbol large blue">
             <Icon name="dispositivo" />
           </span>
@@ -556,6 +593,178 @@ export function ProfilePage() {
               Revisar vinculación
             </button>
           </div>
+
+          <hr style={{ margin: "1.5rem 0", opacity: 0.16 }} />
+
+          <h3>Capacidades PWA del dispositivo (Push, Offline y Sensores)</h3>
+          <p className="caption">
+            Gestiona permisos nativos del navegador, cola de Background Sync en
+            IndexedDB y alertas Push desde Service Worker.
+          </p>
+
+          <div className="qc-pwa-status-grid" style={{ marginTop: "1rem" }}>
+            <div className="card qc-pwa-card">
+              <div className="qc-pwa-card-body">
+                <strong>Notificaciones Push</strong>
+                <p className="caption">
+                  Estado del permiso:{" "}
+                  <b>
+                    {pushStatus.permission === "granted"
+                      ? "Concedido"
+                      : pushStatus.permission === "denied"
+                        ? "Bloqueado"
+                        : pushStatus.permission === "unsupported"
+                          ? "No soportado"
+                          : "Pendiente"}
+                  </b>
+                </p>
+              </div>
+              <div className="qc-card-actions">
+                <button
+                  type="button"
+                  className="button primary"
+                  onClick={async () => {
+                    try {
+                      const next = await activatePushNotifications();
+                      setPushStatus(next);
+                      await showPwaNotification({
+                        title: "Quantify Core · Push activo",
+                        body: "Recibirás recordatorios de hábitos y logros desde el Service Worker.",
+                        url: "/hoy",
+                        tag: "quantify-push-ready",
+                      });
+                      setMessage("Permiso Push concedido y notificación enviada.");
+                    } catch (err) {
+                      const updated = await getPushStatus();
+                      setPushStatus(updated);
+                      setMessage(
+                        err instanceof Error
+                          ? err.message
+                          : "No se obtuvo permiso para notificaciones Push en este navegador.",
+                      );
+                    }
+                  }}
+                >
+                  Activar Push
+                </button>
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={async () => {
+                    const shown = await showPwaNotification({
+                      title: "Recordatorio Quantify Core",
+                      body: `Tienes ${habits.filter((h) => h.status === "active").length} hábitos activos por revisar hoy.`,
+                      url: "/hoy",
+                      tag: "quantify-push-test",
+                    });
+                    setMessage(
+                      shown
+                        ? "Notificación Push enviada mediante Service Worker."
+                        : "Activa primero el permiso de notificaciones.",
+                    );
+                  }}
+                >
+                  Probar alerta
+                </button>
+              </div>
+            </div>
+
+            <div className="card qc-pwa-card">
+              <div className="qc-pwa-card-body">
+                <strong>IndexedDB + Background Sync</strong>
+                <p className="caption">
+                  Operaciones en cola: <b>{pendingSyncCount}</b> · Modo:{" "}
+                  <b>{offlineSnapshotActive ? "Snapshot local" : "En línea"}</b>
+                </p>
+                {lastSyncedAt && (
+                  <p className="caption">
+                    Último respaldo:{" "}
+                    {new Date(lastSyncedAt).toLocaleTimeString("es-MX")}
+                  </p>
+                )}
+              </div>
+              <div className="qc-card-actions">
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={syncingQueue}
+                  onClick={async () => {
+                    setSyncingQueue(true);
+                    try {
+                      const result = await flushOfflineSyncQueue();
+                      setMessage(
+                        result.flushed > 0
+                          ? `Se sincronizaron ${result.flushed} operaciones pendientes con la API.`
+                          : result.remaining > 0
+                            ? `Quedan ${result.remaining} operaciones en espera de conexión.`
+                            : "La cola de Background Sync está limpia.",
+                      );
+                    } finally {
+                      setSyncingQueue(false);
+                    }
+                  }}
+                >
+                  {syncingQueue ? "Sincronizando..." : "Sincronizar cola"}
+                </button>
+              </div>
+            </div>
+
+            <div className="card qc-pwa-card">
+              <div className="qc-pwa-card-body">
+                <strong>Compartir y Hardware Web</strong>
+                <p className="caption">
+                  Web Share API, Vibration API y diagnóstico técnico completo.
+                </p>
+              </div>
+              <div className="qc-card-actions">
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={async () => {
+                    const activeCount = habits.filter(
+                      (h) => h.status === "active",
+                    ).length;
+                    const mode = await shareHabitProgress({
+                      title: "Mi avance en Quantify Core",
+                      text: `Llevo ${activeCount} hábitos activos y ${achievementsSummary.unlockedCount}/${achievementsSummary.totalCount} logros desbloqueados en Quantify Core.`,
+                      url: window.location.origin,
+                    });
+                    setMessage(
+                      mode === "shared"
+                        ? "Progreso compartido mediante Web Share API."
+                        : mode === "copied"
+                          ? "Resumen copiado al portapapeles."
+                          : "No fue posible compartir en este dispositivo.",
+                    );
+                  }}
+                >
+                  Compartir
+                </button>
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={() => {
+                    const ok = triggerHapticFeedback([20, 40, 20]);
+                    setMessage(
+                      ok
+                        ? "Vibración háptica ejecutada."
+                        : "Vibration API no disponible en este equipo.",
+                    );
+                  }}
+                >
+                  Vibración
+                </button>
+                <Link className="button secondary" to="/instalar">
+                  Diagnóstico PWA →
+                </Link>
+              </div>
+            </div>
+          </div>
+          {message && (
+            <p role="status" className="form-note" style={{ marginTop: "1rem" }}>
+              {message}
+            </p>
+          )}
         </section>
       )}
     </>
