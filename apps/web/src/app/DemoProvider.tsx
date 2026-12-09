@@ -1,9 +1,10 @@
 import {
-  createContext,
   useCallback,
+  createContext,
   useContext,
   useEffect,
   useReducer,
+  useState,
   type ReactNode,
 } from "react";
 import type {
@@ -34,8 +35,11 @@ import {
   apiListHabits,
   apiPatchHabit,
   apiRecordCheckIn,
+  apiReplayQueuedRequest,
   apiSaveEvidence,
   apiSaveExtendedProfile,
+  getApiBaseUrl,
+  getAuthHeadersSync,
   getBusinessDateInZone,
   loadSession,
   logoutOidcSession,
@@ -43,6 +47,18 @@ import {
   type EvidenceRecord,
   type OidcUserSession,
 } from "@/shared/api/client";
+import {
+  countSyncQueue,
+  enqueueSyncOperation,
+  listSyncQueue,
+  loadWorkspaceSnapshot,
+  registerBackgroundSync,
+  removeSyncOperation,
+  saveWorkspaceSnapshot,
+  updateSyncOperationAttempt,
+  type SyncOperationType,
+} from "./pwa/offlineDb";
+import { triggerHapticFeedback, updateAppBadge } from "./pwa/deviceApis";
 
 export type DemoEntry = {
   habitId: string;
@@ -132,8 +148,23 @@ export type DemoAction =
       metricsByHabit: Record<string, Metrics>;
     }
   | { type: "set-habit-metrics"; habitId: string; metrics: Metrics }
+  | { type: "rollover-day" }
   | { type: "sync-state"; syncing: boolean; error?: string | null }
   | { type: "logout" };
+
+function reconcileHabitsForToday(
+  habits: DemoHabit[],
+  entries: DemoEntry[],
+): DemoHabit[] {
+  return habits.map((h) => {
+    const today = getBusinessDateInZone(h.resource.timeZone);
+    const todayEntry = entries.find(
+      (e) => e.habitId === h.resource.id && e.date === today,
+    );
+    const nextVal = todayEntry?.value ?? 0;
+    return h.value === nextVal ? h : { ...h, value: nextVal };
+  });
+}
 
 const HABIT_UI_STORAGE_KEY = "qc_habit_ui_meta_v1";
 
@@ -291,6 +322,13 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
         [action.habitId]: action.metrics,
       },
     };
+  if (action.type === "rollover-day") {
+    if (!state.session) return state;
+    return {
+      ...state,
+      habits: reconcileHabitsForToday(state.habits, state.entries),
+    };
+  }
   if (action.type === "sync-state")
     return {
       ...state,
@@ -380,10 +418,15 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
     energyLevel: action.energyLevel ?? prevEntry?.energyLevel,
     imageDataUrl: action.imageDataUrl ?? prevEntry?.imageDataUrl,
   };
+  const targetTodayDate = state.session
+    ? getBusinessDateInZone(habit.resource.timeZone)
+    : FIXTURE_DATE;
   return {
     ...state,
     habits: state.habits.map((h) =>
-      h.resource.id === action.id ? { ...h, value: action.value } : h,
+      h.resource.id === action.id && action.date === targetTodayDate
+        ? { ...h, value: action.value }
+        : h,
     ),
     entries: [
       ...state.entries.filter(
@@ -417,6 +460,10 @@ type DemoContextValue = {
   ) => Promise<void>;
   updateProfilePreferences: (nextProfile: Partial<ProfileState>) => Promise<void>;
   endSession: () => Promise<void>;
+  pendingSyncCount: number;
+  lastSyncedAt: string | null;
+  offlineSnapshotActive: boolean;
+  flushOfflineSyncQueue: () => Promise<{ flushed: number; remaining: number }>;
 };
 
 const DemoContext = createContext<DemoContextValue | null>(null);
@@ -435,6 +482,47 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     undefined,
     initialDemoState,
   );
+  const [pendingSyncCount, setPendingSyncCount] = useState(0);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [offlineSnapshotActive, setOfflineSnapshotActive] = useState(false);
+
+  const ownerKey =
+    state.session?.email?.toLowerCase() ||
+    state.session?.subject ||
+    "anonymous";
+
+  const refreshQueueCount = useCallback(async () => {
+    const count = await countSyncQueue(ownerKey);
+    setPendingSyncCount(count);
+  }, [ownerKey]);
+
+  // Persist current authenticated workspace snapshot into IndexedDB automatically
+  useEffect(() => {
+    if (!state.session) return;
+    void saveWorkspaceSnapshot(ownerKey, {
+      profile: state.profile,
+      habits: state.habits,
+      entries: state.entries,
+      evidenceList: state.evidenceList ?? [],
+      metricsByHabit: state.metricsByHabit ?? {},
+    });
+  }, [
+    ownerKey,
+    state.session,
+    state.profile,
+    state.habits,
+    state.entries,
+    state.evidenceList,
+    state.metricsByHabit,
+  ]);
+
+  // Update PWA App Badge whenever today's pending habits change
+  useEffect(() => {
+    const pendingToday = state.habits.filter(
+      (h) => h.resource.status === "active" && h.value < h.resource.targetValue,
+    ).length;
+    void updateAppBadge(state.session ? pendingToday : 0);
+  }, [state.session, state.habits]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -455,22 +543,51 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   ]);
 
   const syncWithBackend = useCallback(async (session: OidcUserSession) => {
+    const userOwnerKey = session.email?.toLowerCase() || session.subject;
     dispatch({ type: "sync-state", syncing: true, error: null });
+
+    // Step 1: Hydrate immediately from IndexedDB if offline or while API loads
+    const cachedSnapshot = await loadWorkspaceSnapshot<{
+      profile: ProfileState;
+      habits: DemoHabit[];
+      entries: DemoEntry[];
+      evidenceList: EvidenceRecord[];
+      metricsByHabit: Record<string, Metrics>;
+    }>(userOwnerKey);
+
+    if (cachedSnapshot) {
+      setLastSyncedAt(cachedSnapshot.updatedAt);
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        setOfflineSnapshotActive(true);
+        dispatch({
+          type: "hydrate-backend",
+          session,
+          profile: cachedSnapshot.payload.profile,
+          habits: reconcileHabitsForToday(
+            cachedSnapshot.payload.habits,
+            cachedSnapshot.payload.entries,
+          ),
+          entries: cachedSnapshot.payload.entries,
+          evidenceList: cachedSnapshot.payload.evidenceList ?? [],
+          metricsByHabit: cachedSnapshot.payload.metricsByHabit ?? {},
+        });
+        await refreshQueueCount();
+        return;
+      }
+    }
+
     try {
       const [apiProfile, initialHabits, extProfile, evidenceList] =
         await Promise.all([
-          apiGetProfile().catch(() => ({
-            id: session.subject,
-            timeZone: "America/Mexico_City",
-            roles: session.roles,
-            status: "active" as const,
-          })),
-          apiListHabits().catch(() => []),
+          apiGetProfile(),
+          apiListHabits(),
           apiGetExtendedProfile().catch(
             (): Record<string, unknown> => ({}),
           ),
           apiListEvidence().catch(() => []),
         ]);
+      setOfflineSnapshotActive(false);
+      setLastSyncedAt(new Date().toISOString());
 
       let apiHabits = initialHabits;
       // Seed 3 initial production habits if a brand-new user has 0 habits
@@ -586,7 +703,6 @@ export function DemoProvider({ children }: { children: ReactNode }) {
                 const todayCheckIn = habitCheckIns.find(
                   (c) => c.businessDate === today,
                 );
-                const latestCheckIn = habitCheckIns.at(-1);
                 const meta = uiMeta[resource.id];
                 return {
                   resource,
@@ -597,7 +713,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
                   color: meta?.color || COLORS[idx % COLORS.length],
                   icon:
                     meta?.icon || inferHabitIcon(resource.unit, resource.name),
-                  value: todayCheckIn?.value ?? latestCheckIn?.value ?? 0,
+                  value: todayCheckIn?.value ?? 0,
                 };
               }),
             )
@@ -648,6 +764,23 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         metricsByHabit,
       });
     } catch (error) {
+      if (cachedSnapshot) {
+        setOfflineSnapshotActive(true);
+        dispatch({
+          type: "hydrate-backend",
+          session,
+          profile: cachedSnapshot.payload.profile,
+          habits: reconcileHabitsForToday(
+            cachedSnapshot.payload.habits,
+            cachedSnapshot.payload.entries,
+          ),
+          entries: cachedSnapshot.payload.entries,
+          evidenceList: cachedSnapshot.payload.evidenceList ?? [],
+          metricsByHabit: cachedSnapshot.payload.metricsByHabit ?? {},
+        });
+        await refreshQueueCount();
+        return;
+      }
       dispatch({
         type: "sync-state",
         syncing: false,
@@ -658,7 +791,90 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       });
       throw error;
     }
-  }, []);
+  }, [refreshQueueCount]);
+
+  const queueForBackgroundSync = useCallback(
+    async (
+      type: SyncOperationType,
+      path: string,
+      method: "POST" | "PATCH",
+      bodyObj: Record<string, unknown>,
+      description: string,
+      extraHeaders: Record<string, string> = {},
+    ) => {
+      await enqueueSyncOperation({
+        ownerKey,
+        type,
+        endpoint: `${getApiBaseUrl()}${path}`,
+        method,
+        headers: {
+          ...getAuthHeadersSync(),
+          ...extraHeaders,
+        },
+        body: JSON.stringify(bodyObj),
+        description,
+      });
+      await registerBackgroundSync();
+      await refreshQueueCount();
+    },
+    [ownerKey, refreshQueueCount],
+  );
+
+  const flushOfflineSyncQueue = useCallback(async () => {
+    const items = await listSyncQueue(ownerKey);
+    if (!items.length) {
+      setPendingSyncCount(0);
+      return { flushed: 0, remaining: 0 };
+    }
+    let flushed = 0;
+    let remaining = 0;
+    for (const item of items) {
+      try {
+        await apiReplayQueuedRequest(item);
+        await removeSyncOperation(item.id);
+        flushed += 1;
+      } catch (err) {
+        remaining += 1;
+        await updateSyncOperationAttempt(
+          item,
+          err instanceof Error ? err.message : "Network error",
+        );
+      }
+    }
+    await refreshQueueCount();
+    if (flushed > 0) {
+      setLastSyncedAt(new Date().toISOString());
+      setOfflineSnapshotActive(false);
+    }
+    return { flushed, remaining };
+  }, [ownerKey, refreshQueueCount]);
+
+  useEffect(() => {
+    void refreshQueueCount();
+    const onOnline = () => {
+      void flushOfflineSyncQueue().then((res) => {
+        if (res.flushed > 0 && state.session) {
+          void syncWithBackend(state.session).catch(() => {});
+        }
+      });
+    };
+    const onSwMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string } | undefined;
+      if (data?.type === "QC_BG_SYNC_COMPLETED") {
+        void refreshQueueCount();
+        setLastSyncedAt(new Date().toISOString());
+        if (state.session) {
+          void syncWithBackend(state.session).catch(() => {});
+        }
+      }
+    };
+    window.addEventListener("online", onOnline);
+    navigator.serviceWorker?.addEventListener?.("message", onSwMessage);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      navigator.serviceWorker?.removeEventListener?.("message", onSwMessage);
+    };
+  }, [flushOfflineSyncQueue, refreshQueueCount, state.session, syncWithBackend]);
 
   useEffect(() => {
     const saved = loadSession();
@@ -666,6 +882,36 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       void syncWithBackend(saved).catch(() => {});
     }
   }, [syncWithBackend]);
+
+  // Reset daily progress automatically if the user keeps the app open past midnight
+  useEffect(() => {
+    if (!state.session) return;
+    const zone = state.profile.timeZone || "America/Mexico_City";
+    let trackedDate = getBusinessDateInZone(zone);
+
+    const checkDayChange = () => {
+      const currentDate = getBusinessDateInZone(zone);
+      if (currentDate !== trackedDate) {
+        trackedDate = currentDate;
+        dispatch({ type: "rollover-day" });
+        if (state.session) {
+          void syncWithBackend(state.session).catch(() => {});
+        }
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") checkDayChange();
+    };
+    const timer = window.setInterval(checkDayChange, 60_000);
+    window.addEventListener("focus", checkDayChange);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", checkDayChange);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [state.profile.timeZone, state.session, syncWithBackend]);
 
   const saveHabit = useCallback(
     async (
@@ -725,19 +971,43 @@ export function DemoProvider({ children }: { children: ReactNode }) {
           });
         } catch {
           const localId = crypto.randomUUID();
+          writeUiMeta(localId, {
+            detail: normalizedDraft.detail,
+            intention: normalizedDraft.intention,
+            color: normalizedDraft.color,
+            icon: normalizedDraft.icon,
+          });
           dispatch({ type: "save", id: localId, draft: normalizedDraft });
+          triggerHapticFeedback(20);
+          void queueForBackgroundSync(
+            "habit-create",
+            "/habits",
+            "POST",
+            {
+              name: normalizedDraft.dto.name,
+              targetValue: normalizedDraft.dto.targetValue,
+              unit: normalizedDraft.dto.unit,
+              timeZone: normalizedDraft.dto.timeZone,
+              schedule: {
+                weekdays: normalizedDraft.dto.schedule.weekdays,
+                effectiveFrom: today,
+              },
+            },
+            `Crear hábito: ${normalizedDraft.dto.name}`,
+            { "Idempotency-Key": crypto.randomUUID() },
+          );
           return getHabitSlug({
             id: localId,
             name: normalizedDraft.dto.name,
           });
         }
       } else {
+        const nextEffective = nextValidRevisionDate(
+          existing.resource.schedule.effectiveFrom,
+          existing.resource.timeZone,
+          normalizedDraft.dto.timeZone,
+        );
         try {
-          const nextEffective = nextValidRevisionDate(
-            existing.resource.schedule.effectiveFrom,
-            existing.resource.timeZone,
-            normalizedDraft.dto.timeZone,
-          );
           const updated = await apiPatchHabit(
             existing.resource.id,
             existing.resource.version,
@@ -779,6 +1049,26 @@ export function DemoProvider({ children }: { children: ReactNode }) {
             id: existing.resource.id,
             draft: normalizedDraft,
           });
+          void queueForBackgroundSync(
+            "habit-patch",
+            `/habits/${existing.resource.id}`,
+            "PATCH",
+            {
+              name: normalizedDraft.dto.name,
+              targetValue: normalizedDraft.dto.targetValue,
+              unit: normalizedDraft.dto.unit,
+              timeZone: normalizedDraft.dto.timeZone,
+              schedule: {
+                weekdays: normalizedDraft.dto.schedule.weekdays,
+                effectiveFrom: nextEffective,
+              },
+            },
+            `Actualizar hábito: ${normalizedDraft.dto.name}`,
+            {
+              "Idempotency-Key": crypto.randomUUID(),
+              "If-Match": `"${existing.resource.version}"`,
+            },
+          );
           return getHabitSlug({
             id: existing.resource.id,
             name: normalizedDraft.dto.name,
@@ -786,7 +1076,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         }
       }
     },
-    [state.session, state.habits],
+    [queueForBackgroundSync, state.session, state.habits],
   );
 
   const changeHabitStatus = useCallback(
@@ -795,11 +1085,11 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         dispatch({ type: "status", id: habit.id, status: nextStatus });
         return;
       }
+      const nextEffective = nextValidRevisionDate(
+        habit.schedule.effectiveFrom,
+        habit.timeZone,
+      );
       try {
-        const nextEffective = nextValidRevisionDate(
-          habit.schedule.effectiveFrom,
-          habit.timeZone,
-        );
         const updated = await apiPatchHabit(habit.id, habit.version, {
           status: nextStatus,
           schedule: {
@@ -821,9 +1111,26 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         });
       } catch {
         dispatch({ type: "status", id: habit.id, status: nextStatus });
+        void queueForBackgroundSync(
+          "habit-status",
+          `/habits/${habit.id}`,
+          "PATCH",
+          {
+            status: nextStatus,
+            schedule: {
+              weekdays: habit.schedule.weekdays,
+              effectiveFrom: nextEffective,
+            },
+          },
+          `Cambiar estado de ${habit.name} a ${nextStatus}`,
+          {
+            "Idempotency-Key": crypto.randomUUID(),
+            "If-Match": `"${habit.version}"`,
+          },
+        );
       }
     },
-    [state.session, state.habits],
+    [queueForBackgroundSync, state.session, state.habits],
   );
 
   const recordHabitProgress = useCallback(
@@ -897,27 +1204,37 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       let recordedVersion = expectedVersion + 1;
       let recordedStatus: "zero" | "partial" | "completed" | undefined;
 
+      const checkInEventId = crypto.randomUUID();
+      const checkInPayload = {
+        clientEventId: checkInEventId,
+        businessDate: targetDate,
+        occurredAt,
+        timeZone: habit.timeZone,
+        value,
+        expectedVersion,
+        ...(expectedVersion > 0
+          ? {
+              correctionReason:
+                correctionReason?.trim() || "Actualización de avance diario",
+            }
+          : {}),
+      };
+
       try {
-        const recorded = await apiRecordCheckIn(habit.id, {
-          clientEventId: crypto.randomUUID(),
-          businessDate: targetDate,
-          occurredAt,
-          timeZone: habit.timeZone,
-          value,
-          expectedVersion,
-          ...(expectedVersion > 0
-            ? {
-                correctionReason:
-                  correctionReason?.trim() || "Actualización de avance diario",
-              }
-            : {}),
-        });
+        const recorded = await apiRecordCheckIn(habit.id, checkInPayload);
         recordedValue = recorded.value;
         recordedDate = recorded.businessDate;
         recordedVersion = recorded.version;
         recordedStatus = recorded.progressStatus;
       } catch {
-        // Fallback to local state when PostgreSQL is offline
+        void queueForBackgroundSync(
+          "checkin-record",
+          `/habits/${habit.id}/check-ins`,
+          "POST",
+          checkInPayload,
+          `Registro offline: ${habit.name} (${value} ${habit.unit})`,
+          { "Idempotency-Key": checkInEventId },
+        );
       }
 
       if (
@@ -925,21 +1242,37 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         extraEvidence?.imageDataUrl ||
         extraEvidence?.mood
       ) {
+        const evPayload = {
+          habitId: habit.id,
+          habitName: habit.name,
+          businessDate: recordedDate,
+          value: recordedValue,
+          unit: habit.unit,
+          note: extraEvidence.note || "",
+          mood: extraEvidence.mood || "enfocado",
+          energyLevel: extraEvidence.energyLevel ?? 8,
+          imageDataUrl: extraEvidence.imageDataUrl,
+        };
         try {
-          const savedEv = await apiSaveEvidence({
-            habitId: habit.id,
-            habitName: habit.name,
-            businessDate: recordedDate,
-            value: recordedValue,
-            unit: habit.unit,
-            note: extraEvidence.note || "",
-            mood: extraEvidence.mood || "enfocado",
-            energyLevel: extraEvidence.energyLevel ?? 8,
-            imageDataUrl: extraEvidence.imageDataUrl,
-          });
+          const savedEv = await apiSaveEvidence(evPayload);
           dispatch({ type: "add-evidence", evidence: savedEv });
         } catch {
-          // ignore
+          dispatch({
+            type: "add-evidence",
+            evidence: {
+              id: crypto.randomUUID(),
+              ownerId: ownerKey,
+              ...evPayload,
+              createdAt: new Date().toISOString(),
+            },
+          });
+          void queueForBackgroundSync(
+            "evidence-save",
+            "/workspace/evidence",
+            "POST",
+            evPayload,
+            `Evidencia offline: ${habit.name}`,
+          );
         }
       }
 
@@ -956,6 +1289,12 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         imageDataUrl: extraEvidence?.imageDataUrl,
       });
 
+      if (recordedValue >= habit.target) {
+        triggerHapticFeedback([18, 40, 24]);
+      } else {
+        triggerHapticFeedback(15);
+      }
+
       try {
         const from7 = addDaysToBusinessDate(todayInZone, -6);
         const metrics = await apiGetHabitMetrics(habit.id, from7, todayInZone);
@@ -964,7 +1303,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         // ignore metrics refresh error
       }
     },
-    [state.session, state.entries],
+    [ownerKey, queueForBackgroundSync, state.session, state.entries],
   );
 
   const updateProfilePreferences = useCallback(
@@ -975,11 +1314,17 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         try {
           await apiSaveExtendedProfile(merged);
         } catch {
-          // keep local state even if backend call fails
+          void queueForBackgroundSync(
+            "profile-save",
+            "/workspace/profile",
+            "POST",
+            merged,
+            "Actualizar perfil y preferencias",
+          );
         }
       }
     },
-    [state.profile, state.session],
+    [queueForBackgroundSync, state.profile, state.session],
   );
 
   const endSession = useCallback(async () => {
@@ -1003,6 +1348,10 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         recordHabitProgress,
         updateProfilePreferences,
         endSession,
+        pendingSyncCount,
+        lastSyncedAt,
+        offlineSnapshotActive,
+        flushOfflineSyncQueue,
       }}
     >
       {children}

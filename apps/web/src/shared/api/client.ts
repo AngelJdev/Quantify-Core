@@ -491,6 +491,38 @@ async function getValidAccessToken(): Promise<string> {
   return activeTokens.accessToken;
 }
 
+export function getAuthHeadersSync(): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (activeTokens?.accessToken) {
+    headers.Authorization = `Bearer ${activeTokens.accessToken}`;
+  }
+  return headers;
+}
+
+export async function apiReplayQueuedRequest(item: {
+  endpoint: string;
+  method: "POST" | "PATCH";
+  headers: Record<string, string>;
+  body: string;
+}): Promise<boolean> {
+  const token = activeTokens?.accessToken;
+  const response = await fetch(item.endpoint, {
+    method: item.method,
+    headers: {
+      ...item.headers,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: item.body,
+  });
+  if (response.ok) return true;
+  if (response.status >= 400 && response.status < 500 && response.status !== 408) {
+    return true;
+  }
+  throw new Error(`HTTP_${response.status}`);
+}
+
 export class ApiClientError extends Error {
   status: number;
   code: string;
