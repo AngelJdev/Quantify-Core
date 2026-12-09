@@ -1,12 +1,84 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { PublicShell } from "@/shared/ui/Prototype";
 import { Icon } from "@/shared/ui/Icon";
+import { useDemo } from "@/app/DemoProvider";
+import { isIndexedDbAvailable } from "./offlineDb";
+import { getPushStatus, type PushSubscriptionStatus } from "./deviceApis";
 import { usePwa } from "./PwaProvider";
+
+type SwDiagnostics = {
+  version: string;
+  strategies: string[];
+  caches: Array<{ name: string; entries: number }>;
+};
 
 export function InstallPage() {
   const pwa = usePwa();
+  const { pendingSyncCount, offlineSnapshotActive, flushOfflineSyncQueue } =
+    useDemo();
   const [apkNotice, setApkNotice] = useState<string | null>(null);
+  const [swDiag, setSwDiag] = useState<SwDiagnostics | null>(null);
+  const [diagNotice, setDiagNotice] = useState<string | null>(null);
+  const [pushStatus, setPushStatus] = useState<PushSubscriptionStatus>(() => ({
+    supported: typeof window !== "undefined" && "Notification" in window,
+    permission:
+      typeof window !== "undefined" && "Notification" in window
+        ? Notification.permission
+        : "unsupported",
+    subscribed: false,
+    mode: "sw-local-notification",
+  }));
+  const idbReady = isIndexedDbAvailable();
+
+  useEffect(() => {
+    let active = true;
+    void getPushStatus().then((st) => {
+      if (active) setPushStatus(st);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function inspectServiceWorkerCaches() {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
+      setDiagNotice("Service Worker no disponible en este navegador.");
+      return;
+    }
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const target = navigator.serviceWorker.controller || reg?.active;
+      if (!target) {
+        setDiagNotice(
+          "El Service Worker aún no está activo (requiere build de producción / vite preview).",
+        );
+        return;
+      }
+      const channel = new MessageChannel();
+      const result = await new Promise<SwDiagnostics>((resolve, reject) => {
+        const timeout = window.setTimeout(
+          () => reject(new Error("Tiempo de espera agotado al consultar SW")),
+          2000,
+        );
+        channel.port1.onmessage = (event) => {
+          window.clearTimeout(timeout);
+          resolve(event.data as SwDiagnostics);
+        };
+        target.postMessage({ type: "GET_SW_DIAGNOSTICS" }, [channel.port2]);
+      });
+      setSwDiag(result);
+      setDiagNotice(
+        `Service Worker ${result.version} verificado con ${result.caches.length} almacenes de caché activos.`,
+      );
+    } catch (err) {
+      setDiagNotice(
+        err instanceof Error
+          ? err.message
+          : "No se pudo consultar el Service Worker.",
+      );
+    }
+  }
 
   return (
     <PublicShell title="Instalar app">
@@ -112,17 +184,117 @@ export function InstallPage() {
               <dt>Red del dispositivo</dt>
               <dd>{pwa.online ? "En línea" : "Sin conexión"}</dd>
             </div>
+            <div>
+              <dt>Almacenamiento IndexedDB</dt>
+              <dd>
+                {idbReady
+                  ? offlineSnapshotActive
+                    ? "Activo (Snapshot local)"
+                    : "Disponible (quantify-core-pwa-db)"
+                  : "No soportado"}
+              </dd>
+            </div>
+            <div>
+              <dt>Cola Background Sync</dt>
+              <dd>{pendingSyncCount} pendiente(s)</dd>
+            </div>
+            <div>
+              <dt>Notificaciones Push</dt>
+              <dd>
+                {pushStatus.permission === "granted"
+                  ? "Concedidas"
+                  : pushStatus.permission === "denied"
+                    ? "Bloqueadas"
+                    : pushStatus.permission === "unsupported"
+                      ? "No soportadas"
+                      : "Disponibles"}
+              </dd>
+            </div>
           </dl>
           {!pwa.online && (
             <p role="status" className="form-note">
-              Sin conexión. Puedes recorrer las pantallas ya preparadas; los
-              cambios de ejemplo no se guardan ni sincronizan.
+              Sin conexión. Las pantallas del App Shell siguen activas y los
+              cambios se respaldan en IndexedDB para sincronizar al volver la
+              red.
             </p>
           )}
           {pwa.refresh && (
             <button className="button secondary" onClick={pwa.showNotice}>
               Ver aviso de actualización
             </button>
+          )}
+        </section>
+
+        <section className="card" aria-labelledby="pwa-diag-title">
+          <h2 id="pwa-diag-title">Arquitectura PWA y Capacidades</h2>
+          <p className="caption">
+            Implementación con Vite PWA (`injectManifest`), Service Worker
+            personalizado, IndexedDB, Background Sync, Push Notifications y
+            APIs nativas de dispositivo.
+          </p>
+          <div className="qc-pwa-status-grid" style={{ marginTop: "0.9rem" }}>
+            <div className="card">
+              <strong>App Shell + Manifest</strong>
+              <p className="caption">
+                Esqueleto instantáneo, iconos any/maskable y accesos directos
+                (`shortcuts`) listos para instalación desktop y móvil.
+              </p>
+            </div>
+            <div className="card">
+              <strong>3 Estrategias de Caché</strong>
+              <p className="caption">
+                Cache First (multimedia/fuentes), Stale-While-Revalidate
+                (estilos/scripts) y Network First (lecturas de estado).
+              </p>
+            </div>
+            <div className="card">
+              <strong>Hardware y Sensores Web</strong>
+              <p className="caption">
+                Cámara WebRTC, Geolocalización GPS, Screen Wake Lock, Vibración,
+                Web Share y App Badging activos en check-ins y perfil.
+              </p>
+            </div>
+          </div>
+          <div className="form-actions" style={{ marginTop: "1rem" }}>
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => void inspectServiceWorkerCaches()}
+            >
+              Inspeccionar caché del Service Worker
+            </button>
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() =>
+                void flushOfflineSyncQueue().then((res) =>
+                  setDiagNotice(
+                    `Cola revisada: ${res.flushed} sincronizadas, ${res.remaining} pendientes.`,
+                  ),
+                )
+              }
+            >
+              Revisar cola offline ({pendingSyncCount})
+            </button>
+          </div>
+          {diagNotice && (
+            <p className="form-note" style={{ marginTop: "0.75rem" }}>
+              {diagNotice}
+            </p>
+          )}
+          {swDiag && (
+            <div className="stack" style={{ marginTop: "0.75rem" }}>
+              <p className="caption">
+                Estrategias registradas: {swDiag.strategies.join(" · ")}
+              </p>
+              <ul className="caption">
+                {swDiag.caches.map((c) => (
+                  <li key={c.name}>
+                    <code>{c.name}</code>: {c.entries} recurso(s) en CacheStorage
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </section>
 
