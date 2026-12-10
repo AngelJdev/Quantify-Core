@@ -1,41 +1,24 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { PublicShell } from "@/shared/ui/Prototype";
-import { Icon } from "@/shared/ui/Icon";
 import { usePwa } from "./PwaProvider";
 
 export function InstallPage() {
   const pwa = usePwa();
-  const [apkNotice, setApkNotice] = useState<string | null>(null);
 
   return (
     <PublicShell title="Instalar app">
       <div className="pwa-islands">
         <section className="card pwa-hero" aria-labelledby="install-title">
           <div className="stack">
-            <p className="eyebrow">QUANTIFY CORE · ANDROID APK & APP WEB</p>
+            <p className="eyebrow">QUANTIFY CORE · PWA</p>
             <h1 id="install-title" tabIndex={-1}>
               Tu espacio, a un toque.
             </h1>
             <p>
-              Descarga el instalador directo (`.apk`) de Quantify para tu
-              teléfono Android o instala la aplicación web progresiva en tu
-              computadora y dispositivos móviles.
+              Instala Quantify como aplicación web progresiva desde un
+              navegador compatible. No se distribuye un APK de Android.
             </p>
             <div className="form-actions" style={{ gap: "12px" }}>
-              <a
-                className="button primary"
-                href="/quantify-core.apk"
-                download="Quantify-Core-V2.apk"
-                onClick={() =>
-                  setApkNotice(
-                    "✓ Descarga de Quantify-Core-V2.apk iniciada. Abre el archivo en tu dispositivo Android para instalar la app.",
-                  )
-                }
-              >
-                <Icon name="dispositivo" />
-                Descargar APK para Android (.apk)
-              </a>
               {pwa.installed ? (
                 <p role="status" className="form-note">
                   {pwa.standalone
@@ -56,11 +39,6 @@ export function InstallPage() {
                 </a>
               )}
             </div>
-            {apkNotice && (
-              <p role="status" className="form-note">
-                {apkNotice}
-              </p>
-            )}
             <Link className="text-link" to="/login">
               Iniciar sesión en mi cuenta →
             </Link>
@@ -75,11 +53,11 @@ export function InstallPage() {
             <img src="/pwa-192.png" width="96" height="96" alt="" />
             <strong>Quantify Core V2.0</strong>
             <span>
-              Android APK + App Web.
+              Aplicación web instalable.
               <br />
-              Tus hábitos sincronizados.
+              El contenido personal requiere conexión.
             </span>
-            <span className="pill">Versión 2.0 Oficial</span>
+            <span className="pill">PWA · shell público offline</span>
           </div>
         </section>
 
@@ -136,19 +114,15 @@ export function InstallPage() {
             Elige tu dispositivo para instalar Quantify en segundos:
           </p>
           <details open>
-            <summary>Teléfono Android (vía archivo APK)</summary>
+            <summary>Android (navegador compatible)</summary>
             <ol>
               <li>
-                Haz clic arriba en <strong>Descargar APK para Android (.apk)</strong>.
+                Abre este sitio en Chrome o en otro navegador con soporte PWA.
               </li>
               <li>
-                Abre el archivo descargado <code>Quantify-Core-V2.apk</code> en
-                tu teléfono.
+                En el menú del navegador, elige <strong>Instalar aplicación</strong> o <strong>Añadir a pantalla de inicio</strong>.
               </li>
-              <li>
-                Confirma la instalación y accede con tu cuenta de Quantify o
-                Google.
-              </li>
+              <li>Confirma la instalación. El shell puede abrirse sin conexión; los datos personales requieren red.</li>
             </ol>
           </details>
           <details>
