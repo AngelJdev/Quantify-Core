@@ -3,6 +3,16 @@ import { connectionConfig } from "@/shared/api/config";
 import { abortable } from "@/shared/api/abort";
 
 export type SessionState = "idle" | "unconfigured" | "connecting" | "signedOut" | "authenticated" | "expired" | "error";
+export type OidcUserSession = {
+  subject: string;
+  email: string;
+  displayName: string;
+  username: string;
+  emailVerified: boolean;
+  roles: Array<"user" | "admin">;
+  provider: "keycloak";
+  expiresAt: number;
+};
 
 // One adapter/refresh per window. Tokens never enter React state or browser persistence.
 export function createSession() {
@@ -70,21 +80,60 @@ export function createSession() {
       throw new Error("Session expired");
     }
   }
+  function identity(): OidcUserSession | null {
+    const claims = client?.tokenParsed;
+    if (state !== "authenticated" || !claims?.sub) return null;
+    const email = typeof claims.email === "string" ? claims.email : "";
+    const username =
+      typeof claims.preferred_username === "string"
+        ? claims.preferred_username
+        : email.split("@")[0] || "usuario";
+    const realmAccess = claims.realm_access as { roles?: unknown[] } | undefined;
+    const roles = Array.isArray(realmAccess?.roles)
+      ? realmAccess.roles.filter(
+          (role): role is "user" | "admin" =>
+            role === "user" || role === "admin",
+        )
+      : [];
+    return {
+      subject: claims.sub,
+      email,
+      displayName:
+        (typeof claims.name === "string" && claims.name) || username,
+      username,
+      emailVerified: claims.email_verified === true,
+      roles: roles.length > 0 ? roles : ["user"],
+      provider: "keycloak",
+      expiresAt: typeof claims.exp === "number" ? claims.exp * 1000 : 0,
+    };
+  }
+  async function redirectToIdentity(action?: string) {
+    try {
+      if (state === "error" || state === "expired") {
+        initialization = undefined;
+        client = undefined;
+      }
+      await initialize();
+      if (!client || state === "error" || state === "unconfigured") return;
+      await client.login({
+        redirectUri: connectionConfig()!.callback,
+        ...(action ? { action } : {}),
+      });
+    } catch {
+      publish("error");
+    }
+  }
   return {
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     snapshot: () => state,
     generation: () => generation,
     initialize,
     accessToken,
+    identity,
     expire,
-    async login() {
-      try {
-        if (state === "error") { initialization = undefined; client = undefined; }
-        await initialize();
-        if (!client || state === "error") return;
-        await client.login({ redirectUri: connectionConfig()!.callback });
-      } catch { publish("error"); }
-    },
+    login: () => redirectToIdentity(),
+    register: () => redirectToIdentity("register"),
+    recover: () => redirectToIdentity("UPDATE_PASSWORD"),
     async logout() {
       try {
         let url: string | undefined;
