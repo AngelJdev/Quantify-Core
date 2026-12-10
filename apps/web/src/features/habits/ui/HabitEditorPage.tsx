@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useDemo } from "@/app/DemoProvider";
 import { FIXTURE_DATE } from "@/shared/fixtures/demo";
@@ -13,15 +13,50 @@ import {
   type HabitView,
 } from "../data/model";
 import { getBusinessDateInZone } from "@/shared/api/client";
+import { ApiClientError } from "@/shared/api/ports";
+import { clearDraft, readDraft, writeDraft } from "@/shared/api/draftStorage";
+
+type StoredHabitDraft = {
+  draft: HabitDraft;
+  attempt: { fingerprint: string; key: string } | null;
+};
+
+function isStoredHabitDraft(value: unknown): value is StoredHabitDraft {
+  if (!value || typeof value !== "object") return false;
+  const stored = value as Record<string, unknown>;
+  if (!stored.draft || typeof stored.draft !== "object") return false;
+  const draft = stored.draft as Record<string, unknown>;
+  if (!draft.dto || typeof draft.dto !== "object") return false;
+  const dto = draft.dto as Record<string, unknown>;
+  if (!dto.schedule || typeof dto.schedule !== "object") return false;
+  const schedule = dto.schedule as Record<string, unknown>;
+  const attempt = stored.attempt;
+  return typeof dto.name === "string" &&
+    typeof dto.targetValue === "number" &&
+    typeof dto.unit === "string" &&
+    typeof dto.timeZone === "string" &&
+    Array.isArray(schedule.weekdays) &&
+    typeof schedule.effectiveFrom === "string" &&
+    typeof draft.detail === "string" &&
+    typeof draft.intention === "string" &&
+    ["blue", "cyan", "emerald"].includes(String(draft.color)) &&
+    typeof draft.icon === "string" &&
+    (attempt === null || (
+      typeof attempt === "object" &&
+      typeof (attempt as Record<string, unknown>).fingerprint === "string" &&
+      typeof (attempt as Record<string, unknown>).key === "string"
+    ));
+}
 
 const DAY_SHORT = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const DAY_INITIAL = ["L", "M", "X", "J", "V", "S", "D"];
 
 export function HabitEditorPage() {
   const { habitId } = useParams(),
-    { habits, saveHabit } = useDemo(),
+    { habits, saveHabit, reloadHabit, state } = useDemo(),
     navigate = useNavigate();
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [versionConflict, setVersionConflict] = useState(false);
   const habit = findHabitByParam(habits, habitId);
   if (habitId && !habit)
     return (
@@ -45,17 +80,32 @@ export function HabitEditorPage() {
       key={habit?.id || "new"}
       habit={habit}
       externalError={saveError}
-      onSave={async (draft) => {
-        setSaveError(null);
+      sessionSubject={state.session?.subject || "demo"}
+      versionConflict={versionConflict}
+      onReloadConflict={async () => {
+        if (!habit) return;
         try {
-          const savedSlug = await saveHabit(habit?.id, draft);
+          await reloadHabit(habit.id);
+          setVersionConflict(false);
+          setSaveError(null);
+        } catch (cause) {
+          setSaveError(cause instanceof Error ? cause.message : "No se pudo recargar la versión vigente.");
+        }
+      }}
+      onSave={async (draft, idempotencyKey) => {
+        setSaveError(null);
+        setVersionConflict(false);
+        try {
+          const savedSlug = await saveHabit(habit?.id, draft, idempotencyKey);
           navigate(`/detalle/${savedSlug}`);
+          return true;
         } catch (err) {
-          setSaveError(
-            err instanceof Error
-              ? err.message
-              : "No se pudo guardar el hábito.",
-          );
+          const conflict = err instanceof ApiClientError && err.status === 409 && err.code === "VERSION_CONFLICT";
+          setVersionConflict(conflict);
+          setSaveError(conflict
+            ? "Este hábito cambió en otro dispositivo. Carga la versión vigente; tu borrador se conservará para reintentar."
+            : err instanceof Error ? err.message : "No se pudo guardar el hábito.");
+          return false;
         }
       }}
     />
@@ -65,11 +115,17 @@ export function HabitEditorPage() {
 function Editor({
   habit,
   externalError,
+  versionConflict,
+  sessionSubject,
+  onReloadConflict,
   onSave,
 }: {
   habit?: HabitView;
   externalError?: string | null;
-  onSave: (draft: HabitDraft) => Promise<void> | void;
+  versionConflict: boolean;
+  sessionSubject: string;
+  onReloadConflict: () => Promise<void>;
+  onSave: (draft: HabitDraft, idempotencyKey: string) => Promise<boolean>;
 }) {
   const { state } = useDemo();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -96,11 +152,51 @@ function Editor({
     color: habit?.color ?? "blue",
     icon: habit?.icon ?? "habitos",
   });
+  const draftStorageKey = `qc:habit-draft:${sessionSubject}:${habit?.id || "new"}`;
+  const [saveAttempt, setSaveAttempt] = useState<StoredHabitDraft["attempt"]>(null);
+  const [restoredDraftKey, setRestoredDraftKey] = useState<string | null>(null);
+  const [draftSaved, setDraftSaved] = useState(false);
+  const [draftStorageError, setDraftStorageError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const summary = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (restoredDraftKey === draftStorageKey) return;
+    try {
+      const saved = readDraft(draftStorageKey, isStoredHabitDraft);
+      if (saved) {
+        setDraft(saved.draft);
+        setSaveAttempt(saved.attempt);
+      } else {
+        setSaveAttempt(null);
+      }
+      setDraftStorageError(null);
+    } catch (cause) {
+      setDraftStorageError(cause instanceof Error ? cause.message : "No se pudo recuperar el borrador.");
+    }
+    setRestoredDraftKey(draftStorageKey);
+  }, [draftStorageKey, restoredDraftKey]);
+
+  useEffect(() => {
+    if (restoredDraftKey !== draftStorageKey) return;
+    try {
+      if (draftSaved) {
+        clearDraft(draftStorageKey);
+        return;
+      }
+      writeDraft(draftStorageKey, { draft, attempt: saveAttempt } satisfies StoredHabitDraft);
+      setDraftStorageError(null);
+    } catch (cause) {
+      setDraftStorageError(cause instanceof Error ? cause.message : "No se pudo conservar el borrador en esta pestaña.");
+    }
+  }, [draft, draftSaved, draftStorageKey, restoredDraftKey, saveAttempt]);
+
+  const updateDraft = (next: HabitDraft) => {
+    setDraftSaved(false);
+    setDraft(next);
+  };
   const update = (dto: Partial<HabitDraft["dto"]>) =>
-    setDraft((current) => ({ ...current, dto: { ...current.dto, ...dto } }));
+    updateDraft({ ...draft, dto: { ...draft.dto, ...dto } });
 
   function setPresetDays(days: number[]) {
     update({
@@ -130,6 +226,10 @@ function Editor({
         ? "Ningún día seleccionado"
         : draft.dto.schedule.weekdays.map((d) => weekdayLabels[d - 1]).join(", ");
 
+  if (restoredDraftKey !== draftStorageKey) {
+    return <p role="status">Cargando borrador de esta cuenta…</p>;
+  }
+
   return (
     <>
       <form className="card qc-habit-editor-form" noValidate onSubmit={submit}>
@@ -157,6 +257,17 @@ function Editor({
             role="alert"
           >
             <p>{externalError || "Revisa los campos indicados."}</p>
+            {versionConflict && (
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => void onReloadConflict()}
+              >
+                Cargar versión vigente y conservar borrador
+              </button>
+            )}
+            {draftStorageError && <p role="alert">{draftStorageError}</p>}
+            {!draftStorageError && <p className="caption">Borrador conservado en esta pestaña; no se guardan tokens.</p>}
             {Object.keys(errors).length > 0 && (
               <ul>
                 {Object.entries(errors).map(([key, error]) => (
@@ -314,7 +425,7 @@ function Editor({
               <select
                 id="habit-moment"
                 value={draft.detail}
-                onChange={(e) => setDraft({ ...draft, detail: e.target.value })}
+                onChange={(e) => updateDraft({ ...draft, detail: e.target.value })}
               >
                 {[
                   ...new Set([
@@ -335,7 +446,7 @@ function Editor({
                 id="habit-color"
                 value={draft.color}
                 onChange={(e) =>
-                  setDraft({
+                  updateDraft({
                     ...draft,
                     color: e.target.value as HabitView["color"],
                   })
@@ -357,7 +468,7 @@ function Editor({
               rows={3}
               placeholder="Ej. Dedicar este momento a mi bienestar y concentración..."
               value={draft.intention}
-              onChange={(e) => setDraft({ ...draft, intention: e.target.value })}
+              onChange={(e) => updateDraft({ ...draft, intention: e.target.value })}
             />
           </div>
         </div>
@@ -371,6 +482,13 @@ function Editor({
             <Link
               className="button secondary"
               to={habit ? `/detalle/${getHabitSlug(habit)}` : "/habitos"}
+              onClick={() => {
+                try {
+                  clearDraft(draftStorageKey);
+                } catch (cause) {
+                  setDraftStorageError(cause instanceof Error ? cause.message : "No se pudo descartar el borrador.");
+                }
+              }}
             >
               Cancelar
             </Link>
@@ -411,10 +529,16 @@ function Editor({
               dialog.current?.close();
               setSaving(true);
               try {
-                await onSave({
+                const fingerprint = JSON.stringify(draft);
+                const idempotencyKey = saveAttempt?.fingerprint === fingerprint
+                  ? saveAttempt.key
+                  : crypto.randomUUID();
+                setSaveAttempt({ fingerprint, key: idempotencyKey });
+                const saved = await onSave({
                   ...draft,
                   dto: { ...draft.dto, name: draft.dto.name.trim() },
-                });
+                }, idempotencyKey);
+                if (saved) setDraftSaved(true);
               } finally {
                 setSaving(false);
               }

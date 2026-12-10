@@ -1,10 +1,19 @@
-import { useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useDemo, type ProfileState } from "@/app/DemoProvider";
 import { useTheme } from "@/app/ThemeProvider";
 import { Icon } from "@/shared/ui/Icon";
 import { AppearanceControls } from "@/app/appearance/AppearanceControls";
-import { resizeImageToDataUrl } from "@/shared/api/client";
+import {
+  apiExportData,
+  apiGetConsents,
+  apiListDataRightsRequests,
+  apiRequestDataDeletion,
+  apiSetConsent,
+  resizeImageToDataUrl,
+} from "@/shared/api/client";
+import type { ConsentRecord, DataRightsRequestRecord } from "@/shared/api/schema";
+import type { ConsentPurpose } from "@/shared/api/ports";
 import { evaluateAllAchievements } from "@/features/achievements/data/achievements";
 
 
@@ -28,6 +37,62 @@ export function ProfilePage() {
   const [avatarPreview, setAvatarPreview] = useState<string | undefined>(
     state.profile.avatarDataUrl,
   );
+  const [consents, setConsents] = useState<ConsentRecord[]>([]);
+  const [rightsRequests, setRightsRequests] = useState<DataRightsRequestRecord[]>([]);
+  const [privacyError, setPrivacyError] = useState<string | null>(null);
+  const [privacyLoading, setPrivacyLoading] = useState(false);
+  const [privacySaving, setPrivacySaving] = useState(false);
+  const [deletionReason, setDeletionReason] = useState("");
+  const sessionSubject = state.session?.subject;
+
+  useEffect(() => {
+    if (!sessionSubject) return;
+    const controller = new AbortController();
+    setPrivacyLoading(true);
+    setPrivacyError(null);
+    void Promise.all([
+      apiGetConsents(controller.signal),
+      apiListDataRightsRequests(controller.signal),
+    ])
+      .then(([consentResponse, requestResponse]) => {
+        if (controller.signal.aborted) return;
+        setConsents(consentResponse.items);
+        setRightsRequests(requestResponse.items);
+      })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) {
+          setPrivacyError(cause instanceof Error ? cause.message : "No se pudieron cargar los datos de privacidad.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setPrivacyLoading(false);
+      });
+    return () => controller.abort();
+  }, [sessionSubject]);
+
+  async function refreshRightsRequests() {
+    const response = await apiListDataRightsRequests();
+    setRightsRequests(response.items);
+  }
+
+  async function changeConsent(purpose: ConsentPurpose, granted: boolean) {
+    setPrivacySaving(true);
+    setPrivacyError(null);
+    setMessage("");
+    try {
+      const saved = await apiSetConsent(purpose, granted);
+      setConsents((current) => [
+        saved,
+        ...current.filter((record) => record.purpose !== purpose),
+      ]);
+      dispatch({ type: "consent", consent: { ...state.consent, [purpose]: granted } });
+      setMessage(`Consentimiento ${purpose} ${granted ? "otorgado" : "revocado"} (version ${saved.version}).`);
+    } catch (cause) {
+      setPrivacyError(cause instanceof Error ? cause.message : "No se pudo actualizar el consentimiento.");
+    } finally {
+      setPrivacySaving(false);
+    }
+  }
 
   const achievementsSummary = useMemo(
     () => evaluateAllAchievements(state, habits),
@@ -51,28 +116,60 @@ export function ProfilePage() {
     }
   }
 
-  function handleExportData() {
-    const payload = {
-      exportedAt: new Date().toISOString(),
-      platform: "Quantify V2.0",
-      profile: state.profile,
-      consent: state.consent,
-      habits: state.habits.map((h) => h.resource),
-      checkIns: state.entries,
-      evidence: state.evidenceList ?? [],
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `quantify-datos-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setMessage(
-      "Archivo JSON descargado con tu perfil, hábitos, evidencias e historial.",
-    );
+  async function handleExportData() {
+    setPrivacySaving(true);
+    setPrivacyError(null);
+    setMessage("");
+    try {
+      const result = await apiExportData();
+      if (result.status !== "ready" || !result.data) {
+        setMessage(`Solicitud de exportacion ${result.status}; referencia ${result.requestId}.`);
+      } else {
+        const blob = new Blob([JSON.stringify(result.data, null, 2)], {
+          type: "application/json",
+        });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = `quantify-datos-${new Date().toISOString().slice(0, 10)}.json`;
+        anchor.click();
+        URL.revokeObjectURL(url);
+        setMessage(`Exportacion confirmada por API (${result.requestId}).`);
+      }
+      try {
+        await refreshRightsRequests();
+      } catch (cause) {
+        setPrivacyError(`La solicitud de exportacion se registro, pero no se pudo actualizar la lista: ${cause instanceof Error ? cause.message : "error desconocido"}`);
+      }
+    } catch (cause) {
+      setPrivacyError(cause instanceof Error ? cause.message : "No se pudo solicitar la exportacion.");
+    } finally {
+      setPrivacySaving(false);
+    }
+  }
+
+  async function handleDeletionRequest() {
+    if (deletionReason.trim().length < 4) {
+      setPrivacyError("Describe el motivo de la solicitud (al menos 4 caracteres).");
+      return;
+    }
+    setPrivacySaving(true);
+    setPrivacyError(null);
+    setMessage("");
+    try {
+      const request = await apiRequestDataDeletion(deletionReason.trim());
+      setDeletionReason("");
+      setMessage(`Solicitud de eliminacion registrada como ${request.status} (${request.requestId}). Los datos no se borran automaticamente.`);
+      try {
+        await refreshRightsRequests();
+      } catch (cause) {
+        setPrivacyError(`La solicitud de eliminacion se registro, pero no se pudo actualizar la lista: ${cause instanceof Error ? cause.message : "error desconocido"}`);
+      }
+    } catch (cause) {
+      setPrivacyError(cause instanceof Error ? cause.message : "No se pudo registrar la solicitud de eliminacion.");
+    } finally {
+      setPrivacySaving(false);
+    }
   }
 
   return (
@@ -407,51 +504,72 @@ export function ProfilePage() {
         <section className="card form-card">
           <h2>Tu información, tus decisiones</h2>
           <p>
-            Controla de forma granular qué funciones opcionales autorizas en tu
-            espacio y descarga tu copia portátil.
+            Consentimientos versionados y derechos de datos de tu cuenta. Los cambios se guardan en la API.
           </p>
-          <Switch
-            title="Análisis para sugerencias"
-            value={state.consent.suggestions}
-            onChange={(v) =>
-              dispatch({
-                type: "consent",
-                consent: { ...state.consent, suggestions: v },
-              })
-            }
-          />
-          <Switch
-            title="Datos de dispositivos"
-            value={state.consent.devices}
-            onChange={(v) =>
-              dispatch({
-                type: "consent",
-                consent: { ...state.consent, devices: v },
-              })
-            }
-          />
+          {privacyLoading && <p role="status">Consultando consentimiento y solicitudes…</p>}
+          {privacyError && <p role="alert">{privacyError}</p>}
+          {!state.session && <p role="alert">Inicia sesión con Keycloak para administrar privacidad de cuenta.</p>}
+          {(["suggestions", "devices"] as const).map((purpose) => {
+            const consent = consents.find((record) => record.purpose === purpose);
+            return (
+              <div className="stack" key={purpose}>
+                <Switch
+                  title={purpose === "suggestions" ? "Asistente y sugerencias" : "Datos de dispositivos"}
+                  value={consent?.granted ?? false}
+                  disabled={!state.session || privacySaving || privacyLoading}
+                  onChange={(granted) => void changeConsent(purpose, granted)}
+                />
+                {consent && (
+                  <p className="caption">
+                    Version {consent.version} · actualizado {new Date(consent.updatedAt).toLocaleString("es-MX")}
+                    {consent.revokedAt && ` · revocado ${new Date(consent.revokedAt).toLocaleString("es-MX")}`}
+                  </p>
+                )}
+              </div>
+            );
+          })}
           <div className="form-actions">
             <button
               type="button"
               className="button primary"
-              onClick={() =>
-                setMessage("Preferencias de privacidad actualizadas.")
-              }
+              disabled={!state.session || privacySaving}
+              onClick={() => void handleExportData()}
             >
-              Previsualizar preferencias
-            </button>
-            <button
-              type="button"
-              className="button secondary"
-              onClick={handleExportData}
-            >
-              Exportar mis datos (JSON)
+              {privacySaving ? "Procesando…" : "Solicitar y descargar exportación"}
             </button>
           </div>
           <p className="caption">
-            La exportación incluye tu perfil, configuración de hábitos,
-            evidencias e historial de check-ins en formato JSON portátil.
+            El servicio registra la solicitud. Una respuesta degradada se identifica y no genera una copia incompleta.
           </p>
+          <form
+            className="stack"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleDeletionRequest();
+            }}
+          >
+            <label htmlFor="deletion-reason">Motivo para solicitar eliminación</label>
+            <textarea
+              id="deletion-reason"
+              minLength={4}
+              value={deletionReason}
+              onChange={(event) => setDeletionReason(event.target.value)}
+            />
+            <button className="button secondary" disabled={!state.session || privacySaving || deletionReason.trim().length < 4}>
+              Solicitar eliminación trazable
+            </button>
+          </form>
+          <h3>Solicitudes registradas</h3>
+          {rightsRequests.length === 0 && !privacyLoading && <p role="status">No hay solicitudes previas.</p>}
+          <ul className="stack">
+            {rightsRequests.map((request) => (
+              <li key={request.id}>
+                <strong>{request.kind === "export" ? "Exportación" : "Eliminación"}</strong>
+                {" · "}{request.status} · <time dateTime={request.requestedAt}>{new Date(request.requestedAt).toLocaleString("es-MX")}</time>
+                <span className="caption"> · Ref. {request.id}</span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
       {tab === "Dispositivos" && (
@@ -566,10 +684,12 @@ function Switch({
   title,
   value,
   onChange,
+  disabled = false,
 }: {
   title: string;
   value: boolean;
   onChange: (v: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
     <div className="setting-row">
@@ -580,6 +700,7 @@ function Switch({
         role="switch"
         aria-checked={value}
         aria-label={title}
+        disabled={disabled}
         onClick={() => onChange(!value)}
       >
         <span />
