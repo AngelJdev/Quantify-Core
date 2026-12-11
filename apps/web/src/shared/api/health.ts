@@ -1,3 +1,5 @@
+import { HEALTH_CACHE_HEADER } from "@/app/pwa/healthCache";
+
 // Operational diagnostic only; never authenticates or reads personal resources.
 export type HealthResult =
   | { state: "unconfigured" }
@@ -42,6 +44,9 @@ export async function checkApiHealth(): Promise<HealthResult> {
       redirect: "error",
       signal: controller.signal,
     });
+    // A copy replayed by the service worker cannot show that the backend is up now.
+    if (response.headers.get(HEALTH_CACHE_HEADER))
+      return { state: "unavailable", reason: "network" };
     if (!response.ok)
       return { state: "unavailable", reason: "http", status: response.status };
     const body: unknown = await response.json();

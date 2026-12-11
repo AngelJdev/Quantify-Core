@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { enqueueSyncOperation } from "@/app/pwa/offlineDb";
+import { enqueueSyncOperation, registerBackgroundSync, SYNC_TAG } from "@/app/pwa/offlineDb";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -27,3 +27,15 @@ it.each(["Authorization", "authorization", "Cookie", "Proxy-Authorization"])(
     })).rejects.toThrow(/credenciales/);
   },
 );
+
+it("registers the SW sync tag when Background Sync exists", async () => {
+  const register = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal("navigator", { serviceWorker: { ready: Promise.resolve({ sync: { register } }) } });
+  expect(await registerBackgroundSync()).toEqual({ supported: true, registered: true });
+  expect(register).toHaveBeenCalledWith(SYNC_TAG);
+});
+
+it("reports Background Sync as unsupported instead of failing", async () => {
+  vi.stubGlobal("navigator", { serviceWorker: { ready: Promise.resolve({}) } });
+  expect(await registerBackgroundSync()).toEqual({ supported: false, registered: false });
+});
