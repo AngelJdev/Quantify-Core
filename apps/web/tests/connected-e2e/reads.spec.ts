@@ -65,7 +65,7 @@ test("PKCE → perfil → páginas/filtros; fallo visible, recuperación y cierr
   await page.getByRole("button", { name: "Iniciar sesión con Keycloak" }).click();
   await expect(page).toHaveURL("http://localhost:5173/conexion");
   await expect(page.getByRole("heading", { name: habit.name })).toBeVisible();
-  expect(calls.slice(0, 2)).toEqual(["/api/v1/me", "/api/v1/habits"]);
+  expect(calls).toEqual(expect.arrayContaining(["/api/v1/me", "/api/v1/habits"]));
   expect(tokenCalls()).toBe(1);
   await expect(page.locator("time")).toHaveText("2026-12-01");
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);

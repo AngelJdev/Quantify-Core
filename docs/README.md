@@ -12,6 +12,8 @@ Mapa de referencia para que el equipo y sus agentes implementen el mismo product
 
 ## Identidad local (QUANCORE-17)
 
+**Entrega documental para Padlet (07/12/2026):** [manuales PDF de API, móvil y web, acta para revisión, nota de monitoreo y guion de pitch](../output/pdf/README.md). Incluye el listado para copiar y distingue archivos preparados, aceptación formal y materiales externos pendientes. Son adjuntos locales; su creación no acredita publicación ni cierre del proyecto.
+
 [Guía única de Keycloak](../infrastructure/keycloak/README.md): configuración, operación, pruebas y diez evidencias descritas al pie. Export auditado e importable; la integración final de clientes y backend sigue pendiente.
 
 ## Documentación por área
@@ -34,6 +36,7 @@ Este índice reúne producto, planificación, ingeniería, diseño, calidad y op
 | Paquetes y seguimiento | [EDT/WBS y diccionario](gestion/edt.md); resultados, criterios de salida y dependencias. Fechas y seguimiento en Jira, sin porcentajes deducidos de commits. |
 | Responsabilidades | [Matriz RACI](gestion/raci.md); propuesta contrastada con README y Jira, sin reasignar personas ni sustituir aceptación. |
 | Recursos y costos | [Estimación preliminar](gestion/presupuesto.md); rubros, método y escenarios. Faltan horas, tarifas, destino y aprobación; no hay total ni gasto confirmado. |
+| Coevaluación del equipo | [Coevaluación Nexus Core](gestion/coevaluacion/README.md); resultados oficiales (11/12/2026), cuatro PDFs contestados, formatos base sin contestar y [evaluación interactiva](../index.html#coevaluacion). |
 
 ### Arquitectura e ingeniería
 
@@ -68,7 +71,7 @@ Este índice reúne producto, planificación, ingeniería, diseño, calidad y op
 | Entornos y servicios | [Infraestructura](../infrastructure/README.md), [Docker](../infrastructure/docker/README.md) y [despliegue](despliegue/README.md); plataforma y publicación de producto pendientes de acreditar. |
 | CI/CD y observabilidad | [Configuración de GitHub](../.github/CONFIGURACION.md) y [observabilidad](../infrastructure/observability/README.md); revisar automatizaciones y señales ejecutables antes de declararlas operativas. |
 | Publicación y recuperación | [Procedimiento de publicación](despliegue/publicacion.md) y [recuperación](despliegue/recuperacion.md); completar ambiente, responsables y comandos verificados para el destino elegido. |
-| Criterios y cierre de versión | [Registro preliminar de cierre y liberación](gestion/acta-cierre.md); sin cierre efectivo, firmas ni demo atribuida, con condiciones de aceptación pendientes. |
+| Criterios y cierre de versión | [Registro preliminar de cierre y liberación](gestion/acta-cierre.md) y [expediente firmado QC-REL-11 (PDF)](gestion/Acta_Cierre_Version_Firmada.pdf) · [ver en el portal](../index.html#acta-cierre). |
 
 ### Líneas base y revisión pendiente
 
@@ -110,6 +113,8 @@ Estas carpetas organizan la lectura solicitada. Los requisitos, reglas y contrat
 - [Examen de arquitectura — Plano interactivo](https://angeljdev.github.io/Quantify-Core/docs/examen/index.html)
 - [Práctica 07 — Prototipo Interactivo de Sketches](https://angeljdev.github.io/Quantify-Core/docs/practica-07/)
 - [Práctica 07 — Mapa de Navegación de Sketches](https://angeljdev.github.io/Quantify-Core/docs/practica-07/navegacion.html)
+- [Coevaluación del equipo — Resultados oficiales, biblioteca y evaluación interactiva](https://angeljdev.github.io/Quantify-Core/#coevaluacion)
+- [Acta de cierre — Registro de cierre de versión firmado QC-REL-11](https://angeljdev.github.io/Quantify-Core/#acta-cierre)
 
 ## Cómo se conectan las decisiones
 

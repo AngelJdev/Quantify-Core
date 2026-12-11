@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { session } from "@/features/identity/data/session";
 import { connectionConfig } from "@/shared/api/config";
-import { createReads, readErrorMessage } from "@/shared/api/reads";
+import { createReads, readErrorMessage } from "@/shared/api/ports";
 import type { Habit, HabitList, Profile } from "@/shared/api/schema";
 
 type Reads = ReturnType<typeof createReads>;
@@ -99,7 +99,6 @@ export function ConnectedHabitsPage() {
           <OwnHabits api={api} />
         </>}
         <Link className="text-link" to="/">Volver al inicio</Link>
-        <Link className="text-link" to="/hoy">Explorar demostración con fixtures</Link>
       </section>
     </main>
   );

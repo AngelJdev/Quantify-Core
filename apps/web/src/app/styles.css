@@ -1,10 +1,5 @@
 @import "../../../../packages/design-tokens/themes.css";
-@font-face {
-  font-family: Inter;
-  src: url("../../../../docs/GUI/assets/inter.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-}
+@import "./fonts/inter.css";
 :root {
   font-family: Inter, system-ui, sans-serif;
   color: var(--qc-text);

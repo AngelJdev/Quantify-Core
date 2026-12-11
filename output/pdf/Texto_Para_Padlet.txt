@@ -1,0 +1,88 @@
+### NEXUS CORE - QUANTIFY CORE
+
+***Arranque del Proyecto:***
+
+- Business Model Canvas:
+  https://angeljdev.github.io/Quantify-Core/docs/Practica04/business-model-canvas.html
+- Acta de constitución de proyecto (Project Charter):
+  https://drive.google.com/file/d/1R2_XFCz1fd5_uXvgSZAnowkFqlQB6Uos/view
+- Requerimientos de software:
+  https://drive.google.com/file/d/1AVpKhDE51chx8VT-IVq6LAjnK7IicnyG/view
+- Estructura de desglose de trabajo (EDT):
+  https://drive.google.com/file/d/1udPMzpHsLC6YQ408KF9gskvMhZXJ0Tbx/view
+- Registros de Decisión de Arquitectura (ADR):
+  https://drive.google.com/file/d/1NHdNJoO9-b0ru4PUixeuC2OoTMQXw0x9/view
+- Historias de usuario y criterios de aceptación:
+  https://drive.google.com/file/d/1Bl3qprILTlPb9JzXRkNzX-A3riqn6__r/view
+- Presupuesto de un proyecto:
+  https://drive.google.com/file/d/18q1dlGG3hNhzfe6p38C0SzhcP7BRxdxG/view
+- Matriz RACI de asignación de roles y responsabilidades:
+  https://drive.google.com/file/d/1jw7vBpWtLhd4CWSDlY4hKUEOXjST-FW8/view
+
+***Diseño y Desarrollo:***
+
+- Diagrama de Arquitectura:
+  https://angeljdev.github.io/Quantify-Core/docs/examen/index.html
+- Diagrama de Roles de Usuario:
+  https://angeljdev.github.io/Quantify-Core/docs/Practica05/diagrama-roles-quantify.html
+- Mockups web:
+  https://angeljdev.github.io/Quantify-Core/docs/GUI/practica-07.html?fidelity=mockup
+- Guía de Estilos Gráficos:
+  https://angeljdev.github.io/Quantify-Core/docs/GUI/identidad/guia/index.html
+- Sketches:
+  https://angeljdev.github.io/Quantify-Core/docs/GUI/practica-07.html?fidelity=sketch
+- Wireframes:
+  https://angeljdev.github.io/Quantify-Core/docs/GUI/practica-07.html?fidelity=wireframe
+- Mockups de Figma:
+  https://www.figma.com/design/L6ePtwcmyBeiC2xI1iDGM3?node-id=5-2436
+- Prototipo Interactivo de Figma:
+  https://www.figma.com/design/L6ePtwcmyBeiC2xI1iDGM3?node-id=2-59
+- Plan de pruebas de software:
+  https://drive.google.com/file/d/1e29rRjuhK3bJlX6SgeiExtCRRl_iOkJQ/view
+- Casos de pruebas de software:
+  https://drive.google.com/file/d/1lb5JB_AZRt1QgTzU__N4vMCp_9VKq9Fs/view
+- Informe de ejecución de pruebas de software:
+  https://drive.google.com/file/d/1SoasL4vS_pM2uYbyY8iyCZrAxOKc8cci/view
+- Código del API (NodeJS/NestJS):
+  https://github.com/AngelJdev/Quantify-Core/tree/develop/services/api
+  Documentación PDF: adjuntar Documentacion_API_NestJS.pdf.
+  FastAPI corresponde a la analítica prevista; no se presenta como API de negocio implementada.
+- Código del Prototipo Móvil (Flutter):
+  https://github.com/AngelJdev/Quantify-Core/tree/develop/apps/mobile
+  Documentación PDF: adjuntar Documentacion_Movil_Flutter.pdf.
+- Código de la PWA (React):
+  https://github.com/AngelJdev/Quantify-Core/tree/develop/apps/web
+  Documentación PDF: adjuntar Documentacion_PWA_React.pdf.
+- Prototipo del Videojuego (*):
+  Proyecto independiente de Quantify Core V2. Pendiente de incorporar el enlace del proyecto correspondiente.
+
+***Monitoreo:***
+
+- Diagrama de Gantt Interactivo con datos de Jira:
+  https://angeljdev.github.io/Quantify-Core/workflow.html#workflow?vista=gantt
+  El portal también conserva una instantánea de actividad de GitHub. Integración específica con GitLog no acreditada.
+- Reportes de Grafana/Loki/Prometheus:
+  https://github.com/AngelJdev/Quantify-Core/blob/develop/tests/evidencias/2026-11-16/observabilidad.json
+  Captura del dashboard de Grafana:
+  https://github.com/AngelJdev/Quantify-Core/blob/develop/tests/evidencias/2026-11-16/grafana-local.png
+  Nota PDF: adjuntar Monitoreo_Gantt_y_Observabilidad.pdf.
+  Evidencia de laboratorio local del 16/11/2026; no equivale a monitoreo productivo.
+
+***Cierre del Proyecto***
+
+- Acta de cierre de proyecto:
+  Adjuntar Acta_Cierre_Proyecto_Para_Revision.pdf.
+  Documento preparado para revisión y firma. Fecha de cierre efectivo y aceptación formal pendientes.
+  Fuente del registro de cierre:
+  https://github.com/AngelJdev/Quantify-Core/blob/develop/docs/gestion/acta-cierre.md
+
+***Video (Convocatoria) Exposición de Proyectos***
+
+- Pitch:
+  Guion disponible: adjuntar Guion_Pitch_Para_Grabacion.pdf.
+  Enlace al video público oficial pendiente de selección y verificación según la convocatoria.
+  El repositorio inventaría videos de lanzamiento, experiencia e impacto; no se confirmó su acceso público ni su selección como pitch oficial.
+- Video disponible del prototipo (no sustituye el pitch):
+  https://youtu.be/hHCaYn998TU
+
+Los enlaces originales se conservan como fueron proporcionados; no se certifica su disponibilidad actual. Los seis PDF son archivos locales para adjuntar en Padlet o subir a Drive y enlazar después.

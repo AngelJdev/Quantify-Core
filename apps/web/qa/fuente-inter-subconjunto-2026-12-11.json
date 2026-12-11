@@ -1,0 +1,269 @@
+{
+  "fecha": "2026-12-11",
+  "herramienta": "Lighthouse 13.8.0 (npx lighthouse@13.8.0), emulación móvil por defecto, Chrome 158 headless, macOS",
+  "metodo": "Servidor estático local con gzip y caché inmutable en /assets/ (aprox. Vercel), mismo dist salvo la fuente. 8 ejecuciones por variante. Simulación Lantern determinista: no sustituye una medición en la URL pública.",
+  "variantes": {
+    "base_fuente_completa_352KB": {
+      "resumen": {
+        "runs": 8,
+        "performanceMedian": 87.0,
+        "performanceMin": 87,
+        "performanceMax": 87,
+        "lcpMsMedian": 4056.5,
+        "tbtMsMedian": 0.0,
+        "clsMax": 0,
+        "minAccessibility": 100,
+        "minBestPractices": 100,
+        "minSeo": 100
+      },
+      "ejecuciones": [
+        {
+          "performance": 87,
+          "accessibility": 100,
+          "bestPractices": 100,
+          "seo": 100,
+          "lcpMs": 4058,
+          "fcpMs": 905,
+          "tbtMs": 0,
+          "cls": 0,
+          "benchmarkIndex": 4108
+        },
+        {
+          "performance": 87,
+          "accessibility": 100,
+          "bestPractices": 100,
+          "seo": 100,
+          "lcpMs": 4055,
+          "fcpMs": 904,
+          "tbtMs": 0,
+          "cls": 0,
+          "benchmarkIndex": 4192
+        },
+        {
+          "performance": 87,
+          "accessibility": 100,
+          "bestPractices": 100,
+          "seo": 100,
+          "lcpMs": 4056,
+          "fcpMs": 904,
+          "tbtMs": 0,
+          "cls": 0,
+          "benchmarkIndex": 4183
+        },
+        {
+          "performance": 87,
+          "accessibility": 100,
+          "bestPractices": 100,
+          "seo": 100,
+          "lcpMs": 4056,
+          "fcpMs": 904,
+          "tbtMs": 0,
+          "cls": 0,
+          "benchmarkIndex": 4191
+        },
+        {
+          "performance": 87,
+          "accessibility": 100,
+          "bestPractices": 100,
+          "seo": 100,
+          "lcpMs": 4056,
+          "fcpMs": 904,
+          "tbtMs": 0,
+          "cls": 0,
+          "benchmarkIndex": 4186
+        },
+        {
+          "performance": 87,
+          "accessibility": 100,
+          "bestPractices": 100,
+          "seo": 100,
+          "lcpMs": 4057,
+          "fcpMs": 904,
+          "tbtMs": 0,
+          "cls": 0,
+          "benchmarkIndex": 4192
+        },
+        {
+          "performance": 87,
+          "accessibility": 100,
+          "bestPractices": 100,
+          "seo": 100,
+          "lcpMs": 4058,
+          "fcpMs": 905,
+          "tbtMs": 0,
+          "cls": 0,
+          "benchmarkIndex": 4198
+        },
+        {
+          "performance": 87,
+          "accessibility": 100,
+          "bestPractices": 100,
+          "seo": 100,
+          "lcpMs": 4057,
+          "fcpMs": 905,
+          "tbtMs": 0,
+          "cls": 0,
+          "benchmarkIndex": 4194
+        }
+      ]
+    },
+    "subconjunto_latino_117KB": {
+      "resumen": {
+        "runs": 8,
+        "performanceMedian": 96.0,
+        "performanceMin": 96,
+        "performanceMax": 96,
+        "lcpMsMedian": 2856.0,
+        "tbtMsMedian": 0.0,
+        "clsMax": 0,
+        "minAccessibility": 100,
+        "minBestPractices": 100,
+        "minSeo": 100
+      },
+      "ejecuciones": [
+        {
+          "performance": 96,
+          "accessibility": 100,
+          "bestPractices": 100,
+          "seo": 100,
+          "lcpMs": 2857,
+          "fcpMs": 905,
+          "tbtMs": 0,
+          "cls": 0,
+          "benchmarkIndex": 4195
+        },
+        {
+          "performance": 96,
+          "accessibility": 100,
+          "bestPractices": 100,
+          "seo": 100,
+          "lcpMs": 2855,
+          "fcpMs": 904,
+          "tbtMs": 0,
+          "cls": 0,
+          "benchmarkIndex": 4176
+        },
+        {
+          "performance": 96,
+          "accessibility": 100,
+          "bestPractices": 100,
+          "seo": 100,
+          "lcpMs": 2855,
+          "fcpMs": 903,
+          "tbtMs": 0,
+          "cls": 0,
+          "benchmarkIndex": 4177
+        },
+        {
+          "performance": 96,
+          "accessibility": 100,
+          "bestPractices": 100,
+          "seo": 100,
+          "lcpMs": 2856,
+          "fcpMs": 904,
+          "tbtMs": 0,
+          "cls": 0,
+          "benchmarkIndex": 4188
+        },
+        {
+          "performance": 96,
+          "accessibility": 100,
+          "bestPractices": 100,
+          "seo": 100,
+          "lcpMs": 2856,
+          "fcpMs": 904,
+          "tbtMs": 0,
+          "cls": 0,
+          "benchmarkIndex": 4180
+        },
+        {
+          "performance": 96,
+          "accessibility": 100,
+          "bestPractices": 100,
+          "seo": 100,
+          "lcpMs": 2856,
+          "fcpMs": 904,
+          "tbtMs": 0,
+          "cls": 0,
+          "benchmarkIndex": 4176
+        },
+        {
+          "performance": 96,
+          "accessibility": 100,
+          "bestPractices": 100,
+          "seo": 100,
+          "lcpMs": 2856,
+          "fcpMs": 904,
+          "tbtMs": 0,
+          "cls": 0,
+          "benchmarkIndex": 4186
+        },
+        {
+          "performance": 96,
+          "accessibility": 100,
+          "bestPractices": 100,
+          "seo": 100,
+          "lcpMs": 2855,
+          "fcpMs": 903,
+          "tbtMs": 0,
+          "cls": 0,
+          "benchmarkIndex": 4185
+        }
+      ]
+    }
+  },
+  "referencia_vercel_antes_del_cambio_3_ejecuciones": {
+    "resumen": {
+      "runs": 3,
+      "performanceMedian": 90,
+      "performanceMin": 90,
+      "performanceMax": 91,
+      "lcpMsMedian": 3567,
+      "tbtMsMedian": 0,
+      "clsMax": 0,
+      "minAccessibility": 100,
+      "minBestPractices": 100,
+      "minSeo": 100
+    },
+    "ejecuciones": [
+      {
+        "performance": 90,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "seo": 100,
+        "lcpMs": 3567,
+        "fcpMs": 996,
+        "tbtMs": 0,
+        "cls": 0,
+        "benchmarkIndex": 4140
+      },
+      {
+        "performance": 91,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "seo": 100,
+        "lcpMs": 3530,
+        "fcpMs": 980,
+        "tbtMs": 0,
+        "cls": 0,
+        "benchmarkIndex": 4200
+      },
+      {
+        "performance": 90,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "seo": 100,
+        "lcpMs": 3568,
+        "fcpMs": 995,
+        "tbtMs": 0,
+        "cls": 0,
+        "benchmarkIndex": 4175
+      }
+    ],
+    "nota": "https://quantify-core-pwa.vercel.app/ antes de este cambio"
+  },
+  "comprobacion_visual": {
+    "glifos": "Rejilla de caracteres españoles, números, monedas y símbolos en 9 pesos x 6 tamaños: captura idéntica byte a byte entre fuente completa y subconjunto (con --glyph-names).",
+    "interfaz": "20 pares de capturas (10 rutas x 390/1440 px): 19 sin diferencias atribuibles; portada móvil con 69 de 1964430 píxeles con delta>8, fuera de texto de titulares."
+  }
+}

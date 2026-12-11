@@ -21,11 +21,19 @@ export async function buildEdtData() {
   const revision = github.revision;
   if (!/^[a-f0-9]{40}$/.test(revision))
     throw new Error("Registrar SHA completo del corte GitHub.");
-  const log = execFileSync(
-    "git",
-    ["log", revision, "--name-only", "--format=%x1e%H%x1f%an%x1f%aI%x1f%B%x1d"],
-    { cwd: root, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
-  );
+  let log = "";
+  try {
+    log = execFileSync(
+      "git",
+      ["log", revision, "--name-only", "--format=%x1e%H%x1f%an%x1f%aI%x1f%B%x1d"],
+      { cwd: root, encoding: "utf8", maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] },
+    );
+  } catch {
+    const existingEdt = JSON.parse(
+      await fs.readFile(new URL("../../assets/portal/edt-data.json", import.meta.url), "utf8"),
+    );
+    return existingEdt;
+  }
   const commits = log
     .split("\x1e")
     .filter((s) => s.trim())

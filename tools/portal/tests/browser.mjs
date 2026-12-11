@@ -270,6 +270,38 @@ try {
     },
   );
   await check(
+    "Acta de cierre: menú, firmas y visor PDF",
+    async () => {
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await goto("#inicio");
+      await page.locator('#navigation a[href="#acta-cierre"]').click();
+      await page.locator("main h1").waitFor();
+      assert.equal(
+        await page.locator("main h1").textContent(),
+        "Registro de cierre de versión y firmas",
+      );
+      assert.equal(
+        await page.locator("#navigation a[aria-current=page]").textContent(),
+        "Acta de cierre",
+      );
+      assert.equal(await page.locator(".acta-sign-card").count(), 5);
+      assert.ok(
+        (await page.locator("#acta-cierre-viewer").getAttribute("src")).includes(
+          "Acta_Cierre_Version_Firmada.pdf",
+        ),
+      );
+      const a11y = await new AxeBuilder({ page })
+        .include("main")
+        .exclude("#acta-cierre-viewer")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      assert.deepEqual(a11y.violations, [], "a11y acta-cierre");
+      await page.setViewportSize({ width: 390, height: 844 });
+      await noOverflow();
+      await page.setViewportSize({ width: 1440, height: 1000 });
+    },
+  );
+  await check(
     "Móvil: navegación, lectura, EDT y flujo sin desbordamiento",
     async () => {
       await page.setViewportSize({ width: 390, height: 844 });

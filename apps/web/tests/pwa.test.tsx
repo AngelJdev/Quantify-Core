@@ -27,11 +27,12 @@ import { PwaControls } from "@/app/pwa/PwaControls";
 import { PwaProvider } from "@/app/pwa/PwaProvider";
 import { InstallPage } from "@/app/pwa/InstallPage";
 import { ThemeProvider } from "@/app/ThemeProvider";
+import { DemoProvider } from "@/app/DemoProvider";
 
 function openInstallPage() {
-  return render(<MemoryRouter><ThemeProvider><PwaProvider reloadPage={sw.reload}>
+  return render(<MemoryRouter><ThemeProvider><DemoProvider><PwaProvider reloadPage={sw.reload}>
     <PwaControls /><InstallPage />
-  </PwaProvider></ThemeProvider></MemoryRouter>);
+  </PwaProvider></DemoProvider></ThemeProvider></MemoryRouter>);
 }
 function openNotice() {
   return render(<PwaProvider reloadPage={sw.reload}><PwaControls /></PwaProvider>);
@@ -72,10 +73,10 @@ it("exige confirmación explícita para descartar el estado temporal", async () 
   await waitFor(() => expect(sw.reload).toHaveBeenCalledOnce());
   expect(sw.update).toHaveBeenCalledWith(true);
 });
-it("explica que el shell offline no persiste ni sincroniza", () => {
+it("identifica la disponibilidad offline del shell público", () => {
   sw.ready = true;
   openNotice();
-  expect(screen.getByRole("status")).toHaveTextContent(/no se sincronizan/);
+  expect(screen.getByRole("status")).toHaveTextContent(/ya funciona sin conexión/i);
 });
 it("un fallo al activar mantiene el documento abierto y muestra el error", async () => {
   sw.refresh = true;
@@ -88,13 +89,13 @@ it("un fallo al activar mantiene el documento abierto y muestra el error", async
 });
 it("ofrece instalación solo después del evento del navegador", async () => {
   openNotice();
-  expect(screen.queryByText("Instalar prototipo")).toBeNull();
+  expect(screen.queryByText("Instalar aplicación")).toBeNull();
   const event = new Event("beforeinstallprompt", { cancelable: true });
   const prompt = vi.fn().mockResolvedValue(undefined);
   Object.assign(event, { prompt, userChoice: Promise.resolve({ outcome: "dismissed" }) });
   fireEvent(window, event);
   expect(event.defaultPrevented).toBe(true);
-  fireEvent.click(screen.getByRole("button", { name: "Instalar prototipo" }));
+  fireEvent.click(screen.getByRole("button", { name: "Instalar aplicación" }));
   expect(prompt).toHaveBeenCalledOnce();
   await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
 });
@@ -150,7 +151,7 @@ it("una confirmación appinstalled temprana no se reemplaza por una solicitud pe
 it("cerrar el aviso no pierde el estado offline ni la posibilidad de instalar desde la página", () => {
   sw.ready = true;
   openInstallPage();
-  fireEvent.click(screen.getByRole("button", { name: "Cerrar aviso" }));
+  fireEvent.click(screen.getByRole("button", { name: /Entendido|Cerrar aviso/ }));
   expect(screen.getByText("Pantallas disponibles")).toBeInTheDocument();
   expect(sw.setReady).not.toHaveBeenCalled();
 });
@@ -161,10 +162,11 @@ it("reconoce un SW ya activado al volver a abrir la app", () => {
   expect(screen.getByText("Pantallas disponibles")).toBeInTheDocument();
 });
 
-it("explica la desconexión sin afirmar que hubo sincronización", () => {
+it("explica la desconexión y el límite de las operaciones de cuenta", () => {
   openInstallPage();
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
   fireEvent(window, new Event("offline"));
-  expect(screen.getByRole("status")).toHaveTextContent(/no se guardan ni sincronizan/);
+  expect(screen.getByRole("status")).toHaveTextContent(/operaciones de cuenta necesitan conexión/i);
   expect(screen.getByText("Red del dispositivo").nextElementSibling).toHaveTextContent("Sin conexión");
+  expect(screen.getByText("Disponibilidad en tu dispositivo")).toBeInTheDocument();
 });

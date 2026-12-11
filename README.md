@@ -37,6 +37,8 @@ El **[Centro del proyecto](https://angeljdev.github.io/Quantify-Core/)** reúne 
 - [Manual móvil integral](docs/manual%20de%20instalacion/MANUAL_MOVIL_INTEGRAL.pdf)
 - [Práctica 05 — Diagrama Interactivo de Roles de Usuario](https://angeljdev.github.io/Quantify-Core/docs/Practica05/diagrama-roles-quantify.html)
 - [Examen de arquitectura — Plano interactivo](https://angeljdev.github.io/Quantify-Core/docs/examen/index.html)
+- [Coevaluación del equipo — Resultados oficiales (11/12/2026), evaluación interactiva y formatos PDF](https://angeljdev.github.io/Quantify-Core/#coevaluacion)
+- [Acta de cierre de versión — Expediente firmado QC-REL-11 en GitHub Pages](https://angeljdev.github.io/Quantify-Core/#acta-cierre) ([PDF directo](docs/gestion/Acta_Cierre_Version_Firmada.pdf))
 
 ## Documentación para desarrollar
 
@@ -82,6 +84,8 @@ Los diagramas y secciones desplegables de los README ayudan a recorrer estas gu�
 - [Diagrama de roles y funcionalidades](#diagrama-de-roles-y-funcionalidades)
 - [Identidad visual](#identidad-visual)
 - [Equipo e información académica](#equipo-e-información-académica)
+  - [Coevaluación del equipo](#coevaluación-del-equipo)
+  - [Acta de cierre](#acta-de-cierre)
 - [Decisiones pendientes](#decisiones-pendientes)
 
 ## Descripción
@@ -549,6 +553,56 @@ Los colores no deben ser el único medio para comunicar estados; toda interfaz d
 | Al Farias Leyva | Desarrollador Frontend |
 | Francisco García García | Desarrollador Backend |
 | Jesús Alejandro Artiaga Morales | Administrador de BD |
+
+### Coevaluación del equipo
+
+<p>
+  <a href="https://angeljdev.github.io/Quantify-Core/#coevaluacion">
+    <img src="https://img.shields.io/badge/Portal%20GitHub%20Pages-Coevaluaci%C3%B3n%20del%20equipo-1E54C9?style=for-the-badge&logo=githubpages&logoColor=white" alt="Abrir coevaluación en GitHub Pages" />
+  </a>
+  <a href="https://angeljdev.github.io/Quantify-Core/#biblioteca">
+    <img src="https://img.shields.io/badge/Biblioteca%20Documental-Visor%20de%20PDFs-0EA5E9?style=for-the-badge&logo=adobeacrobatreader&logoColor=white" alt="Abrir visor de PDFs en GitHub Pages" />
+  </a>
+  <img src="https://img.shields.io/badge/Promedio%20Global%20Nexus%20Core-9.58%20%2F%2010-10B981?style=for-the-badge" alt="Promedio global 9.58 de 10" />
+</p>
+
+La coevaluación cruzada de **Nexus Core** (corte oficial **11/12/2026**, escala 1–10) está disponible en [docs/gestion/coevaluacion/README.md](docs/gestion/coevaluacion/README.md), en la [Biblioteca documental](https://angeljdev.github.io/Quantify-Core/#biblioteca) y en el [módulo interactivo de GitHub Pages](https://angeljdev.github.io/Quantify-Core/#coevaluacion).
+
+#### Resultados oficiales por integrante (11/12/2026)
+
+| Integrante (Evaluador) | Rol de referencia | Promedio asignado | Promedio recibido | PDF contestado (Repo) | PDF en GitHub Pages | Formato base (sin contestar) |
+|---|---|---:|---:|---|---|---|
+| **Ángel de Jesús Baños Tellez** | Coordinación y arquitectura · móvil y PWA | `9.67 / 10` | **`10.00 / 10`** | [Ver PDF](docs/gestion/coevaluacion/resultados/Coevaluacion_Resultados_Angel.pdf) | [Abrir en Pages ↗](https://angeljdev.github.io/Quantify-Core/docs/gestion/coevaluacion/resultados/Coevaluacion_Resultados_Angel.pdf) | [Formato](docs/gestion/coevaluacion/Coevaluacion_Angel.pdf) |
+| **Al Farias Leyva** | Frontend y datos | `9.33 / 10` | **`9.67 / 10`** | [Ver PDF](docs/gestion/coevaluacion/resultados/Coevaluacion_Resultados_Al_Farias.pdf) | [Abrir en Pages ↗](https://angeljdev.github.io/Quantify-Core/docs/gestion/coevaluacion/resultados/Coevaluacion_Resultados_Al_Farias.pdf) | [Formato](docs/gestion/coevaluacion/Coevaluacion_Al_Farias.pdf) |
+| **Francisco García García** | Backend e integración | `9.33 / 10` | **`9.67 / 10`** | [Ver PDF](docs/gestion/coevaluacion/resultados/Coevaluacion_Resultados_Francisco.pdf) | [Abrir en Pages ↗](https://angeljdev.github.io/Quantify-Core/docs/gestion/coevaluacion/resultados/Coevaluacion_Resultados_Francisco.pdf) | [Formato](docs/gestion/coevaluacion/Coevaluacion_Francisco.pdf) |
+| **Jesús Alejandro Artiaga Morales** | Datos y analítica | `10.00 / 10` | **`9.00 / 10`** | [Ver PDF](docs/gestion/coevaluacion/resultados/Coevaluacion_Resultados_Jesus_Alejandro.pdf) | [Abrir en Pages ↗](https://angeljdev.github.io/Quantify-Core/docs/gestion/coevaluacion/resultados/Coevaluacion_Resultados_Jesus_Alejandro.pdf) | [Formato](docs/gestion/coevaluacion/Coevaluacion_Jesus_Alejandro.pdf) |
+
+<details>
+<summary>Ver desglose completo de evaluaciones cruzadas y observaciones técnicas (12 registros · 11/12/2026)</summary>
+
+| Evaluador | Compañero evaluado | Calificación | Nivel | Observaciones técnicas |
+|---|---|---:|---|---|
+| **Ángel de Jesús Baños Tellez** | Francisco García García | `10 / 10` | Excelencia y liderazgo | *le falta mas comunicacion* |
+| **Ángel de Jesús Baños Tellez** | Al Farias Leyva | `10 / 10` | Excelencia y liderazgo | *es muy bueno pero se distrae* |
+| **Ángel de Jesús Baños Tellez** | Jesús Alejandro Artiaga Morales | `9 / 10` | Desempeño destacado | *es muy buen desarrollador que estudie mas devops* |
+| **Francisco García García** | Ángel de Jesús Baños Tellez | `10 / 10` | Excelencia y liderazgo | *excelente compañero de equipo, gran compromiso y increible responsabilidad.* |
+| **Francisco García García** | Al Farias Leyva | `9 / 10` | Desempeño destacado | *trabajador en frontend y gran personal de equipo, destacando en comunicacion, compromiso y responsabilidad.* |
+| **Francisco García García** | Jesús Alejandro Artiaga Morales | `9 / 10` | Desempeño destacado | *gran colaborador, tanto en base de datos como en el area estudiantil.* |
+| **Al Farias Leyva** | Ángel de Jesús Baños Tellez | `10 / 10` | Excelencia y liderazgo | *Buen Jefe de equipo, toma de decisiones y reparticion de responsabilidades* |
+| **Al Farias Leyva** | Francisco García García | `9 / 10` | Desempeño destacado | *Buena participación dentro de integracion dfel backen del proyecto integrador* |
+| **Al Farias Leyva** | Jesús Alejandro Artiaga Morales | `9 / 10` | Desempeño destacado | *Buena dedicación a los datos y analitica del proyecto* |
+| **Jesús Alejandro Artiaga Morales** | Ángel de Jesús Baños Tellez | `10 / 10` | Excelencia y liderazgo | *Fue el lider de equipo, delego de manera proactiva y motivo al equipo a terminar nuestras tareas de manera exitosa* |
+| **Jesús Alejandro Artiaga Morales** | Francisco García García | `10 / 10` | Excelencia y liderazgo | *El backend tiene las funcionalidades que se esperaban y funcionan a la perfeccion, ademas de una optimizacion bastante buena* |
+| **Jesús Alejandro Artiaga Morales** | Al Farias Leyva | `10 / 10` | Excelencia y liderazgo | *Frontend bastante limpio, bonito, animaciones increibles ademas de ese liquid glass que nos encanto a todo el equipo* |
+
+</details>
+
+### Acta de cierre
+
+El expediente oficial **Registro de Cierre de Versión (`QC-REL-11 · Edición 2.0`)** con las firmas autógrafas del equipo **Nexus Core** está publicado en la nueva sección [Acta de cierre en GitHub Pages](https://angeljdev.github.io/Quantify-Core/#acta-cierre) y disponible para descarga directa en:
+
+- [Acta de cierre de versión firmada (PDF · 19 páginas)](docs/gestion/Acta_Cierre_Version_Firmada.pdf) · [Abrir en GitHub Pages ↗](https://angeljdev.github.io/Quantify-Core/docs/gestion/Acta_Cierre_Version_Firmada.pdf)
+- [Registro preliminar en Markdown (`acta-cierre.md`)](docs/gestion/acta-cierre.md)
 
 ### Información académica
 

@@ -10,6 +10,7 @@ import {
 } from "@/shared/fixtures/demo";
 import {
   clampProgress,
+  getHabitSlug,
   weekdayLabels,
   type HabitView,
 } from "@/features/habits/data/model";
@@ -447,6 +448,18 @@ export function AnalyticsPage() {
               ? "Cada barra refleja únicamente lo que registraste en la fecha exacta de ese día."
               : "Comparativa de tus últimas 4 semanas de actividad."}
           </p>
+          {computed.series.every((v) => v === 0) && (
+            <div className="form-note" role="status" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+              <span>
+                {filteredHabits.length === 0
+                  ? "Aún no tienes hábitos creados en esta cuenta."
+                  : `Tienes ${filteredHabits.length} hábito(s) programado(s) con 0% de avance registrado en este periodo (sin incumplimientos ocultos).`}
+              </span>
+              <Link className="text-link" to={filteredHabits.length === 0 ? "/nuevo" : "/hoy"}>
+                {filteredHabits.length === 0 ? "Crear hábito →" : "Registrar avance hoy →"}
+              </Link>
+            </div>
+          )}
           <Chart
             expanded
             values={computed.series}
@@ -494,7 +507,7 @@ export function AnalyticsPage() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
                 gap: "1rem",
                 alignItems: "center",
               }}
@@ -543,7 +556,7 @@ export function AnalyticsPage() {
                 return (
                   <Link
                     key={h.id}
-                    to={`/detalle/${h.id}`}
+                    to={`/detalle/${getHabitSlug(h)}`}
                     className="qc-habit-breakdown-row"
                     style={{ textDecoration: "none", color: "inherit", display: "block" }}
                   >

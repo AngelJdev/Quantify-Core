@@ -1,0 +1,39 @@
+﻿{
+    "date":  "2026-12-07",
+    "scope":  "Documentos; sin ejecución nueva de pruebas del producto",
+    "pdfCount":  6,
+    "pageCount":  16,
+    "visualReview":  "16 páginas de PDF renderizadas con Windows.Data.Pdf y revisadas en una hoja de contacto; sin recortes ni superposición",
+    "documents":  [
+                      {
+                          "file":  "Acta_Cierre_Proyecto_Para_Revision.pdf",
+                          "bytes":  68754,
+                          "sha256":  "A5F82D5297D56D8ED0BF474DF9FCD702EA4E94D8287907A4321AB314BE912EF5"
+                      },
+                      {
+                          "file":  "Documentacion_API_NestJS.pdf",
+                          "bytes":  86426,
+                          "sha256":  "3381133B5EC4D99FFEFCBC260CB7BDE4D3E312F9CC40D2F9DEB72A3291CB27E4"
+                      },
+                      {
+                          "file":  "Documentacion_Movil_Flutter.pdf",
+                          "bytes":  87425,
+                          "sha256":  "CBD37CFF8DFE908F82B7805095D3943A8449458E3A482408BAD850E2100548FB"
+                      },
+                      {
+                          "file":  "Documentacion_PWA_React.pdf",
+                          "bytes":  87920,
+                          "sha256":  "C7E11901C6AC5E433F7EED0911B95A1A9E30CA325DC0BA12C763BFE2FE3DB7B2"
+                      },
+                      {
+                          "file":  "Guion_Pitch_Para_Grabacion.pdf",
+                          "bytes":  67448,
+                          "sha256":  "6700041B48C8BF8728293873B84AC8C6BEF47D019FF4ECA5CDBDCD52BA4E3DE4"
+                      },
+                      {
+                          "file":  "Monitoreo_Gantt_y_Observabilidad.pdf",
+                          "bytes":  65147,
+                          "sha256":  "CF15FB00790C8BAD3137B537D72658C980E229AD8208A74C814540931CD86656"
+                      }
+                  ]
+}
