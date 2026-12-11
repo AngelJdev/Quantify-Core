@@ -1,11 +1,11 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { routes } from "@/app/router";
 import { DemoProvider } from "@/app/DemoProvider";
 import { ThemeProvider } from "@/app/ThemeProvider";
 import { PwaProvider } from "@/app/pwa/PwaProvider";
-import { logoutOidcSession, saveSession } from "@/shared/api/client";
+import { session } from "@/features/identity/data/session";
 
 vi.mock("virtual:pwa-register/react", () => ({
   useRegisterSW: () => ({
@@ -18,36 +18,9 @@ vi.mock("virtual:pwa-register/react", () => ({
 beforeAll(() => {
   window.matchMedia = vi.fn().mockReturnValue({ matches: false });
   window.scrollTo = vi.fn();
-  HTMLDialogElement.prototype.close = function () {
-    this.removeAttribute("open");
-  };
-  HTMLDialogElement.prototype.showModal = function () {
-    this.setAttribute("open", "");
-  };
 });
 
-beforeEach(() => {
-  localStorage.clear();
-  void logoutOidcSession();
-});
-
-function loginTestSession() {
-  saveSession({
-    subject: "11111111-1111-4111-8111-111111111111",
-    email: "sofia.ramirez@correo.com",
-    displayName: "Sofía Ramírez",
-    username: "sofia.ramirez",
-    emailVerified: true,
-    roles: ["user"],
-    provider: "keycloak",
-    expiresAt: Date.now() + 3600_000,
-  });
-}
-
-function open(path: string, authenticated = false) {
-  if (authenticated) {
-    loginTestSession();
-  }
+function open(path: string) {
   return render(
     <ThemeProvider>
       <DemoProvider>
@@ -61,146 +34,58 @@ function open(path: string, authenticated = false) {
   );
 }
 
-describe("Recorridos frontend desconectados", () => {
-  it("permite llegar a la instalación desde bienvenida y ofrece descarga de APK", async () => {
-    open("/");
-    fireEvent.click(screen.getByRole("link", { name: "Instalar app" }));
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      "Tu espacio, a un toque",
-    );
-    expect(
-      screen.getByRole("link", { name: /Descargar APK para Android/ }),
-    ).toHaveAttribute("href", "/quantify-core.apk");
+describe("Recorridos de identidad y PWA", () => {
+  it("explica la instalacion PWA y no ofrece un APK de marcador", async () => {
+    open("/instalar");
+    expect(await screen.findByRole("heading", { name: "Tu espacio, a un toque." })).toBeInTheDocument();
+    expect(screen.getByText(/No se distribuye un APK/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Descargar APK/ })).toBeNull();
+    expect(screen.getByText(/PWA · shell público offline/)).toBeInTheDocument();
   });
 
-  it("redirige al login si se intenta acceder al dashboard sin iniciar sesión", async () => {
-    open("/hoy", false);
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      "Accede a tu espacio",
-    );
+  it("redirige vistas personales a Keycloak sin hidratar una sesion almacenada", async () => {
+    open("/hoy");
+    expect(await screen.findByRole("heading", { name: "Accede a tu espacio" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Iniciar sesión con Keycloak" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: /correo/i })).toBeNull();
+    expect(localStorage.getItem("qc_active_user_session_v1")).toBeNull();
   });
 
-  it("navega desde bienvenida hacia la vista de acceso", async () => {
+  it("navega desde bienvenida hacia el acceso OIDC", async () => {
     open("/");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
       "Lo que haces.También cuenta.",
     );
-    fireEvent.click(
-      screen.getAllByRole("link", { name: /^Iniciar sesión$/ })[0],
-    );
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      "Accede a tu espacio",
-    );
+    fireEvent.click(screen.getAllByRole("link", { name: /^Iniciar sesión$/ })[0]);
+    expect(await screen.findByRole("button", { name: "Iniciar sesión con Keycloak" })).toBeInTheDocument();
   });
 
-  it("conecta las rutas públicas con registro, login y recuperación", async () => {
-    const view = open("/");
-    fireEvent.click(screen.getByRole("link", { name: "Crear mi cuenta" }));
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      "Accede a tu espacio",
-    );
-    expect(screen.getByLabelText("Nombre completo")).toBeEnabled();
-    expect(screen.getByLabelText("Confirmar contraseña")).toBeEnabled();
-    fireEvent.click(screen.getByRole("button", { name: /^Iniciar sesión$/ }));
-    expect(screen.getByLabelText("Contraseña", { exact: true })).toBeEnabled();
-    fireEvent.click(
-      screen.getByRole("button", { name: "¿Olvidaste tu contraseña?" }),
-    );
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
-      "Recuperar contraseña",
-    );
-    expect(screen.getByLabelText("Correo de tu cuenta")).toBeEnabled();
+  it("registro y recuperacion solo redirigen a Keycloak, sin formularios paralelos", async () => {
+    const register = vi.spyOn(session, "register").mockResolvedValue();
+    const view = open("/registro");
+    expect(await screen.findByRole("heading", { name: "Accede a tu espacio" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Nombre completo")).toBeNull();
+    expect(view.container.querySelector("input[type=password]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Crear cuenta en Keycloak" }));
+    expect(register).toHaveBeenCalledOnce();
     view.unmount();
     open("/recuperar");
-    expect(screen.getByLabelText("Correo de tu cuenta")).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "Recuperar acceso con Keycloak" })).toBeInTheDocument();
   });
 
-  it("registra progreso desde las islas con sesión iniciada y conserva el acceso a logros", async () => {
-    open("/hoy", true);
-    const pendingBefore = screen.getAllByRole("button", {
-      name: "✓ Completar hoy",
-    }).length;
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "✓ Completar hoy" })[0],
-    );
-    await waitFor(() =>
-      expect(
-        screen.getAllByRole("button", { name: "✓ Completar hoy" }),
-      ).toHaveLength(pendingBefore - 1),
-    );
-    const shortcuts = screen.getByRole("navigation", {
-      name: "Accesos rápidos",
-    });
-    fireEvent.click(shortcuts.querySelector('a[href="/logros"]')!);
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      "Tus logros y medallas",
-    );
-  });
-
-  it("conserva cuatro destinos, soporta URLs cortas por slug y la sección activa en vistas hijas", () => {
-    open("/detalle/leer", true);
-    const nav = screen.getByRole("navigation", {
-      name: "Navegación principal",
-    });
-    expect([...nav.querySelectorAll("a")].map((a) => a.textContent)).toEqual([
-      "Hoy",
-      "Progreso",
-      "IA hábitos",
-      "Perfil",
-    ]);
-    expect(nav.querySelector('[aria-current="page"]')).toHaveAttribute(
-      "href",
-      "/hoy",
-    );
-    const toggle = screen.getByRole("button", { name: "Contraer navegación" });
-    fireEvent.click(toggle);
-    expect(
-      screen.getByRole("button", { name: "Expandir navegación" }),
-    ).toHaveAttribute("aria-expanded", "false");
-  });
-
-  it("no tiene formularios de contraseña ni concede sesión desde callback sin configuración", async () => {
-    const { container } = open("/auth/callback?code=no-procesar");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Hábitos de tu cuenta",
-    );
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Falta configurar",
-    );
-    expect(container.querySelector("input[type=password]")).toBeNull();
+  it("callback no procesa parametros OIDC de una solicitud ajena", async () => {
+    const view = open("/auth/callback?code=no-procesar&state=desconocido");
+    expect(await screen.findByRole("heading", { name: "Hábitos de tu cuenta" })).toBeInTheDocument();
+    expect(await screen.findByText(/Falta configurar/)).toBeInTheDocument();
+    expect(view.container.querySelector("input[type=password]")).toBeNull();
     expect(screen.queryByText("no-procesar")).toBeNull();
   });
 
-  it("muestra sesión vencida y hábito inexistente sin filtrar excepciones", async () => {
+  it("mantiene mensajes de sesion vencida y protege el acceso a detalles personales", async () => {
     const view = open("/sesion/vencida");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Tu sesión terminó",
-    );
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Tu sesión terminó");
     view.unmount();
-    open("/detalle/desconocido", true);
-    expect(
-      await screen.findByText("Este hábito no está disponible"),
-    ).toBeInTheDocument();
-  });
-
-  it("asocia errores a nombre, meta y días sin perder borrador", async () => {
-    open("/nuevo", true);
-    fireEvent.change(screen.getByLabelText("Nombre del hábito"), {
-      target: { value: " " },
-    });
-    fireEvent.change(screen.getByLabelText("Meta diaria"), {
-      target: { value: "0" },
-    });
-    screen.getAllByRole("checkbox").forEach((input) => fireEvent.click(input));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Previsualizar hábito" }),
-    );
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Elige al menos un día",
-    );
-    expect(screen.getByLabelText("Meta diaria")).toHaveAttribute(
-      "aria-invalid",
-      "true",
-    );
+    open("/detalle/desconocido");
+    expect(await screen.findByRole("heading", { name: "Accede a tu espacio" })).toBeInTheDocument();
   });
 });

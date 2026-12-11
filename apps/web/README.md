@@ -1,5 +1,7 @@
 # Frontend de Quantify Core V2
 
+**Unificación PWA · 11/12/2026:** se concilia `feature/pwa-completa-v2` (`a858408`, Jesús Alejandro Artiaga Morales) con `fix/web-consistencia-funcional` (`142128c`). Se incorporan manifest ampliado, shell inicial, SW personalizado con `injectManifest`, diagnóstico de cachés, cámara, ubicación del navegador, Wake Lock, compartir y notificaciones locales. Se conservan la sesión OIDC única, los contratos validados y los borradores/idempotencia de la rama funcional. La cola autenticada del aporte recibido queda sin conectar: no se persisten tokens ni se reenvían escrituras desde el SW. Push de servidor, despliegue HTTPS y auditoría Lighthouse siguen pendientes. [Revisión, conciliación y pendientes de la rúbrica](docs/integracion-pwa-2026-12-11.md).
+
 **Apariencia y movimiento · 20/11/2026:** el botón **Apariencia** de la cabecera y **Perfil → Apariencia** permiten activar Liquid Glass, ajustar su intensidad y reducir movimiento. El material predeterminado es sólido. Solo estas preferencias visuales se guardan localmente; los fixtures siguen en memoria. La reducción de movimiento/transparencia del sistema tiene prioridad. [Entrega, revisión y capturas](docs/apariencia-2026-11-20.md) · [Reglas visuales](../../docs/diseno/materiales-movimiento.md).
 
 **Fase actual · 18/11/2026: frontend según el prototipo en islas.** Bienvenida, login, registro, recuperación, información pública y dashboard siguen la [base visual vigente](../../docs/GUI/BASE-IMPLEMENTACION.md), la composición de entrada y la navegación de cuatro destinos. Cabecera independiente, rail de 208/72 px y píldora móvil flotante. La integración del 26/11 conserva la composición en islas y conecta los formularios de acceso, hábitos, avances, historial, logros y perfil incorporados en `develop`. La demostración sigue disponible por separado.
@@ -16,11 +18,13 @@ Para revisar la PWA instalable sin depender de API o Keycloak, desde `apps/web`:
 
 **Integración local (17/11/2026):** [primer recorrido conectado](docs/integracion-lectura.md): Keycloak → perfil propio → hábitos paginados en `/conexion`, solo lectura y separado de las pantallas de demo. La topología del prototipo es SPA pública Code+PKCE según [ADR-0007](../../docs/arquitectura/adr/0007-base-tecnica-prototipo.md). No hay sesión Flutter ni despliegue público.
 
-**Estado: base React con demo explícita y una consulta autenticada local.** La demo conserva sus fixtures durante la visita y los restablece al recargar; no se usa para ocultar fallos de la API. La ruta `/conexion` conserva la consulta de solo lectura; las pantallas de la sesión de trabajo incorporan las operaciones de `develop`. PWA se limita a [instalación y shell estático offline](docs/pwa-referencia.md); las consultas personales requieren red.
+**Integración funcional PWA · rama `fix/web-consistencia-funcional`:** identidad única con Keycloak OIDC Code + PKCE S256 (tokens solo en memoria), un cliente autenticado común con AJV 2020, y carga diferida de rutas. En sesión autenticada, hábitos, check-ins, métricas, perfil extendido/evidencias, consentimiento, recordatorios, avisos y derechos de datos usan la API. El asistente requiere consentimiento y solo crea un hábito después de revisar y confirmar el borrador. Sin sesión, las vistas de demostración siguen usando fixtures locales y no simulan una escritura confirmada.
+
+La PWA conserva un shell público offline, pero las operaciones de cuenta necesitan conexión. Los formularios de hábitos, check-ins y sugerencias conservan borradores en `sessionStorage` por cuenta y pestaña (sin tokens); no hay cola de escrituras ni sincronización offline automática. El emparejamiento de dispositivos y algunas preferencias visuales siguen siendo locales/de demostración.
 
 [Validación del 17/11: archivos cambiados, comandos, resultados y pendientes](docs/validacion-integracion-2026-11-17.md).
 
-**Estado: aplicación React ejecutable, modular y conectada con Keycloak OIDC (`Code + PKCE S256`) y la API NestJS (`/api/v1`), manteniendo también el modo demostración con fixtures explícitos.** Al iniciar sesión con Keycloak, los hábitos, avances, historial, métricas y perfil se sincronizan con PostgreSQL. La PWA ofrece instalación y shell estático offline; identidad y datos personales requieren red.
+**Estado técnico:** aplicación React modular con Keycloak OIDC (`Code + PKCE S256`) y API NestJS (`/api/v1`), además de modo demostración explícito. La PWA ofrece instalación y shell estático offline; identidad y datos personales requieren red.
 
 
 ## Ejecutar y verificar
@@ -77,7 +81,7 @@ src/
     identity/ profile/    # Entrada de acceso, estados de sesión y preferencias
     notices/ suggestions/ # Avisos y vacíos de referencia
   shared/
-    api/                  # Tipos y validación canónicos, transporte de lectura y diagnóstico
+    api/                  # Puertos HTTP autenticados, AJV 2020, borradores de formularios
     fixtures/             # Datos sintéticos, fecha, métricas y perfil de ejemplo
     ui/                   # Brand, Icon y estados reutilizados
 tests/                    # Reducer, formularios, navegación y Chrome/axe
@@ -85,7 +89,7 @@ scripts/                  # Generación/check de tipos canónicos
 qa/                       # Resultados y capturas verificadas
 ```
 
-El contexto de demostración en `app/DemoProvider.tsx` centraliza hábitos, avances, preferencias y perfil de ejemplo. `ConnectedHabitsPage` utiliza exclusivamente respuestas de API. `features/habits/data/model.ts` adapta fixtures a `HabitView` con alias como `target`; no se envía ese alias a una API. Los tipos de `shared/api/schema.ts` derivan de `packages/contracts/openapi.json`; `contracts:generate` los regenera y `contracts:check` detecta divergencia. La lectura conectada valida respuestas en runtime contra los mismos esquemas canónicos con AJV 2020.
+El contexto de `app/DemoProvider.tsx` conserva fixtures para la demo y sincroniza datos de cuenta con la API cuando hay sesión. `shared/api/client.ts` es una fachada sobre `ports.ts`; las respuestas se validan en runtime con AJV 2020 contra `packages/contracts/openapi.json`. `features/habits/data/model.ts` adapta recursos a `HabitView` con alias como `target`; ese alias no se envía a la API. Los tipos de `shared/api/schema.ts` se generan desde el contrato con `contracts:generate` y se verifican con `contracts:check`.
 
 ## Pantallas y navegación
 
@@ -98,14 +102,16 @@ El contexto de demostración en `app/DemoProvider.tsx` centraliza hábitos, avan
 | `/nuevo` | Formulario validado con días, meta, unidad, momento e intención; preview modal |
 | `/detalle/:habitId` | Detalle, pausa/reanudación y confirmación de archivo local |
 | `/editar/:habitId` | Conserva programación e intención al navegar y editar |
-| `/check-ins/:habitId?` | Valor acumulado absoluto en memoria; no reintentos ni idempotencia de servidor |
-| `/historial` | Una vista local por hábito/fecha, filtro y conservación tras archivo |
-| `/analisis` | Semana/Mes y tabla accesible de valores ilustrativos |
-| `/sugerencias`, `/avisos` | Vacío explicado y avisos de ejemplo marcables como leídos |
-| `/ajustes` | Perfil, apariencia, privacidad y vacío de dispositivos |
-| `/login`, `/auth` | Acceso funcional y entrada separada a la demostraci?n |
-| `/registro`, `/register` | Registro con verificación |
-| `/recuperar` | Recuperación de cuenta |
+| `/check-ins/:habitId?` | Valor absoluto por fecha de negocio mediante API en sesión; borrador local por pestaña, clave idempotente y recarga/reintento explícito ante conflicto. Demo sin sesión permanece en memoria |
+| `/historial` | Historial conectado a los check-ins sincronizados en sesión; fixtures en demo |
+| `/analisis` | Métricas cargadas de API en sesión; ejemplos ilustrativos en demo |
+| `/sugerencias` | Asistente API sujeto a consentimiento; borrador editable, cancelar no guarda y confirmar crea con idempotencia. Alternativa manual disponible |
+| `/avisos` | Configuración de recordatorios y lectura de avisos mediante API en sesión |
+| `/ajustes?seccion=Privacidad` | Consentimientos versionados, exportación y solicitud trazable de eliminación mediante API |
+| `/ajustes` (perfil/dispositivos) | Perfil y evidencia según conexión; emparejamiento Wear OS todavía es demostración |
+| `/login`, `/auth` | Login Keycloak OIDC; no hay formularios de contraseña en Quantify |
+| `/registro`, `/register` | Redirección de alta a Keycloak |
+| `/recuperar` | Acción de recuperación de credenciales en Keycloak |
 | `/conoce`, `/equipo` | Información pública sin navegación de sesión |
 | `/dashboard` | Alias de `/hoy`, con cuatro indicadores y paneles en islas |
 | `/conexion` | Sesión Keycloak, perfil propio, hábitos paginados y estados reales de carga/vacío/error |
@@ -121,9 +127,9 @@ Se recuperaron selectivamente Brand, Icon, layout, navegación, fuente Inter, es
 
 Inter se importa desde la fuente canónica, sin otro `.woff2` mantenido en `public`. El build incluye su licencia SIL OFL en `dist/inter-license.txt`. La fotografía y las marcas reutilizan los recursos existentes. No se añaden descargas de Google Fonts.
 
-Las métricas son fixtures independientes de los avances locales. Los check-ins solo reemplazan la presentación en memoria: no prometen idempotencia, auditoría, revisiones históricas o confirmación del servidor. Pausar/archivar conserva el historial de la visita; la aplicación no restaura hábitos archivados. Cambiar la zona del perfil no reclasifica hábitos ni fechas anteriores. La fecha de edición de fixtures es fija y está rotulada como ejemplo.
+En modo demostración, hábitos y check-ins siguen siendo locales y no acreditan persistencia del servidor. En sesión, las operaciones de hábito y progreso usan revisiones e idempotencia de API; los conflictos no se sustituyen por estado local. Pausar/archivar conserva el historial. Cambiar la zona del perfil no reclasifica fechas anteriores. La fecha de los fixtures es fija y está rotulada como ejemplo.
 
-PWA registra un SW en el build, con actualización confirmada y precache exclusivamente público. Después de una visita con red abre el shell offline; no cachea API, identidad ni datos privados. No hay cola, persistencia del perfil ni tokens persistidos. Una recarga pierde los fixtures editados y los tokens en memoria. Ver [alcance, exclusiones y pruebas](docs/pwa-referencia.md).
+PWA registra un SW en el build, con actualización confirmada y precache exclusivamente público. Después de una visita con red abre el shell offline; no cachea API, identidad ni datos privados. No existe outbox ni reenvío de operaciones desconectadas. Los borradores de formularios se guardan en `sessionStorage` por identidad y pestaña, sin tokens; cerrar la pestaña los elimina. Los fixtures de demostración siguen siendo volátiles. Ver [alcance, exclusiones y pruebas](docs/pwa-referencia.md).
 
 [Evidencia histórica de validación](qa/README.md). Las ejecuciones nuevas guardan capturas en `test-results/frontend-evidence`, sin sobrescribir esa evidencia. La revisión automatizada de accesibilidad no equivale a conformidad WCAG global. La prueba del cliente con cuentas y servicios reales, la escritura, políticas offline y métricas conectadas siguen pendientes; ver [validación y límites del flujo](docs/integracion-lectura.md#validación-y-límites).
 
@@ -143,13 +149,12 @@ await checkApiHealth();
 
 No hay ruta predeterminada: para el núcleo existente seleccionar `health/ready` o `health/live`. No usar el alias legado `health`. Las pruebas de `tests/health.test.ts` usan respuestas controladas de timeout, red, HTTP y HTML inesperado; no acreditan una API desplegada ni autenticación. La composición vigente se describe en [ADR-0007](../../docs/arquitectura/adr/0007-base-tecnica-prototipo.md).
 
-## Próximas integraciones
+## Pendientes de producto y despliegue
 
-- Validar la sesión local implementada con cuentas provisionadas y servicios reales; completar alcance de producto D-02 y sesión móvil. Mantener Keycloak, permisos de API y tokens solo en memoria.
-- Ampliar la lectura de `shared/api/reads.ts` cuando haya un siguiente flujo autorizado. Las interfaces completas de `ports.ts` siguen siendo propuestas para escrituras/métricas, no adaptadores ya implementados.
-- Mantener fecha de negocio y zona del hábito, valor absoluto, claves estables por intención, revisión conocida y conflictos. La API confirma persistencia y métricas; el cliente no añade dos veces un reintento.
-- Conservar historia al pausar/archivar y definir versiones efectivas de programación/meta. Validar dos cuentas, medianoche, respuesta perdida y cambios concurrentes antes del piloto.
-- Resolver D-03/D-04 y políticas de consentimiento/retención. El navegador nunca se conecta directamente a PostgreSQL ni al servicio de analítica.
-- Aprobar políticas antes de añadir almacenamiento personal, escrituras offline o sincronización. El shell PWA actual no habilita esas capacidades ni cachea OIDC/API.
+- Validar login, flujos OIDC, permisos y escrituras con servicios/cuentas de entorno; el `test:e2e:connected` interceptado no certifica una instalación real.
+- Resolver decisiones D-02/D-07 y políticas de retención/proveedor del asistente. La UI presenta abstención del servidor y no sustituye la definición funcional pendiente.
+- Acordar política de outbox, vigencia de comandos, reintentos y reconciliación antes de permitir escrituras offline. Por ahora solo se preservan borradores en la pestaña; no se envían automáticamente.
+- Completar la integración de dispositivos Wear OS y confirmar la experiencia de accesibilidad en dispositivos reales.
+- El navegador nunca se conecta directamente a PostgreSQL ni al servicio de analítica; permisos y propiedad permanecen en la API.
 
 [Aplicaciones](../README.md) · [Contratos](../../packages/contracts/README.md) · [Recorridos](../../docs/diseno/recorridos.md) · [Decisiones pendientes](../../docs/arquitectura/decisiones-pendientes.md)

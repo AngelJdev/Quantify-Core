@@ -1,34 +1,33 @@
-import { hasPendingOidcHandshake } from "@/shared/api/client";
 import {
   createBrowserRouter,
   RouterProvider,
   Link,
-  useSearchParams,
 } from "react-router-dom";
-import { useState } from "react";
-import { MainLayout } from "./layout/MainLayout";
-import {
-  WelcomePage,
-  AuthPage,
-  SessionPage,
-  AboutPage,
-  RecoveryPage,
-} from "@/features/identity/ui/IdentityPages";
-import { DashboardPage } from "@/features/dashboard/ui/DashboardPage";
-import { HabitsPage } from "@/features/habits/ui/HabitsPage";
-import { HabitEditorPage } from "@/features/habits/ui/HabitEditorPage";
-import { HabitDetailPage } from "@/features/habits/ui/HabitDetailPage";
-import { CheckInPage } from "@/features/checkins/ui/CheckInPage";
-import { HistoryPage } from "@/features/history/ui/HistoryPage";
-import { AnalyticsPage } from "@/features/analytics/ui/AnalyticsPage";
-import { SuggestionsPage } from "@/features/suggestions/ui/SuggestionsPage";
-import { NoticesPage } from "@/features/notices/ui/NoticesPage";
-import { ProfilePage } from "@/features/profile/ui/ProfilePage";
-import { ConnectedHabitsPage } from "@/features/habits/ui/ConnectedHabitsPage";
-import { InstallPage } from "./pwa/InstallPage";
-import { AchievementsPage } from "@/features/achievements/ui/AchievementsPage";
-
+import { lazy, Suspense, useState } from "react";
 import { StatePanel } from "@/shared/ui/StatePanel";
+
+const MainLayout = lazy(() => import("./layout/MainLayout").then((m) => ({ default: m.MainLayout })));
+const WelcomePage = lazy(() => import("@/features/identity/ui/WelcomePage").then((m) => ({ default: m.WelcomePage })));
+const AuthPage = lazy(() => import("@/features/identity/ui/IdentityPages").then((m) => ({ default: m.AuthPage })));
+const SessionPage = lazy(() => import("@/features/identity/ui/IdentityPages").then((m) => ({ default: m.SessionPage })));
+const AboutPage = lazy(() => import("@/features/identity/ui/IdentityPages").then((m) => ({ default: m.AboutPage })));
+const DashboardPage = lazy(() => import("@/features/dashboard/ui/DashboardPage").then((m) => ({ default: m.DashboardPage })));
+const HabitsPage = lazy(() => import("@/features/habits/ui/HabitsPage").then((m) => ({ default: m.HabitsPage })));
+const HabitEditorPage = lazy(() => import("@/features/habits/ui/HabitEditorPage").then((m) => ({ default: m.HabitEditorPage })));
+const HabitDetailPage = lazy(() => import("@/features/habits/ui/HabitDetailPage").then((m) => ({ default: m.HabitDetailPage })));
+const CheckInPage = lazy(() => import("@/features/checkins/ui/CheckInPage").then((m) => ({ default: m.CheckInPage })));
+const HistoryPage = lazy(() => import("@/features/history/ui/HistoryPage").then((m) => ({ default: m.HistoryPage })));
+const AnalyticsPage = lazy(() => import("@/features/analytics/ui/AnalyticsPage").then((m) => ({ default: m.AnalyticsPage })));
+const SuggestionsPage = lazy(() => import("@/features/suggestions/ui/SuggestionsPage").then((m) => ({ default: m.SuggestionsPage })));
+const NoticesPage = lazy(() => import("@/features/notices/ui/NoticesPage").then((m) => ({ default: m.NoticesPage })));
+const ProfilePage = lazy(() => import("@/features/profile/ui/ProfilePage").then((m) => ({ default: m.ProfilePage })));
+const ConnectedHabitsPage = lazy(() => import("@/features/habits/ui/ConnectedHabitsPage").then((m) => ({ default: m.ConnectedHabitsPage })));
+const InstallPage = lazy(() => import("./pwa/InstallPage").then((m) => ({ default: m.InstallPage })));
+const AchievementsPage = lazy(() => import("@/features/achievements/ui/AchievementsPage").then((m) => ({ default: m.AchievementsPage })));
+
+function RouteLoading() {
+  return <p className="welcome-page" role="status">Cargando vista...</p>;
+}
 function RouteError() {
   return (
     <main className="welcome-page">
@@ -43,17 +42,6 @@ function RouteError() {
         </Link>
       </section>
     </main>
-  );
-}
-function IdentityCallback() {
-  const [params] = useSearchParams();
-  const [workspaceHandshake] = useState(() =>
-    hasPendingOidcHandshake(params.get("state")),
-  );
-  return workspaceHandshake ? (
-    <SessionPage callback />
-  ) : (
-    <ConnectedHabitsPage />
   );
 }
 export const routes = [
@@ -73,7 +61,7 @@ export const routes = [
   },
   {
     path: "/recuperar",
-    element: <RecoveryPage />,
+    element: <AuthPage recovery />,
     errorElement: <RouteError />,
   },
   { path: "/conoce", element: <AboutPage />, errorElement: <RouteError /> },
@@ -89,7 +77,7 @@ export const routes = [
   },
   {
     path: "/auth/callback",
-    element: <IdentityCallback />,
+    element: <ConnectedHabitsPage />,
     errorElement: <RouteError />,
   },
   {
@@ -128,5 +116,9 @@ export const routes = [
 ];
 export function AppRouter() {
   const [router] = useState(() => createBrowserRouter(routes));
-  return <RouterProvider router={router} />;
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      <RouterProvider router={router} />
+    </Suspense>
+  );
 }

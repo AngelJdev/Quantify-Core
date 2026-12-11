@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useDemo } from "@/app/DemoProvider";
 import { Icon, type IconName } from "@/shared/ui/Icon";
-import { FIXTURE_DATE } from "@/shared/fixtures/demo";
-import { getBusinessDateInZone } from "@/shared/api/client";
+import { apiGetConsents, apiRunGeminiAi, getBusinessDateInZone } from "@/shared/api/client";
+import { clearDraft, readDraft, writeDraft } from "@/shared/api/draftStorage";
 import ritual from "../../../../../../docs/GUI/assets/ritual-cotidiano.png";
 
 type SuggestionTemplate = {
@@ -16,6 +16,17 @@ type SuggestionTemplate = {
   color: "blue" | "cyan" | "emerald";
   icon: IconName;
   reason: string;
+};
+
+type SuggestionDraft = {
+  id: string;
+  name: string;
+  targetValue: number;
+  unit: string;
+  weekdays: number[];
+  detail: string;
+  intention: string;
+  attempt: { fingerprint: string; key: string } | null;
 };
 
 const SUGGESTION_CATALOG: SuggestionTemplate[] = [
@@ -67,11 +78,91 @@ const SUGGESTION_CATALOG: SuggestionTemplate[] = [
   },
 ];
 
+function isSuggestionDraft(value: unknown): value is SuggestionDraft {
+  if (!value || typeof value !== "object") return false;
+  const draft = value as Record<string, unknown>;
+  const attempt = draft.attempt;
+  return SUGGESTION_CATALOG.some((item) => item.id === draft.id) &&
+    typeof draft.name === "string" &&
+    typeof draft.targetValue === "number" &&
+    typeof draft.unit === "string" &&
+    Array.isArray(draft.weekdays) &&
+    draft.weekdays.every((day) => typeof day === "number") &&
+    typeof draft.detail === "string" &&
+    typeof draft.intention === "string" &&
+    (attempt === null || (
+      typeof attempt === "object" &&
+      typeof (attempt as Record<string, unknown>).fingerprint === "string" &&
+      typeof (attempt as Record<string, unknown>).key === "string"
+    ));
+}
+
 export function SuggestionsPage() {
-  const { state, dispatch, habits, saveHabit } = useDemo();
+  const { state, habits, saveHabit } = useDemo();
   const navigate = useNavigate();
-  const [addingId, setAddingId] = useState<string | null>(null);
+  const draftDialog = useRef<HTMLDialogElement>(null);
+  const [preparingId, setPreparingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [consentGranted, setConsentGranted] = useState<boolean | null>(null);
+  const [draft, setDraft] = useState<SuggestionDraft | null>(null);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftStorageError, setDraftStorageError] = useState<string | null>(null);
+  const suggestionDraftKey = `qc:suggestion-draft:${state.session?.subject || "demo"}`;
+  const sessionSubject = state.session?.subject;
+  const [restoredDraftKey, setRestoredDraftKey] = useState<string | null>(null);
+  const [draftOwnerKey, setDraftOwnerKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    const dialog = draftDialog.current;
+    if (!dialog) return;
+    if (draft && draftOwnerKey === suggestionDraftKey && !dialog.open) dialog.showModal();
+    else if ((!draft || draftOwnerKey !== suggestionDraftKey) && dialog.open) dialog.close();
+  }, [draft, draftOwnerKey, suggestionDraftKey]);
+
+  useEffect(() => {
+    if (!sessionSubject) {
+      setConsentGranted(false);
+      return;
+    }
+    const controller = new AbortController();
+    void apiGetConsents(controller.signal)
+      .then(({ items }) => {
+        if (!controller.signal.aborted) {
+          setConsentGranted(items.some((item) => item.purpose === "suggestions" && item.granted));
+        }
+      })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) {
+          setConsentGranted(false);
+          setFeedback(cause instanceof Error ? cause.message : "No se pudo verificar el consentimiento.");
+        }
+      });
+    return () => controller.abort();
+  }, [sessionSubject]);
+
+  useEffect(() => {
+    if (restoredDraftKey === suggestionDraftKey) return;
+    try {
+      const saved = readDraft(suggestionDraftKey, isSuggestionDraft);
+      setDraft(saved || null);
+      setDraftOwnerKey(suggestionDraftKey);
+      setDraftStorageError(null);
+    } catch (cause) {
+      setDraftStorageError(cause instanceof Error ? cause.message : "No se pudo recuperar el borrador.");
+    }
+    setRestoredDraftKey(suggestionDraftKey);
+  }, [restoredDraftKey, suggestionDraftKey]);
+
+  useEffect(() => {
+    if (restoredDraftKey !== suggestionDraftKey) return;
+    try {
+      if (draft) writeDraft(suggestionDraftKey, draft);
+      else clearDraft(suggestionDraftKey);
+      setDraftStorageError(null);
+    } catch (cause) {
+      setDraftStorageError(cause instanceof Error ? cause.message : "No se pudo conservar el borrador.");
+    }
+  }, [draft, restoredDraftKey, suggestionDraftKey]);
 
   const existingNames = new Set(
     habits.map((h) => h.name.toLocaleLowerCase("es")),
@@ -81,40 +172,79 @@ export function SuggestionsPage() {
     (s) => !existingNames.has(s.name.toLocaleLowerCase("es")),
   );
 
-  async function handleAddSuggestion(s: SuggestionTemplate) {
-    setAddingId(s.id);
+  async function handlePrepareSuggestion(s: SuggestionTemplate) {
+    if (!state.session) {
+      setFeedback("Inicia sesión con Keycloak para consultar sugerencias vinculadas a tu cuenta.");
+      return;
+    }
+    if (!consentGranted) {
+      setFeedback("Abstención: el consentimiento para sugerencias no está activo. Puedes activarlo en Privacidad o crear el hábito manualmente.");
+      return;
+    }
+    setPreparingId(s.id);
+    setFeedback(null);
+    try {
+      const response = await apiRunGeminiAi({ mode: "optimize-habit", habitName: s.name });
+      if (response.abstained) {
+        setFeedback(`Abstención del asistente: ${response.message || response.reason || "no se puede procesar la solicitud."}`);
+        return;
+      }
+      if (!response.suggestion) {
+        setFeedback(response.reply || response.message || "El asistente no preparó un borrador. Puedes crear el hábito manualmente.");
+        return;
+      }
+      setDraft({
+        id: s.id,
+        name: s.name,
+        targetValue: response.suggestion.targetValue,
+        unit: response.suggestion.unit,
+        weekdays: response.suggestion.weekdays,
+        detail: response.suggestion.detail,
+        intention: `${response.suggestion.intention} ${response.suggestion.rationale}`.trim(),
+        attempt: null,
+      });
+      setDraftOwnerKey(suggestionDraftKey);
+    } catch (cause) {
+      setFeedback(cause instanceof Error ? cause.message : "El asistente no está disponible. Puedes crear el hábito manualmente.");
+    } finally {
+      setPreparingId(null);
+    }
+  }
+
+  async function acceptDraft(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!draft || !state.session) return;
+    setSavingDraft(true);
     setFeedback(null);
     try {
       const timeZone = state.profile.timeZone || "America/Mexico_City";
-      const effectiveFrom = state.session
-        ? getBusinessDateInZone(timeZone)
-        : FIXTURE_DATE;
+      const effectiveFrom = getBusinessDateInZone(timeZone);
+      const { attempt, ...submission } = draft;
+      const fingerprint = JSON.stringify(submission);
+      const idempotencyKey = attempt?.fingerprint === fingerprint
+        ? attempt.key
+        : crypto.randomUUID();
+      setDraft({ ...draft, attempt: { fingerprint, key: idempotencyKey } });
       const newId = await saveHabit(undefined, {
         dto: {
-          name: s.name,
-          targetValue: s.targetValue,
-          unit: s.unit,
+          name: draft.name,
+          targetValue: draft.targetValue,
+          unit: draft.unit,
           timeZone,
-          schedule: {
-            weekdays: [1, 2, 3, 4, 5, 6, 7],
-            effectiveFrom,
-          },
+          schedule: { weekdays: draft.weekdays, effectiveFrom },
         },
-        detail: s.detail,
-        intention: s.intention,
-        color: s.color,
-        icon: s.icon,
-      });
-      setFeedback(`Hábito "${s.name}" creado en tu rutina.`);
+        detail: draft.detail,
+        intention: draft.intention,
+        color: SUGGESTION_CATALOG.find((item) => item.id === draft.id)?.color || "blue",
+        icon: SUGGESTION_CATALOG.find((item) => item.id === draft.id)?.icon || "habitos",
+      }, idempotencyKey);
+      setDraft(null);
+      setFeedback(`Hábito "${draft.name}" creado tras tu confirmación.`);
       navigate(`/detalle/${newId}`);
-    } catch (err) {
-      setFeedback(
-        err instanceof Error
-          ? err.message
-          : "No se pudo agregar la sugerencia.",
-      );
+    } catch (cause) {
+      setFeedback(cause instanceof Error ? cause.message : "No se pudo guardar el borrador. Reintenta para conservar la misma clave idempotente.");
     } finally {
-      setAddingId(null);
+      setSavingDraft(false);
     }
   }
 
@@ -135,20 +265,12 @@ export function SuggestionsPage() {
           </span>
         </div>
 
-        {!state.consent.suggestions && (
+        {consentGranted === false && (
           <div style={{ marginBottom: "14px" }}>
-            <button
-              type="button"
-              className="button secondary"
-              onClick={() =>
-                dispatch({
-                  type: "consent",
-                  consent: { ...state.consent, suggestions: true },
-                })
-              }
-            >
-              Activar sugerencias personalizadas
-            </button>
+            <p role="status">Abstención: las sugerencias del asistente requieren consentimiento activo. No se consultan datos ni se guarda ningún hábito.</p>
+            <Link to="/ajustes?seccion=Privacidad" className="button secondary">
+              Revisar consentimiento
+            </Link>
           </div>
         )}
 
@@ -157,6 +279,7 @@ export function SuggestionsPage() {
             {feedback}
           </p>
         )}
+        {draftStorageError && <p role="alert">{draftStorageError}</p>}
 
         <div className="qc-suggestion-grid">
           {availableSuggestions.map((s) => (
@@ -182,10 +305,10 @@ export function SuggestionsPage() {
                 type="button"
                 className="button primary full"
                 style={{ marginTop: "8px" }}
-                disabled={addingId !== null}
-                onClick={() => void handleAddSuggestion(s)}
+                disabled={preparingId !== null || consentGranted !== true}
+                onClick={() => void handlePrepareSuggestion(s)}
               >
-                {addingId === s.id ? "Agregando..." : "+ Agregar a mi rutina"}
+                {preparingId === s.id ? "Preparando borrador…" : "Preparar borrador"}
               </button>
             </article>
           ))}
@@ -229,6 +352,34 @@ export function SuggestionsPage() {
           </div>
         </section>
       </div>
+      <dialog
+        ref={draftDialog}
+        aria-labelledby="suggestion-draft-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          if (!savingDraft) setDraft(null);
+        }}
+      >
+        {draft && draftOwnerKey === suggestionDraftKey && (
+          <form
+            className="form-card"
+            onSubmit={(event) => void acceptDraft(event)}
+          >
+            <h2 id="suggestion-draft-title">Revisa tu borrador</h2>
+            <p>{draft.intention}</p>
+            <label htmlFor="suggestion-draft-name">Nombre</label>
+            <input id="suggestion-draft-name" required maxLength={80} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
+            <label htmlFor="suggestion-draft-target">Meta diaria ({draft.unit})</label>
+            <input id="suggestion-draft-target" type="number" min="0.01" step="any" required value={draft.targetValue} onChange={(event) => setDraft({ ...draft, targetValue: event.target.valueAsNumber })} />
+            <div className="form-actions">
+              <button type="button" className="button secondary" disabled={savingDraft} onClick={() => setDraft(null)}>Cancelar</button>
+              <button type="submit" className="button primary" disabled={savingDraft || !draft.name.trim() || !Number.isFinite(draft.targetValue) || draft.targetValue <= 0}>
+                {savingDraft ? "Guardando…" : "Confirmar y crear hábito"}
+              </button>
+            </div>
+          </form>
+        )}
+      </dialog>
     </div>
   );
 }

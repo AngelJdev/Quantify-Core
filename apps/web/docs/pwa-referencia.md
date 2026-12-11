@@ -1,5 +1,7 @@
 # PWA local: instalación y shell estático
 
+**Estado vigente · 11/12/2026:** la [unificación de PWA](integracion-pwa-2026-12-11.md) reemplaza `generateSW` por `injectManifest` y `src/sw.ts`. Además del precache, incorpora Cache First para medios públicos y Stale While Revalidate para recursos de interfaz. Las exclusiones de identidad/API y la confirmación de actualización se conservan. IndexedDB contiene utilidades recibidas y preferencias de notificaciones; la persistencia de datos de cuenta y la cola autenticada no están conectadas. El evento `sync` solo avisa a ventanas abiertas y no envía comandos. La prueba de notificaciones es local; un receptor Push no acredita entrega desde un servidor. Las secciones siguientes conservan el alcance histórico anterior cuando mencionan `generateSW` o `runtimeCaching: []`.
+
 La rama `feature/prototipo-pwa` activa la referencia histórica de `6920fc8` con `vite-plugin-pwa` 2.0.0. El alcance es instalación, precache de recursos públicos y apertura del shell después de una visita con red. No acredita hosting publicado ni funcionamiento offline de la API.
 
 ## Etapa de frontend · 18/11/2026

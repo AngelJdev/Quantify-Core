@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useDemo } from "@/app/DemoProvider";
 import {
@@ -12,6 +12,54 @@ import {
   getBusinessDateInZone,
   resizeImageToDataUrl,
 } from "@/shared/api/client";
+import { ApiClientError } from "@/shared/api/ports";
+import { clearDraft, readDraft, writeDraft } from "@/shared/api/draftStorage";
+import {
+  captureCurrentLocation,
+  capturePhotoFromVideo,
+  requestScreenWakeLock,
+  startLiveCameraStream,
+  stopMediaStream,
+  triggerHapticFeedback,
+  type GeoPositionSnapshot,
+  type WakeLockHandle,
+} from "@/app/pwa/deviceApis";
+
+type CheckInDraft = {
+  locationData?: GeoPositionSnapshot | null;
+  value: string;
+  reason: string;
+  note: string;
+  mood: string;
+  energyLevel: number;
+  imageDataUrl?: string;
+  attempt: { fingerprint: string; key: string } | null;
+};
+
+function isCheckInDraft(value: unknown): value is CheckInDraft {
+  if (!value || typeof value !== "object") return false;
+  const draft = value as Partial<CheckInDraft>;
+  const location = draft.locationData;
+  if (location != null && (
+    typeof location !== "object" ||
+    typeof location.label !== "string" ||
+    typeof location.capturedAt !== "string" ||
+    !Number.isFinite(location.latitude) ||
+    !Number.isFinite(location.longitude) ||
+    !Number.isFinite(location.accuracyMeters)
+  )) return false;
+  return typeof draft.value === "string" &&
+    typeof draft.reason === "string" &&
+    typeof draft.note === "string" &&
+    typeof draft.mood === "string" &&
+    typeof draft.energyLevel === "number" &&
+    (draft.imageDataUrl === undefined || typeof draft.imageDataUrl === "string") &&
+    (draft.attempt === null || (
+      typeof draft.attempt === "object" &&
+      typeof draft.attempt.fingerprint === "string" &&
+      typeof draft.attempt.key === "string"
+    ));
+}
 
 export function CheckInPage() {
   const { habitId } = useParams(),
@@ -58,10 +106,11 @@ function CheckInForm({
   activeHabits: HabitView[];
   onSelectHabit: (slug: string) => void;
 }) {
-  const { state, recordHabitProgress } = useDemo();
+  const { state, recordHabitProgress, reloadHabit } = useDemo();
   const businessDate = state.session
     ? getBusinessDateInZone(habit.timeZone)
     : FIXTURE_DATE;
+  const draftStorageKey = `qc:checkin-draft:${state.session?.subject || "demo"}:${habit.id}:${businessDate}`;
   const existingEntry = state.entries.find(
     (e) => e.habitId === habit.id && e.date === businessDate,
   );
@@ -75,9 +124,166 @@ function CheckInForm({
   const [imageDataUrl, setImageDataUrl] = useState<string | undefined>(
     existingEntry?.imageDataUrl,
   );
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraBusy, setCameraBusy] = useState(false);
+  const [locationData, setLocationData] = useState<GeoPositionSnapshot | null>(
+    null,
+  );
+  const [locBusy, setLocBusy] = useState(false);
+  const [locError, setLocError] = useState("");
+  const [wakeLockActive, setWakeLockActive] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [versionConflict, setVersionConflict] = useState(false);
+  const [attempt, setAttempt] = useState<{ fingerprint: string; key: string } | null>(null);
+  const [restoredDraftKey, setRestoredDraftKey] = useState<string | null>(null);
+  const [draftSaved, setDraftSaved] = useState(false);
+
+  useEffect(() => {
+    if (restoredDraftKey === draftStorageKey) return;
+    try {
+      const saved = readDraft(draftStorageKey, isCheckInDraft);
+      if (saved) {
+        setValue(saved.value);
+        setReason(saved.reason);
+        setNote(saved.note);
+        setMood(saved.mood);
+        setEnergyLevel(saved.energyLevel);
+        setImageDataUrl(saved.imageDataUrl);
+        setLocationData(saved.locationData ?? null);
+        setAttempt(saved.attempt);
+        setMessage("Borrador pendiente recuperado de esta pestaña.");
+      } else {
+        setValue(String(habit.value));
+        setReason("Actualización de avance diario");
+        setNote(existingEntry?.note ?? "");
+        setMood(existingEntry?.mood ?? "enfocado");
+        setEnergyLevel(existingEntry?.energyLevel ?? 8);
+        setImageDataUrl(existingEntry?.imageDataUrl);
+        setLocationData(null);
+        setAttempt(null);
+        setMessage("");
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo recuperar el borrador.");
+    }
+    setRestoredDraftKey(draftStorageKey);
+  }, [draftStorageKey, existingEntry, habit.value, restoredDraftKey]);
+
+  useEffect(() => {
+    if (restoredDraftKey !== draftStorageKey) return;
+    try {
+      if (draftSaved) {
+        clearDraft(draftStorageKey);
+        return;
+      }
+      writeDraft(draftStorageKey, {
+        value,
+        reason,
+        note,
+        mood,
+        energyLevel,
+        imageDataUrl,
+        locationData,
+        attempt,
+      } satisfies CheckInDraft);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo conservar el borrador en esta pestaña.");
+    }
+  }, [attempt, draftSaved, draftStorageKey, energyLevel, imageDataUrl, locationData, mood, note, reason, restoredDraftKey, value]);
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const wakeLockRef = useRef<WakeLockHandle | null>(null);
+
+  useEffect(() => {
+    return () => {
+      stopMediaStream(streamRef.current);
+      streamRef.current = null;
+      void wakeLockRef.current?.release().catch(() => {});
+      wakeLockRef.current = null;
+    };
+  }, []);
+
+  async function toggleCamera() {
+    if (cameraOpen) {
+      stopMediaStream(streamRef.current);
+      streamRef.current = null;
+      setCameraOpen(false);
+      return;
+    }
+    setCameraBusy(true);
+    setError("");
+    try {
+      const stream = await startLiveCameraStream();
+      streamRef.current = stream;
+      setCameraOpen(true);
+      requestAnimationFrame(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      });
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "No se pudo iniciar la cámara del dispositivo.",
+      );
+    } finally {
+      setCameraBusy(false);
+    }
+  }
+
+  function handleCapturePhoto() {
+    if (!videoRef.current) return;
+    const dataUrl = capturePhotoFromVideo(videoRef.current);
+    if (dataUrl) {
+      setImageDataUrl(dataUrl);
+      setDraftSaved(false);
+      triggerHapticFeedback([15, 25]);
+      stopMediaStream(streamRef.current);
+      streamRef.current = null;
+      setCameraOpen(false);
+    }
+  }
+
+  async function handleCaptureLocation() {
+    setLocBusy(true);
+    setLocError("");
+    setError("");
+    try {
+      const loc = await captureCurrentLocation();
+      setLocationData(loc);
+      setDraftSaved(false);
+      triggerHapticFeedback(12);
+    } catch (err) {
+      setLocError(
+        err instanceof Error
+          ? err.message
+          : "No se pudo obtener la ubicación GPS.",
+      );
+    } finally {
+      setLocBusy(false);
+    }
+  }
+
+  async function handleToggleWakeLock() {
+    if (wakeLockActive && wakeLockRef.current) {
+      await wakeLockRef.current.release().catch(() => {});
+      wakeLockRef.current = null;
+      setWakeLockActive(false);
+      return;
+    }
+    const sentinel = await requestScreenWakeLock();
+    if (sentinel) {
+      wakeLockRef.current = sentinel;
+      setWakeLockActive(true);
+      triggerHapticFeedback(10);
+    } else {
+      setError("Tu navegador no soporta Screen Wake Lock o bloqueó la solicitud.");
+    }
+  }
 
   async function handleImageUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -85,6 +291,7 @@ function CheckInForm({
     try {
       const resized = await resizeImageToDataUrl(file, 320, 0.78);
       setImageDataUrl(resized);
+      setDraftSaved(false);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "No se pudo procesar la imagen.",
@@ -102,35 +309,73 @@ function CheckInForm({
     }
     setSubmitting(true);
     try {
-      await recordHabitProgress(habit, amount, businessDate, reason, {
-        note: note.trim(),
+      const composedNote = locationData ? `${note.trim()} [GPS: ${locationData.label}]`.trim() : note;
+      const fingerprint = JSON.stringify({
+        habitId: habit.id,
+        businessDate,
+        amount,
+        reason,
+        note: composedNote,
         mood,
         energyLevel,
         imageDataUrl,
       });
+      const idempotencyKey = attempt?.fingerprint === fingerprint
+        ? attempt.key
+        : crypto.randomUUID();
+      setDraftSaved(false);
+      setAttempt({ fingerprint, key: idempotencyKey });
+      await recordHabitProgress(habit, amount, businessDate, reason, {
+        note: composedNote,
+        mood,
+        energyLevel,
+        imageDataUrl,
+      }, idempotencyKey);
+      setAttempt(null);
+      setDraftSaved(true);
+      setVersionConflict(false);
       setError("");
       setMessage(
-        `Avance de ${amount} ${habit.unit} registrado correctamente para ${businessDate}.`,
+        navigator.onLine
+          ? `Avance de ${amount} ${habit.unit} registrado correctamente para ${businessDate}.`
+          : `Sin conexión: avance de ${amount} ${habit.unit} guardado en IndexedDB y encolado en Background Sync.`,
       );
     } catch (err) {
       setMessage("");
-      setError(
-        err instanceof Error
-          ? err.message
-          : "No se pudo registrar el check-in.",
-      );
+      const conflict = err instanceof ApiClientError && err.status === 409 && err.code === "VERSION_CONFLICT";
+      setVersionConflict(conflict);
+      setError(conflict
+        ? "El check-in cambió en otro dispositivo. Recarga la versión vigente; el valor y la evidencia del borrador se conservarán."
+        : err instanceof Error ? err.message : "No se pudo registrar el check-in.");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function reloadConflict() {
+    try {
+      await reloadHabit(habit.id, businessDate);
+      setAttempt(null);
+      setVersionConflict(false);
+      setError("");
+      setMessage("Versión vigente cargada. Tu borrador permanece; confirma para reintentar.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo recargar la versión vigente.");
     }
   }
 
   function addDelta(delta: number) {
     const current = Number(value);
     const base = Number.isFinite(current) && current >= 0 ? current : 0;
+    setDraftSaved(false);
     setValue(String(base + delta));
   }
 
   const slug = getHabitSlug(habit);
+
+  if (restoredDraftKey !== draftStorageKey) {
+    return <p role="status">Cargando borrador de esta cuenta…</p>;
+  }
 
   return (
     <form className="card qc-habit-editor-form" noValidate onSubmit={submit}>
@@ -170,7 +415,10 @@ function CheckInForm({
             value={value}
             aria-invalid={!!error}
             aria-describedby={error ? "progress-error" : "progress-help"}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => {
+              setDraftSaved(false);
+              setValue(e.target.value);
+            }}
           />
           <div className="form-actions" style={{ marginTop: "6px" }}>
             <button
@@ -203,7 +451,10 @@ function CheckInForm({
             <select
               id="checkin-mood"
               value={mood}
-              onChange={(e) => setMood(e.target.value)}
+              onChange={(e) => {
+                setDraftSaved(false);
+                setMood(e.target.value);
+              }}
             >
               <option value="excelente">Excelente · Alta energía</option>
               <option value="enfocado">Enfocado · Ritmo constante</option>
@@ -221,7 +472,10 @@ function CheckInForm({
               min="1"
               max="10"
               value={energyLevel}
-              onChange={(e) => setEnergyLevel(Number(e.target.value))}
+              onChange={(e) => {
+                setDraftSaved(false);
+                setEnergyLevel(Number(e.target.value));
+              }}
             />
           </div>
         </div>
@@ -234,19 +488,86 @@ function CheckInForm({
             id="checkin-note"
             rows={2}
             value={note}
-            onChange={(e) => setNote(e.target.value)}
+            onChange={(e) => {
+              setDraftSaved(false);
+              setNote(e.target.value);
+            }}
             placeholder="Ej. Completé la sesión sin interrupciones..."
           />
         </div>
 
         <div className="qc-field-group">
           <label htmlFor="checkin-photo">
-            Subir imagen de evidencia <small>Opcional · Galería de progreso</small>
+            Evidencia multimedia y sensores del dispositivo{" "}
+            <small>Cámara WebRTC · GPS · Wake Lock</small>
           </label>
+          <div className="form-actions" style={{ marginBottom: "8px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="button secondary qc-quick-btn"
+              disabled={cameraBusy}
+              onClick={() => void toggleCamera()}
+            >
+              {cameraOpen ? "Cerrar cámara" : cameraBusy ? "Abriendo..." : "📷 Usar cámara en vivo"}
+            </button>
+            <button
+              type="button"
+              className="button secondary qc-quick-btn"
+              disabled={locBusy}
+              onClick={() => void handleCaptureLocation()}
+            >
+              {locBusy ? "Localizando..." : locationData ? "📍 Actualizar GPS" : "📍 Adjuntar GPS"}
+            </button>
+            <button
+              type="button"
+              className={`button ${wakeLockActive ? "primary" : "secondary"} qc-quick-btn`}
+              onClick={() => void handleToggleWakeLock()}
+            >
+              {wakeLockActive ? "☀ Pantalla activa (ON)" : "☀ Mantener pantalla activa"}
+            </button>
+          </div>
+          {cameraOpen && (
+            <div className="qc-camera-preview">
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className="qc-camera-video"
+              />
+              <div className="form-actions" style={{ marginTop: "8px" }}>
+                <button
+                  type="button"
+                  className="button primary"
+                  onClick={handleCapturePhoto}
+                >
+                  Capturar fotografía
+                </button>
+              </div>
+            </div>
+          )}
+          {locationData && (
+            <p className="form-note" style={{ marginBottom: "8px" }}>
+              Ubicación adjunta: {locationData.label}{" "}
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => { setLocationData(null); setDraftSaved(false); }}
+              >
+                (Quitar)
+              </button>
+            </p>
+          )}
+          {locError && (
+            <div className="form-note" style={{ marginBottom: "8px", flexWrap: "wrap", justifyContent: "space-between" }}>
+              <span>{locError}</span>
+            </div>
+          )}
           <input
             id="checkin-photo"
             type="file"
             accept="image/*"
+            capture="environment"
             onChange={(e) => void handleImageUpload(e)}
           />
           {imageDataUrl && (
@@ -260,7 +581,10 @@ function CheckInForm({
                 <button
                   type="button"
                   className="text-link"
-                  onClick={() => setImageDataUrl(undefined)}
+                  onClick={() => {
+                    setDraftSaved(false);
+                    setImageDataUrl(undefined);
+                  }}
                 >
                   Quitar imagen
                 </button>
@@ -278,7 +602,10 @@ function CheckInForm({
               id="correction-reason"
               value={reason}
               maxLength={120}
-              onChange={(e) => setReason(e.target.value)}
+              onChange={(e) => {
+                setDraftSaved(false);
+                setReason(e.target.value);
+              }}
             />
           </div>
         )}
@@ -288,10 +615,16 @@ function CheckInForm({
         Precisión soportada hasta tres decimales. Agregar notas o fotografías
         también suma para tus logros de Evidencia y Reflexión.
       </p>
+      <p className="caption">Los borradores de esta cuenta se conservan solo en la pestaña actual; no se guarda ningún token.</p>
       {error && (
         <p id="progress-error" role="alert" className="field-error">
           {error}
         </p>
+      )}
+      {versionConflict && (
+        <button type="button" className="button secondary" onClick={() => void reloadConflict()}>
+          Cargar versión vigente y conservar borrador
+        </button>
       )}
       {message && (
         <p role="status" className="form-note">
@@ -303,7 +636,7 @@ function CheckInForm({
           Volver al hábito
         </Link>
         <button className="button primary" disabled={submitting}>
-          {submitting ? "Guardando..." : "Previsualizar avance"}
+          {submitting ? "Guardando..." : "Guardar avance y evidencia"}
         </button>
       </div>
       <Link className="text-link" to="/historial">
