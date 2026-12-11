@@ -1,65 +1,59 @@
-# Nuevo proyecto de Vercel para la PWA
+# Despliegue de la PWA en el proyecto de Vercel existente
 
-Instrucciones para crear desde el Dashboard un proyecto de Vercel independiente de los existentes. Complementa la [guía de conexión con Railway y Keycloak](conexion-vercel-railway.md), que explica por qué cada configuración remota es necesaria. Este documento no despliega nada: las acciones remotas las hace quien administra cada servicio.
+Se reutiliza el proyecto `quantify-core-pwa` (dominio `https://quantify-core-pwa.vercel.app`, conectado a `AngelJdev/Quantify-Core`, plan Hobby). **No hace falta crear otro proyecto, duplicar el repositorio ni cambiar de dominio.** Complementa la [guía de conexión con Railway y Keycloak](conexion-vercel-railway.md). El nombre del archivo se conserva por los enlaces existentes. Este documento no despliega nada: las acciones remotas las hace quien administra cada servicio.
 
-## 1. Valores de configuración (verificados en el repositorio)
+Integrar código en `develop` no actualiza el dominio público. Con `main` como Production Branch, un push a `develop` solo puede generar un *Preview Deployment* con una URL propia; el dominio de producción solo cambia con un despliegue de producción.
 
-| Campo | Valor | Por qué |
-|---|---|---|
-| Repositorio | `JesuuusArt/Quantify-Core` | Es el `origin`. La cuenta de Vercel debe tener acceso a ese repositorio de GitHub (si no eres propietario, pide que instalen la app de Vercel o que te den acceso). |
-| Framework Preset | `Vite` | `vercel.json` declara `"framework": "vite"`. |
-| Root Directory | **Raíz del repositorio** (vacío o `./`). **No** `apps/web` | `apps/web` importa archivos fuera de su carpeta: `../../packages/contracts/openapi.json`, `../../packages/design-tokens` y `../../docs/GUI/assets` (fuente Inter, tokens, imágenes). Con `apps/web` como raíz no existirían en la compilación. `npm run build` ejecuta antes `typecheck`, que también lee `packages/contracts`. |
-| Install Command | `npm ci --prefix apps/web` | Viene de `vercel.json`; deja el campo sin sobrescribir. |
-| Build Command | `npm run build --prefix apps/web` | Ídem. |
-| Output Directory | `apps/web/dist` | Ídem. |
-| Node.js Version | `24.x` | `apps/web/package.json` exige `node >=24 <25` y `npm >=11 <12`. Settings → General → Node.js Version. |
-| Workspaces | No hay | No existe `package.json` en la raíz: `apps/web` tiene su propio `package-lock.json`. `tools/push-demo` no se instala en Vercel. |
-| `vercel.json` | El de la raíz, sin cambios | Define cabeceras (`sw.js` sin caché y `Service-Worker-Allowed`, `manifest.webmanifest`, `/auth/callback` sin caché) y que las rutas de la SPA devuelvan `index.html`. No define `Permissions-Policy`, así que no bloquea geolocalización, cámara ni notificaciones. |
+## 1. Configuración observada frente al repositorio
 
-## 2. Crear el proyecto y desplegar la rama de trabajo
+| Campo | Proyecto existente (capturas del equipo) | Repositorio | Resultado |
+|---|---|---|---|
+| Framework Preset | Other | `vercel.json`: `"framework": "vite"` | `vercel.json` prevalece sobre el preset del panel; se puede dejar «Other» o cambiarlo a Vite sin efecto práctico. |
+| Root Directory | `./` | El build importa `../../packages/contracts`, `../../packages/design-tokens` y `../../docs/GUI/assets` | **Correcto.** No uses `apps/web` como raíz. |
+| Install Command | sin override | `vercel.json`: `npm ci --prefix apps/web` | Se aplica el de `vercel.json`. |
+| Build Command | sin override | `vercel.json`: `npm run build --prefix apps/web` (ejecuta `typecheck` y `vite build`) | Ídem. |
+| Output Directory | sin override | `vercel.json`: `apps/web/dist` | Ídem. |
+| Node.js | 26.x | `apps/web/package.json`: `node >=24 <25`, `npm >=11 <12`; probado con Node 24.13 y npm 11.6 | **Recomendado: 24.x.** Node 26 no se ha probado con este proyecto. No hay `engine-strict`, así que npm solo avisaría, pero conviene no depender de una versión sin probar. |
+| Production Branch | `main` | — | No cambiarla. |
+| Preview | ramas no asignadas | — | `develop` y las ramas de trabajo generan *Preview*. |
+| Ignored Build Step | Automatic | — | Sin cambios. |
+| Origen del despliegue actual | Vercel Drop | — | Ese despliegue es una carga estática de `dist`; no contiene el código nuevo hasta que se despliegue otro. |
 
-1. Vercel → **Add New… → Project** → importa `JesuuusArt/Quantify-Core`. Ponle un nombre nuevo (define el dominio `https://<nombre>.vercel.app`).
-2. En **Configure Project** comprueba la tabla anterior. Todavía **no** pulses Deploy.
-3. Abre **Environment Variables** y carga las de la sección 3.
-4. **Production Branch.** Vercel usa `main` por defecto, y no hay que tocar `main`. Para probar la rama de trabajo con un dominio estable, tras el primer despliegue entra en Settings → Environments → Production → Branch Tracking y escribe `feature/pwa-finalizacion-rubrica`. Esto solo cambia qué rama publica el dominio principal del proyecto; no modifica el repositorio. (Las ramas que no son la de producción generan URL de *preview* distintas en cada despliegue y no sirven para CORS ni Keycloak, que exigen un origen exacto.)
-5. Despliega esa rama (Deployments → Redeploy, o un push posterior) y anota el dominio de producción.
+`vercel.json` ya define cabeceras (`sw.js` sin caché y `Service-Worker-Allowed`, `manifest.webmanifest`, `/auth/callback` sin caché) y la regla para que las rutas de la SPA devuelvan `index.html`. No define `Permissions-Policy`, por lo que no bloquea geolocalización, cámara ni notificaciones.
 
-La rama debe estar publicada en GitHub antes de poder desplegarla.
+## 2. Pasos para quien administra el proyecto de Vercel
 
-## 3. Variables de entorno (todas públicas; entorno Production)
+1. **Revisar** Settings → General: Root Directory `./`; sin overrides de Install, Build y Output. Cambiar **Node.js Version a 24.x**.
+2. **Variables de entorno** (Settings → Environment Variables). No están verificadas todavía: revisa que existan, con el ámbito que corresponda (*Production*, y *Preview* si quieres probar con cuenta real en un preview). Son públicas y no llevan secretos:
 
-Se incrustan en el JavaScript al compilar, por lo que **no llevan secretos**, y cambiarlas exige redesplegar.
+   | Variable | Valor |
+   |---|---|
+   | `VITE_API_BASE_URL` | `https://api-production-21201ca8.up.railway.app/api/v1` |
+   | `VITE_OIDC_ISSUER` | `https://keycloak-production-f5fe3792.up.railway.app/realms/quantify` |
+   | `VITE_OIDC_CLIENT_ID` | `quantify-web` |
+   | `VITE_API_HEALTH_PATH` | `health/ready` (opcional; sonda de `/conexion`) |
+   | `VITE_VAPID_PUBLIC_KEY` | Clave pública del emisor de demostración (opcional; ver abajo) |
 
-| Variable | Valor |
-|---|---|
-| `VITE_API_BASE_URL` | `https://api-production-21201ca8.up.railway.app/api/v1` |
-| `VITE_OIDC_ISSUER` | `https://keycloak-production-f5fe3792.up.railway.app/realms/quantify` |
-| `VITE_OIDC_CLIENT_ID` | `quantify-web` |
-| `VITE_API_HEALTH_PATH` | `health/ready` (opcional: sonda de `/conexion`) |
-| `VITE_VAPID_PUBLIC_KEY` | Clave pública VAPID del emisor de demostración (abajo) |
+   Se leen al compilar: cambiarlas exige un nuevo despliegue. Sin las tres primeras la PWA arranca solo con portada, instalación y demostración. Recuperar la clave pública VAPID sin generar otra: `node -p "JSON.parse(require('fs').readFileSync('tools/push-demo/.local/vapid.json','utf8')).publicKey"` desde la raíz del repositorio; no imprime la privada, que no se sube a ningún sitio. Debe corresponder a la privada del emisor con el que se envíen las notificaciones.
+3. **Preview de `develop`:** Deployments → filtra por la rama `develop` y abre el despliegue más reciente. Comprueba que el *commit* mostrado es el del merge en `develop` y que el build termina en *Ready*. Ese preview tiene una URL distinta del dominio público y, si Vercel activa protección de despliegues, puede pedir iniciar sesión.
+4. **Validar el build** del preview (revisar el log: `npm ci --prefix apps/web`, `typecheck`, `vite build`, sin errores).
+5. **Publicar en el dominio existente** solo cuando el equipo lo acuerde, con el mecanismo que Vercel permita sin cambiar la rama de producción: promover ese despliegue a producción desde Deployments (*Promote to Production*) o redesplegar con `vercel --prod`. El despliegue anterior queda para revertir. Registra el SHA desplegado.
+6. **Backend** (lo hacen sus responsables, conservando los orígenes actuales): Railway → `CORS_ALLOWED_ORIGINS` debe incluir `https://quantify-core-pwa.vercel.app`; Keycloak → cliente `quantify-web`: redirect URI `https://quantify-core-pwa.vercel.app/auth/callback`, post-logout `https://quantify-core-pwa.vercel.app/` y Web origin `https://quantify-core-pwa.vercel.app`. Un URL de *preview* distinta del dominio público no puede iniciar sesión salvo que también se añada su origen.
+7. **Pruebas en producción:** sección siguiente.
 
-Son las únicas cinco que lee el código (`grep` de `VITE_` en `apps/web/src` y `vite.config.ts`). Sin las tres primeras la PWA arranca solo con portada, instalación y demostración.
+## 3. Verificaciones pendientes tras el despliegue
 
-**Recuperar la clave pública VAPID sin generar otra:** desde la raíz del repositorio en tu Mac, `node -p "JSON.parse(require('fs').readFileSync('tools/push-demo/.local/vapid.json','utf8')).publicKey"`. Imprime solo la clave pública (87 caracteres). La privada no se copia a Vercel ni a ningún sitio. Si pierdes `.local/vapid.json` hay que generar otro par y las suscripciones anteriores dejan de servir. La clave pública debe corresponder a la privada del emisor con el que vas a enviar.
+Ninguna se ha realizado todavía. Las manuales están en [validacion-manual.md](../../apps/web/docs/validacion-manual.md) y el procedimiento con cuenta en la sección D de la [guía de conexión](conexion-vercel-railway.md).
 
-## 4. Configuración de un dominio nuevo en el backend
-
-Quien administre cada servicio **añade** el origen nuevo `https://<nombre>.vercel.app` y **conserva** los existentes (el de `quantify-core-pwa.vercel.app`, el de Railway `web` y los locales), para no afectar a nadie.
-
-| Dónde | Qué añadir | Notas |
-|---|---|---|
-| Railway, servicio de la API, variable `CORS_ALLOWED_ORIGINS` | `,https://<nombre>.vercel.app` al final del valor actual | Sin barra final ni comodines. Sustituir el valor en lugar de añadir deja sin acceso a los demás. |
-| Keycloak → realm `quantify` → cliente `quantify-web` → Valid redirect URIs | `https://<nombre>.vercel.app/auth/callback` | URI exacta. |
-| Ídem → Valid post logout redirect URIs | `https://<nombre>.vercel.app/` | La app vuelve a `${origin}/` al cerrar sesión. |
-| Ídem → Web origins | `https://<nombre>.vercel.app` | Sin barra final. |
-| Cualquier otro | Nada en el código depende del dominio; el emisor Push funciona con cualquier origen porque la suscripción se crea en el navegador | La suscripción Push es por origen: en el dominio nuevo hay que volver a activar Push. |
-
-**Qué se puede probar antes de esas configuraciones:** instalación, App Shell, offline del shell, manifiesto, modo `/demo`, geolocalización y cámara (demo), Push real, Lighthouse. **Qué las necesita:** iniciar sesión, lecturas y escrituras REST, la cola de avances con reenvío y el contador de pendientes con cuenta real. Sin ellas verás errores de CORS o `Invalid redirect_uri`.
-
-**HTTPS, Permissions Policy y navegador.** Vercel sirve solo HTTPS, que es lo que exigen geolocalización, cámara, Service Worker y Push. No hay `Permissions-Policy` ni `iframe` que restrinjan esas APIs. Los permisos son por origen: en el dominio nuevo el navegador volverá a preguntar. En iOS, la PWA instalada conserva permisos aparte de Safari.
-
-## 5. Cuando la rama esté integrada en `develop`
-
-1. Settings → Environments → Production → Branch Tracking → `develop`.
-2. Redeploy de `develop`. Los orígenes no cambian, así que CORS y Keycloak no se tocan.
-3. Verifica con [validacion-manual.md](../../apps/web/docs/validacion-manual.md), `npm run test:e2e:deployed` y Lighthouse sobre el dominio.
+- Inicio de sesión real con Keycloak y cierre de sesión.
+- Comunicación autenticada con la API REST y CORS sin errores.
+- Creación y edición de hábitos y persistencia de datos.
+- Geolocalización real y envío de la ubicación (dentro de la nota) al backend.
+- Cámara.
+- Funcionamiento sin conexión y sincronización al recuperarla, con una ventana autenticada abierta.
+- App Badging con pendientes.
+- Push real con el emisor de demostración.
+- Instalación de la PWA y actualización del Service Worker.
+- iPhone: zonas seguras, teclado virtual y modo standalone; Android.
+- Modal de borrador de sugerencias (necesita sesión y backend; no se probó).
+- Lighthouse de producción con las cuatro categorías por encima de 90.

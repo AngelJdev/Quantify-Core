@@ -64,7 +64,7 @@ No uses `*`. Si el cliente es compartido con la web local, deja también `http:/
 
 ## Redespliegue
 
-El proyecto se creó por carga estática y no está enlazado a Git. Opciones: (a) enlazar el repositorio en Vercel y desplegar desde la rama acordada tras el merge; (b) generar el build localmente con las variables y volver a cargarlo, como se hizo el 11/12. Con (b): exportar las tres variables en la terminal (no en un archivo versionado), `npm run build --prefix apps/web`, y subir `apps/web/dist`. Registra el SHA desplegado. Reversión: promover el despliegue anterior desde Vercel.
+El despliegue actual proviene de una carga estática (Vercel Drop); el proyecto ya está conectado a `AngelJdev/Quantify-Core` y `main` es su rama de producción. Pasos concretos en [nuevo-proyecto-vercel.md](nuevo-proyecto-vercel.md). Opciones: (a) promover a producción un despliegue de `develop` tras el merge; (b) generar el build localmente con las variables y volver a cargarlo, como se hizo el 11/12. Con (b): exportar las tres variables en la terminal (no en un archivo versionado), `npm run build --prefix apps/web`, y subir `apps/web/dist`. Registra el SHA desplegado. Reversión: promover el despliegue anterior desde Vercel.
 
 ## D. Pruebas posteriores (cuenta de prueba, datos sintéticos)
 
