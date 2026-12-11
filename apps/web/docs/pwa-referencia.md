@@ -123,7 +123,7 @@ Decisión: [ADR-0011](../../../docs/arquitectura/adr/0011-cola-checkins-pwa-prot
 |---|---|---|---|
 | Notificaciones / Push | Permiso, suscripción `PushManager` con `VITE_VAPID_PUBLIC_KEY`, copia y cancelación de la suscripción, notificación local de prueba | `deviceApis.ts`, `ProfilePage.tsx` | Ver sección siguiente |
 | Cámara (`getUserMedia`) | Foto como evidencia del check-in | `CheckInPage.tsx` | Requiere HTTPS y permiso |
-| Geolocalización | Coordenadas del check-in, con reintento de precisión baja | `CheckInPage.tsx` | Una última opción consulta un servicio de IP; solo si el navegador no entrega posición |
+| Geolocalización | Coordenadas del check-in, con reintento de precisión baja | `deviceApis.ts`, `CheckInPage.tsx` | Solo con la API del navegador; no hay servicio de IP. Detalle y pruebas en [informe-geolocalizacion.md](informe-geolocalizacion.md) |
 | Vibración | Retroalimentación háptica | `CheckInPage.tsx`, `ProfilePage.tsx` | No existe en iOS |
 | Web Share / portapapeles | Compartir progreso | `ProfilePage.tsx` | Si no hay `navigator.share`, copia el texto |
 | Wake Lock | Mantiene la pantalla durante la captura | `CheckInPage.tsx` | Opcional; sin soporte se omite |

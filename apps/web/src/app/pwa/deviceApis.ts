@@ -199,7 +199,8 @@ function readPosition(options: PositionOptions): Promise<GeoPositionSnapshot> {
           latitude,
           longitude,
           accuracyMeters,
-          capturedAt: new Date().toISOString(),
+          // The browser may answer from its cache (maximumAge); report when the fix was taken.
+          capturedAt: new Date(pos.timestamp).toISOString(),
           label: `${latitude}, ${longitude} (±${accuracyMeters} m)`,
         });
       },
@@ -241,7 +242,7 @@ export async function captureCurrentLocation(): Promise<GeoPositionSnapshot> {
         throw new Error("Tiempo de espera agotado al obtener tu ubicación.");
       }
       throw new Error(
-        "El navegador concedió el permiso, pero Windows reportó ubicación no disponible y no hay red para estimar coordenadas.",
+        "El navegador concedió el permiso, pero el dispositivo no pudo determinar tu ubicación (sin GPS ni red para estimarla).",
       );
     }
   }
