@@ -6,6 +6,7 @@ import {
   renderLibraryCoevaluationSection,
   wireLibraryCoevaluation,
 } from "./coevaluacion.js";
+import { mountClosingAct } from "./acta-cierre.js";
 const main = document.querySelector("#content");
 const esc = (value) =>
   String(value ?? "").replace(
@@ -28,6 +29,7 @@ const titles = {
   inicio: "Vista general",
   biblioteca: "Biblioteca documental",
   coevaluacion: "Coevaluación del equipo",
+  "acta-cierre": "Acta de cierre",
   edt: "Estructura del trabajo",
   workflow: "Workflow de Quantify",
   flujo: "Flujo de hábitos",
@@ -408,6 +410,7 @@ async function route({ initial = false } = {}) {
       inicio: home,
       biblioteca: library,
       coevaluacion: () => mountCoevaluation(main),
+      "acta-cierre": () => mountClosingAct(main),
       diseno: design,
       ingenieria: engineering,
       edt: wbs,
