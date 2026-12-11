@@ -76,7 +76,7 @@ it("exige confirmación explícita para descartar el estado temporal", async () 
 it("identifica la disponibilidad offline del shell público", () => {
   sw.ready = true;
   openNotice();
-  expect(screen.getByRole("status")).toHaveTextContent(/Shell público disponible sin conexión/i);
+  expect(screen.getByRole("status")).toHaveTextContent(/ya funciona sin conexión/i);
 });
 it("un fallo al activar mantiene el documento abierto y muestra el error", async () => {
   sw.refresh = true;
@@ -151,7 +151,7 @@ it("una confirmación appinstalled temprana no se reemplaza por una solicitud pe
 it("cerrar el aviso no pierde el estado offline ni la posibilidad de instalar desde la página", () => {
   sw.ready = true;
   openInstallPage();
-  fireEvent.click(screen.getByRole("button", { name: "Cerrar aviso" }));
+  fireEvent.click(screen.getByRole("button", { name: /Entendido|Cerrar aviso/ }));
   expect(screen.getByText("Pantallas disponibles")).toBeInTheDocument();
   expect(sw.setReady).not.toHaveBeenCalled();
 });

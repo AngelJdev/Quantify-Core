@@ -10,10 +10,12 @@ import {
 import { NavigationRoute, registerRoute } from "workbox-routing";
 import {
   CacheFirst,
+  NetworkFirst,
   StaleWhileRevalidate,
 } from "workbox-strategies";
 import { ExpirationPlugin } from "workbox-expiration";
 import { CacheableResponsePlugin } from "workbox-cacheable-response";
+import { isPublicHealthRequest, tagCachedHealth } from "./app/pwa/healthCache";
 
 declare const self: {
   __WB_MANIFEST: Array<{ url: string; revision: string | null }>;
@@ -134,6 +136,26 @@ registerRoute(
   }),
 );
 
+// 5. Network First: public health probes only (no Authorization, no personal data). The API
+// origin is the build-time VITE_API_BASE_URL; responses served from cache carry x-quantify-cache.
+const healthOrigins = [self.location.origin];
+try {
+  const configured = import.meta.env.VITE_API_BASE_URL?.trim();
+  if (configured) healthOrigins.push(new URL(configured, self.location.origin).origin);
+} catch { /* An invalid base is reported by the page, not the worker. */ }
+registerRoute(
+  ({ request, url }) => isPublicHealthRequest(request, url, healthOrigins),
+  new NetworkFirst({
+    cacheName: "quantify-api-reads-v2",
+    networkTimeoutSeconds: 3,
+    plugins: [
+      new CacheableResponsePlugin({ statuses: [200] }),
+      new ExpirationPlugin({ maxEntries: 4, maxAgeSeconds: 24 * 60 * 60 }),
+      { cachedResponseWillBeUsed: async ({ cachedResponse }) => (cachedResponse ? tagCachedHealth(cachedResponse) : null) },
+    ],
+  }),
+);
+
 // 6. Service Worker Lifecycle: Prompt update & Cache diagnostics
 self.addEventListener("message", (rawEvent) => {
   const event = rawEvent as ExtendableMessageEventLike;
@@ -159,6 +181,7 @@ self.addEventListener("message", (rawEvent) => {
             "Precache App Shell",
             "Cache First (Fuentes e Imágenes)",
             "Stale-While-Revalidate (JS / CSS / Manifest)",
+            "Network First (health público de la API)",
           ],
           caches: details,
         });

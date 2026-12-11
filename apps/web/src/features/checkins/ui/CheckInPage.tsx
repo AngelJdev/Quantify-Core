@@ -562,6 +562,9 @@ function CheckInForm({
           {locationData && (
             <p className="form-note" style={{ marginBottom: "8px" }}>
               Ubicación adjunta: {locationData.label}{" "}
+              <span className="caption">
+                (los decimales son solo formato; la precisión real es la de ± metros)
+              </span>{" "}
               <button
                 type="button"
                 className="text-link"
@@ -625,7 +628,7 @@ function CheckInForm({
       </div>
 
       <p id="progress-help" className="caption">
-        Precisión soportada hasta tres decimales. Agregar notas o fotografías
+        Puedes escribir decimales en el valor. Agregar notas o fotografías
         también suma para tus logros de Evidencia y Reflexión.
       </p>
       <p className="caption">Los borradores de esta cuenta se conservan solo en la pestaña actual; no se guarda ningún token.</p>

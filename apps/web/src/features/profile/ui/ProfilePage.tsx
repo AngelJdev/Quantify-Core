@@ -17,6 +17,8 @@ import type { ConsentPurpose } from "@/shared/api/ports";
 import { evaluateAllAchievements } from "@/features/achievements/data/achievements";
 import {
   activatePushNotifications,
+  cancelPushSubscription,
+  getPushSubscriptionJson,
   getPushStatus,
   shareHabitProgress,
   showPwaNotification,
@@ -760,6 +762,31 @@ export function ProfilePage() {
                 >
                   Activar Push
                 </button>
+                {pushStatus.mode === "push-manager" && pushStatus.subscribed && (
+                  <>
+                    <button
+                      type="button"
+                      className="button secondary"
+                      onClick={async () => {
+                        try {
+                          setPushStatus(await cancelPushSubscription());
+                          setMessage("Suscripción Push cancelada en este dispositivo.");
+                        } catch (err) {
+                          setMessage(err instanceof Error ? err.message : "No se pudo cancelar la suscripción.");
+                        }
+                      }}
+                    >
+                      Cancelar suscripción
+                    </button>
+                  </>
+                )}
+              </div>
+              <details className="qc-demo-tools">
+                <summary>Herramientas para demostración</summary>
+                <p className="caption">
+                  Sirven para presentar las notificaciones. No hacen falta para uso normal.
+                </p>
+                <div className="qc-card-actions">
                 <button
                   type="button"
                   className="button secondary"
@@ -779,7 +806,26 @@ export function ProfilePage() {
                 >
                   Probar alerta
                 </button>
-              </div>
+                  {pushStatus.mode === "push-manager" && pushStatus.subscribed && (
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={async () => {
+                    const json = await getPushSubscriptionJson();
+                    try {
+                      if (!json) throw new Error("sin suscripción");
+                      await navigator.clipboard.writeText(json);
+                      setMessage("Suscripción copiada. Solo úsala con el emisor de demostración y no la compartas ni la subas a Git.");
+                    } catch {
+                      setMessage("No se pudo copiar la suscripción Push.");
+                    }
+                  }}
+                >
+                  Copiar suscripción
+                </button>
+                  )}
+                </div>
+              </details>
             </div>
 
             <div className="card qc-pwa-card">

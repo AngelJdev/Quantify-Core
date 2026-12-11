@@ -279,8 +279,8 @@ export function MainLayout() {
           {logoutError && <p role="alert">{logoutError}</p>}
           {state.session && <OutboxPanel />}
           {demonstration && !state.session && (
-            <aside aria-label="Modo demostración" className="card" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
-              Demostración · Datos de ejemplo, cambios temporales en esta pestaña.
+            <aside aria-label="Modo demostración" className="card" style={{ minWidth: 0, overflowWrap: "anywhere", marginBottom: 16 }}>
+              Demostración · Datos de ejemplo, cambios temporales en esta pestaña.{" "}
               <Link to="/login">Acceder a mi cuenta</Link>
             </aside>
           )}

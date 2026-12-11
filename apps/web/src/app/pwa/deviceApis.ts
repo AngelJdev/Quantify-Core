@@ -123,6 +123,33 @@ export async function activatePushNotifications(): Promise<PushSubscriptionStatu
   };
 }
 
+// Real Push subscription held by the browser's push service; the JSON is what a sender needs
+// (endpoint + keys). It is sensitive: whoever has it can push to this device, so it is never stored in Git.
+export async function getPushSubscriptionJson(): Promise<string | null> {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return null;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = reg && "pushManager" in reg ? await reg.pushManager.getSubscription() : null;
+    return sub ? JSON.stringify(sub.toJSON()) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function cancelPushSubscription(): Promise<PushSubscriptionStatus> {
+  if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg && "pushManager" in reg ? await reg.pushManager.getSubscription() : null;
+      if (sub) await sub.unsubscribe();
+    } catch {
+      throw new Error("No se pudo cancelar la suscripción Push en este navegador.");
+    }
+  }
+  await savePwaSetting("push_subscription", null);
+  return getPushStatus();
+}
+
 export async function showPwaNotification(payload: {
   title: string;
   body: string;
@@ -172,7 +199,8 @@ function readPosition(options: PositionOptions): Promise<GeoPositionSnapshot> {
           latitude,
           longitude,
           accuracyMeters,
-          capturedAt: new Date().toISOString(),
+          // The browser may answer from its cache (maximumAge); report when the fix was taken.
+          capturedAt: new Date(pos.timestamp).toISOString(),
           label: `${latitude}, ${longitude} (±${accuracyMeters} m)`,
         });
       },
@@ -214,7 +242,7 @@ export async function captureCurrentLocation(): Promise<GeoPositionSnapshot> {
         throw new Error("Tiempo de espera agotado al obtener tu ubicación.");
       }
       throw new Error(
-        "El navegador concedió el permiso, pero Windows reportó ubicación no disponible y no hay red para estimar coordenadas.",
+        "El navegador concedió el permiso, pero el dispositivo no pudo determinar tu ubicación (sin GPS ni red para estimarla).",
       );
     }
   }

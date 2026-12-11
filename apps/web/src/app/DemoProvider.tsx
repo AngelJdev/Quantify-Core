@@ -45,6 +45,7 @@ import {
 } from "@/shared/api/client";
 import { session, type OidcUserSession } from "@/features/identity/data/session";
 import { checkinOutbox, checkinStore, QueuedCheckIn } from "./pwa/checkinOutbox";
+import { registerBackgroundSync } from "./pwa/offlineDb";
 import { ApiClientError } from "@/shared/api/ports";
 
 export type DemoEntry = {
@@ -851,6 +852,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       } catch (error) {
         if (allowDeferred && error instanceof ApiClientError && ["network", "timeout"].includes(error.kind)) {
           await checkinOutbox.enqueue(state.session.subject, habit.id, command, key);
+          // The SW only asks an open window to replay; no credentials reach the worker.
+          void registerBackgroundSync();
           window.dispatchEvent(new Event("qc-outbox"));
           throw new QueuedCheckIn();
         }

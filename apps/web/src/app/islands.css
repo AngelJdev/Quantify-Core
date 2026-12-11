@@ -817,7 +817,7 @@
   margin: 6px 0;
 }
 .dashboard-kpi small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--qc-muted);
 }
 .dashboard-main {
@@ -835,7 +835,7 @@
   margin-bottom: 20px;
 }
 .routine-panel .section-heading .eyebrow {
-  font-size: 9px;
+  font-size: 11px;
   margin-bottom: 4px;
 }
 .routine-panel .habit-list {
@@ -967,7 +967,7 @@
   flex-direction: column;
 }
 .rhythm-panel > .eyebrow {
-  font-size: 9px;
+  font-size: 11px;
   margin-bottom: 12px;
 }
 .rhythm-panel h2 {
@@ -998,7 +998,7 @@
 }
 .rhythm-week small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--qc-muted);
   margin-top: 8px;
 }
@@ -1415,8 +1415,8 @@
     font-size: 11px;
     margin-top: 24px;
   }
-  .island-content .page-footer a {
-    min-height: 32px;
+  .island-content .page-footer span {
+    flex-basis: 100%;
   }
 }
 @media (max-width: 360px) {
@@ -1694,5 +1694,26 @@
   }
   .dashboard-main .rhythm-panel {
     padding: 24px;
+  }
+}
+
+/* iPhone safe areas (viewport-fit=cover): keep the header, content and floating nav clear of the
+   status bar, the notch in landscape and the home indicator. The insets are 0 elsewhere. */
+.prototype-public,
+.island-app {
+  padding-top: max(var(--island-margin), env(safe-area-inset-top));
+  padding-left: max(var(--island-margin), env(safe-area-inset-left));
+  padding-right: max(var(--island-margin), env(safe-area-inset-right));
+}
+@media (max-width: 800px) {
+  .prototype-public,
+  .island-app {
+    padding-top: max(24px, env(safe-area-inset-top));
+    padding-left: max(24px, env(safe-area-inset-left));
+    padding-right: max(24px, env(safe-area-inset-right));
+  }
+  .island-mobile-nav {
+    left: max(24px, env(safe-area-inset-left));
+    right: max(24px, env(safe-area-inset-right));
   }
 }

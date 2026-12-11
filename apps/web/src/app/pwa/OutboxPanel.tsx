@@ -4,6 +4,7 @@ import { useDemo } from "../DemoProvider";
 import { session } from "@/features/identity/data/session";
 import { apiRecordCheckIn } from "@/shared/api/client";
 import { checkinOutbox, checkinStore, type PendingCheckIn } from "./checkinOutbox";
+import { updateAppBadge } from "./deviceApis";
 
 export function OutboxPanel() {
   const { state, reloadHabit } = useDemo();
@@ -45,6 +46,11 @@ export function OutboxPanel() {
       navigator.serviceWorker?.removeEventListener("message", message);
     };
   }, [refresh]);
+  // Icon badge = commands still waiting for the API; a bare number, no personal data. It clears at 0
+  // and when the panel unmounts (logout). Unsupported browsers ignore it inside updateAppBadge.
+  const pendingCount = items.filter((item) => item.state === "pending").length;
+  useEffect(() => { void updateAppBadge(pendingCount); }, [pendingCount]);
+  useEffect(() => () => { void updateAppBadge(0); }, []);
   if (!owner || (!items.length && !error)) return null;
   return <section className="card" aria-label="Avances pendientes" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
     <h2>Avances en este dispositivo</h2>

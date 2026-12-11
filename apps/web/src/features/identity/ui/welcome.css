@@ -783,12 +783,16 @@
     font-size: 14px;
   }
   .welcome-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
     margin-top: 24px;
   }
   .welcome-v2 .welcome-actions .button {
     padding-inline: 14px;
-    font-size: 13px;
-    flex: 1;
+    font-size: 14px;
+    flex: 0 0 auto;
+    width: 100%;
   }
   .welcome-v2 .welcome-actions .button > span {
     margin-left: 0;
@@ -889,7 +893,7 @@
     letter-spacing: 1px;
   }
   .welcome-v2 .welcome-actions .button {
-    font-size: 12px;
+    font-size: 13px;
     padding-inline: 12px;
   }
   .welcome-copy h1 {

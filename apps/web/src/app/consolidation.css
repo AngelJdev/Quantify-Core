@@ -76,7 +76,17 @@ textarea {
   min-width: 0;
 }
 
+/* Break words only when a line cannot fit; `anywhere` shrank buttons and tabs letter by letter. */
 main {
+  overflow-wrap: break-word;
+}
+
+/* User-written text (names, notes) may be arbitrarily long: allow breaking at any point. */
+.habit-copy,
+.habit-copy *,
+.qc-habit-card-wrapper h3,
+.form-note,
+.caption {
   overflow-wrap: anywhere;
 }
 
@@ -474,7 +484,7 @@ p {
 
 .qc-heatmap-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 7px;
   margin-top: 10px;
 }
@@ -656,7 +666,7 @@ p {
 }
 
 [data-qc-theme="light"] .qc-tier-badge.tier-oro {
-  color: #b45309;
+  color: #92400e;
 }
 
 .qc-tier-badge.tier-diamante {
@@ -666,7 +676,7 @@ p {
 }
 
 [data-qc-theme="light"] .qc-tier-badge.tier-diamante {
-  color: #0284c7;
+  color: #0369a1;
 }
 
 .qc-xp-pill {
@@ -2226,4 +2236,73 @@ th {
 .island-app .header-logout-btn,
 .island-app .sidebar-logout-btn {
   color: var(--qc-text);
+}
+
+.qc-demo-tools {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--qc-line);
+}
+.qc-demo-tools summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--qc-muted);
+}
+.qc-demo-tools .qc-card-actions {
+  margin-top: 0.5rem;
+}
+
+/* Footer links: comfortable touch targets (WCAG 2.2 AA asks for 24 px, we aim for 44 px). */
+.page-footer a {
+  min-height: 44px;
+  padding-inline: 4px;
+}
+.page-footer {
+  align-items: center;
+  font-size: 12px;
+}
+
+/* "Tu ritmo hoy": tighter tracking made the heading look squeezed on phones. */
+.rhythm-panel h2 {
+  font-size: clamp(30px, 7vw, 40px);
+  letter-spacing: -1px;
+  line-height: 1.12;
+}
+/* Center the weekly chart in the free space instead of leaving one large gap above the level bar. */
+.rhythm-panel .rhythm-week {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Native file picker styled with the existing tokens; it keeps its keyboard and mobile behavior. */
+input[type="file"] {
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 1px dashed var(--qc-line);
+  border-radius: 12px;
+  background: var(--qc-surface);
+  color: var(--qc-muted);
+  font: inherit;
+  font-size: 0.85rem;
+}
+input[type="file"]::file-selector-button {
+  min-height: 36px;
+  margin-right: 12px;
+  padding: 6px 14px;
+  border: 1px solid var(--qc-line);
+  border-radius: 10px;
+  background: var(--qc-surface);
+  color: var(--qc-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+input[type="file"]:hover {
+  border-color: var(--qc-icon-active);
 }
