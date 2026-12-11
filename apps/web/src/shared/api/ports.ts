@@ -1,6 +1,3 @@
-import Ajv2020 from "ajv/dist/2020";
-import addFormats from "ajv-formats";
-import contract from "../../../../../packages/contracts/openapi.json";
 import type {
   AssistantRequest,
   AssistantResponse,
@@ -30,29 +27,9 @@ import type {
 import type { ReadSession } from "@/features/identity/data/session";
 import { abortable } from "./abort";
 
-type Validator = (value: unknown) => boolean;
 type WorkspaceProfile = Record<string, unknown>;
 export type ConsentPurpose = "suggestions" | "devices";
 
-const ajv = new Ajv2020({ strict: false });
-addFormats(ajv);
-ajv.addSchema({
-  $id: "core",
-  components: { schemas: contract.components.schemas },
-});
-const validators = new Map<string, Validator>();
-
-function validate<T>(schemaName: string, value: unknown): value is T {
-  let validator = validators.get(schemaName);
-  if (!validator) {
-    const compiled = ajv.compile<T>({
-      $ref: `core#/components/schemas/${schemaName}`,
-    });
-    validator = compiled as Validator;
-    validators.set(schemaName, validator);
-  }
-  return validator(value);
-}
 
 export class ApiClientError extends Error {
   constructor(
@@ -128,6 +105,14 @@ export function createPorts(base: string, identity: ReadSession) {
     const generation = authenticated ? identity.generation() : 0;
     const timeout = AbortSignal.timeout(10000);
     const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    let validate: typeof import("./validation").validate;
+    try {
+      ({ validate } = await abortable(import("./validation"), combined));
+    } catch {
+      if (signal?.aborted) throw new ApiClientError(0, "REQUEST_ABORTED", "La solicitud se canceló.", "cancelled");
+      if (timeout.aborted) throw new ApiClientError(0, "REQUEST_TIMEOUT", "La API tardó demasiado en responder.", "timeout");
+      throw new ApiClientError(0, "VALIDATOR_UNAVAILABLE", "No se pudo cargar la validación de contratos.", "response");
+    }
     for (let attempt = 0; attempt < (authenticated ? 2 : 1); attempt++) {
       if (combined.aborted) {
         throw new ApiClientError(0, "REQUEST_ABORTED", "La solicitud se canceló.", "cancelled");
@@ -335,7 +320,7 @@ export function createPorts(base: string, identity: ReadSession) {
       return request<ContactResponse>("/workspace/contact", "ContactResponse", json("POST", payload), undefined, false);
     },
     async readProblem(body: unknown) {
-      return validate<import("./schema").Problem>("Problem", body);
+      return (await import("./validation")).validate<import("./schema").Problem>("Problem", body);
     },
   };
 }
