@@ -1,4 +1,5 @@
 import { useDemo } from "@/app/DemoProvider";
+import { OutboxPanel } from "@/app/pwa/OutboxPanel";
 import { evaluateAllAchievements } from "@/features/achievements/data/achievements";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -83,15 +84,20 @@ const titles: Record<string, [string, string]> = {
 
 export function MainLayout() {
   const navigate = useNavigate();
-  const { state, habits, endSession } = useDemo();
+  const { state, habits, endSession, demonstration } = useDemo();
+  const [logoutError, setLogoutError] = useState("");
   const achievementsSummary = useMemo(
     () => evaluateAllAchievements(state, habits),
     [state, habits],
   );
 
   async function handleLogoutClick() {
-    await endSession();
-    navigate("/login", { replace: true });
+    try {
+      await endSession();
+      navigate("/login", { replace: true });
+    } catch {
+      setLogoutError("No se pudieron borrar los pendientes locales. Revisa el almacenamiento del navegador y vuelve a cerrar sesión.");
+    }
   }
 
   const { pathname } = useLocation(),
@@ -133,7 +139,7 @@ export function MainLayout() {
     window.scrollTo(0, 0);
   }, [pathname, title]);
 
-  if (!state.session) {
+  if (!state.session && !demonstration) {
     return <Navigate to="/login" replace />;
   }
 
@@ -270,6 +276,14 @@ export function MainLayout() {
           </button>
         </aside>
         <main id="content" className="island-content">
+          {logoutError && <p role="alert">{logoutError}</p>}
+          {state.session && <OutboxPanel />}
+          {demonstration && !state.session && (
+            <aside aria-label="Modo demostración" className="card" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+              Demostración · Datos de ejemplo, cambios temporales en esta pestaña.
+              <Link to="/login">Acceder a mi cuenta</Link>
+            </aside>
+          )}
           <div className="page-heading">
             <div>
               <div className="eyebrow">

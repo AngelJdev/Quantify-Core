@@ -5,6 +5,7 @@ import {
   useEffect,
   useReducer,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 import type {
@@ -43,6 +44,8 @@ import {
   type EvidenceRecord,
 } from "@/shared/api/client";
 import { session, type OidcUserSession } from "@/features/identity/data/session";
+import { checkinOutbox, checkinStore, QueuedCheckIn } from "./pwa/checkinOutbox";
+import { ApiClientError } from "@/shared/api/ports";
 
 export type DemoEntry = {
   habitId: string;
@@ -387,6 +390,8 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
 }
 
 type DemoContextValue = {
+  demonstration: boolean;
+  beginDemonstration: () => void;
   state: DemoState;
   dispatch: React.Dispatch<DemoAction>;
   syncWithBackend: (session: OidcUserSession) => Promise<void>;
@@ -411,6 +416,7 @@ type DemoContextValue = {
       imageDataUrl?: string;
     },
     idempotencyKey?: string,
+    allowDeferred?: boolean,
   ) => Promise<void>;
   reloadHabit: (habitId: string, businessDate?: string) => Promise<void>;
   updateProfilePreferences: (nextProfile: Partial<ProfileState>) => Promise<void>;
@@ -428,6 +434,15 @@ const ACCENT_HEX: Record<NonNullable<ProfileState["accentColor"]>, string> = {
 };
 
 export function DemoProvider({ children }: { children: ReactNode }) {
+  const [demonstration, setDemonstration] = useState(() => {
+    try { return sessionStorage.getItem("qc_demo_mode") === "explicit"; }
+    catch { return false; }
+  });
+  const beginDemonstration = useCallback(() => {
+    if (session.snapshot() === "authenticated") return;
+    try { sessionStorage.setItem("qc_demo_mode", "explicit"); } catch { /* tab only */ }
+    setDemonstration(true);
+  }, []);
   const [state, dispatch] = useReducer(
     demoReducer,
     undefined,
@@ -584,6 +599,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const synchronizeIdentity = () => {
       if (session.snapshot() === "authenticated") {
+        setDemonstration(false);
+        try { sessionStorage.removeItem("qc_demo_mode"); } catch { /* tab only */ }
         const identity = session.identity();
         const generation = session.generation();
         hadAuthenticatedSession.current = true;
@@ -752,6 +769,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         imageDataUrl?: string;
       },
       idempotencyKey?: string,
+      allowDeferred = false,
     ) => {
       const targetDate =
         date ||
@@ -806,8 +824,15 @@ export function DemoProvider({ children }: { children: ReactNode }) {
           ? new Date().toISOString()
           : `${targetDate}T12:00:00Z`;
 
-      const recorded = await apiRecordCheckIn(habit.id, {
-        clientEventId: idempotencyKey || crypto.randomUUID(),
+      const key = idempotencyKey || crypto.randomUUID();
+      const storedCommand = idempotencyKey
+        ? (await checkinStore.list(state.session.subject).catch(() => [])).find((entry) => entry.id === key)
+        : undefined;
+      if (storedCommand && (storedCommand.habitId !== habit.id || storedCommand.command.value !== value || storedCommand.command.businessDate !== targetDate)) {
+        throw new Error("La clave de envío ya pertenece a otro avance pendiente.");
+      }
+      const command = storedCommand?.command ?? {
+        clientEventId: key,
         businessDate: targetDate,
         occurredAt,
         timeZone: habit.timeZone,
@@ -819,7 +844,18 @@ export function DemoProvider({ children }: { children: ReactNode }) {
                 correctionReason?.trim() || "Actualización de avance diario",
             }
           : {}),
-      }, idempotencyKey);
+      };
+      let recorded;
+      try {
+        recorded = await apiRecordCheckIn(habit.id, command, key);
+      } catch (error) {
+        if (allowDeferred && error instanceof ApiClientError && ["network", "timeout"].includes(error.kind)) {
+          await checkinOutbox.enqueue(state.session.subject, habit.id, command, key);
+          window.dispatchEvent(new Event("qc-outbox"));
+          throw new QueuedCheckIn();
+        }
+        throw error;
+      }
 
       dispatch({
         type: "progress",
@@ -913,6 +949,11 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   );
 
   const endSession = useCallback(async () => {
+    checkinOutbox.cancel();
+    const owner = session.identity()?.subject;
+    if (owner) await checkinStore.clear(owner);
+    setDemonstration(false);
+    try { sessionStorage.removeItem("qc_demo_mode"); } catch { /* tab only */ }
     await session.logout();
     try {
       localStorage.removeItem(HABIT_UI_STORAGE_KEY);
@@ -925,6 +966,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   return (
     <DemoContext.Provider
       value={{
+        demonstration,
+        beginDemonstration,
         state,
         dispatch,
         syncWithBackend,

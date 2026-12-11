@@ -75,7 +75,7 @@ registerRoute(
   new NavigationRoute(navigationHandler, {
     allowlist: [
       /^\/$/,
-      /^\/(conexion|instalar|login|registro|register|recuperar|conoce|equipo|dashboard)$/,
+      /^\/(demo|conexion|instalar|login|registro|register|recuperar|conoce|equipo|dashboard)$/,
       /^\/(hoy|habitos|nuevo|detalle|editar|check-ins|historial|analisis|logros|sugerencias|avisos|ajustes)(\/[^?]*)?(\?seccion=[^&]*)?$/,
     ],
     denylist: [

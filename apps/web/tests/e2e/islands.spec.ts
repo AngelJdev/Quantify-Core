@@ -26,7 +26,7 @@ test("bienvenida, acceso visual y dashboard conservan la composición en islas",
   expect(heroColumns.copyRight).toBeLessThan(heroColumns.stageLeft);
   await expect(
     page.getByRole("img", {
-      name: "50 por ciento de las metas de ejemplo completas",
+      name: "80 por ciento de las metas completas",
     }),
   ).toBeVisible();
   expect(
@@ -41,8 +41,8 @@ test("bienvenida, acceso visual y dashboard conservan la composición en islas",
   await page.goto("/");
   await page.getByRole("link", { name: "Crear mi cuenta" }).click();
   await expect(page).toHaveURL(/\/registro$/);
-  await expect(page.getByLabel("Correo electrónico")).toBeEnabled();
-  await expect(page.getByLabel("Confirmar contraseña")).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Crear cuenta en Keycloak" })).toBeEnabled();
+  await expect(page.locator("input[type=password]")).toHaveCount(0);
   await page.goto("/login");
   await page
     .getByRole("link", { name: "Explorar demostración" })
@@ -149,7 +149,7 @@ test("login y registro mantienen los formularios visibles sin desborde horizonta
       viewportWidth: window.innerWidth,
       pageWidth: document.documentElement.scrollWidth,
     }));
-    await expect(page.getByLabel("Correo electrónico")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Keycloak/ }).first()).toBeVisible();
     expect(dimensions.pageWidth, route).toBeLessThanOrEqual(
       dimensions.viewportWidth,
     );

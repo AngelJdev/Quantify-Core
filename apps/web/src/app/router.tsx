@@ -2,8 +2,10 @@ import {
   createBrowserRouter,
   RouterProvider,
   Link,
+  Navigate,
 } from "react-router-dom";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { useDemo } from "./DemoProvider";
 import { StatePanel } from "@/shared/ui/StatePanel";
 
 const MainLayout = lazy(() => import("./layout/MainLayout").then((m) => ({ default: m.MainLayout })));
@@ -28,6 +30,11 @@ const AchievementsPage = lazy(() => import("@/features/achievements/ui/Achieveme
 function RouteLoading() {
   return <p className="welcome-page" role="status">Cargando vista...</p>;
 }
+function DemoEntry() {
+  const { demonstration, beginDemonstration, state } = useDemo();
+  useEffect(() => { beginDemonstration(); }, [beginDemonstration]);
+  return demonstration || state.session ? <Navigate to="/hoy" replace /> : <RouteLoading />;
+}
 function RouteError() {
   return (
     <main className="welcome-page">
@@ -45,6 +52,7 @@ function RouteError() {
   );
 }
 export const routes = [
+  { path: "/demo", element: <DemoEntry />, errorElement: <RouteError /> },
   { path: "/", element: <WelcomePage />, errorElement: <RouteError /> },
   { path: "/instalar", element: <InstallPage />, errorElement: <RouteError /> },
   { path: "/auth", element: <AuthPage />, errorElement: <RouteError /> },

@@ -13,6 +13,7 @@ import {
   resizeImageToDataUrl,
 } from "@/shared/api/client";
 import { ApiClientError } from "@/shared/api/ports";
+import { QueuedCheckIn } from "@/app/pwa/checkinOutbox";
 import { clearDraft, readDraft, writeDraft } from "@/shared/api/draftStorage";
 import {
   captureCurrentLocation,
@@ -135,6 +136,7 @@ function CheckInForm({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [allowDeferred, setAllowDeferred] = useState(false);
   const [versionConflict, setVersionConflict] = useState(false);
   const [attempt, setAttempt] = useState<{ fingerprint: string; key: string } | null>(null);
   const [restoredDraftKey, setRestoredDraftKey] = useState<string | null>(null);
@@ -330,17 +332,20 @@ function CheckInForm({
         mood,
         energyLevel,
         imageDataUrl,
-      }, idempotencyKey);
+      }, idempotencyKey, allowDeferred);
       setAttempt(null);
       setDraftSaved(true);
       setVersionConflict(false);
       setError("");
-      setMessage(
-        navigator.onLine
-          ? `Avance de ${amount} ${habit.unit} registrado correctamente para ${businessDate}.`
-          : `Sin conexión: avance de ${amount} ${habit.unit} guardado en IndexedDB y encolado en Background Sync.`,
-      );
+      setMessage(state.session
+        ? `Avance de ${amount} ${habit.unit} confirmado para ${businessDate}.`
+        : `Avance de ejemplo de ${amount} ${habit.unit}; no se envió a la API.`);
     } catch (err) {
+      if (err instanceof QueuedCheckIn) {
+        setError("");
+        setMessage(`${err.message} La evidencia permanece en el borrador de esta pestaña.`);
+        return;
+      }
       setMessage("");
       const conflict = err instanceof ApiClientError && err.status === 409 && err.code === "VERSION_CONFLICT";
       setVersionConflict(conflict);
@@ -379,6 +384,14 @@ function CheckInForm({
 
   return (
     <form className="card qc-habit-editor-form" noValidate onSubmit={submit}>
+      {state.session && (
+        <label className="form-note">
+          <input type="checkbox" checked={allowDeferred} onChange={(event) => setAllowDeferred(event.target.checked)} />
+          Si falla la red, conservar solo el avance pendiente en este dispositivo.
+          Reenvío con sesión activa durante 24 h; cerrar sesión borra los pendientes.
+          La evidencia se conserva por separado en el borrador.
+        </label>
+      )}
       <div className="qc-editor-fields">
         {activeHabits.length > 1 && (
           <div className="qc-field-group">

@@ -229,6 +229,7 @@ export function AuthPage({
           {action !== 'recover' && <button className="text-link" onClick={() => void start('recover')}>¿Olvidaste tu contraseña?</button>}
           {state === 'authenticated' && <button className="button secondary" onClick={() => void session.logout()}>Cerrar sesión</button>}
         </div>
+        <Link className="text-link" to="/demo">Explorar demostración</Link>
         <Link className="text-link" to="/">Volver al inicio</Link>
       </section>
     </PublicShell>
