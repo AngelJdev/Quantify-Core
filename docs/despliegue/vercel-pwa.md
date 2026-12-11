@@ -1,6 +1,6 @@
 # PWA en Vercel
 
-Preparación del 11/12/2026. Publicación solicitada por el responsable. La configuración está preparada; este documento no acredita un despliegue realizado.
+**Publicación del 11/12/2026:** [quantify-core-pwa.vercel.app](https://quantify-core-pwa.vercel.app/), mediante carga de build estático en la sesión Vercel del responsable. Portada, instalación y demo están publicadas; cuenta API/OIDC no configurada en ese build. [Evidencia y límites](../../apps/web/docs/continuidad-pwa-2026-12-11.md). El proyecto aún no tiene despliegue automático desde Git. La configuración siguiente prepara ese flujo reproducible desde el repositorio.
 
 Importar `AngelJdev/Quantify-Core` con directorio raíz del repositorio (`.`). `vercel.json` instala el lockfile mediante `npm ci --prefix apps/web`, compila la web y publica únicamente `apps/web/dist`. Se necesita Node 24.x y npm 11.x, según `apps/web/package.json`. Las rutas SPA, incluido `/auth/callback`, devuelven `index.html`; API y realms no se convierten en páginas. El SW se sirve sin caché HTTP y el callback con `no-store`.
 
