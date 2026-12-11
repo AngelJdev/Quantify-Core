@@ -22,7 +22,7 @@ Estados: **Cumple** (implementado y probado), **Parcial** (existe con límites d
 | `npm run lint` | 0 advertencias |
 | `npm test` (Vitest) | 133 de 133 en 17 archivos (incluye `geolocation.test.ts`) |
 | `npm run test:e2e:push-real` (Chrome con ventana, internet, claves locales) | 2 de 2 con reintentos: 3 ejecuciones consecutivas, 2 necesitaron un reintento del registro en FCM |
-| `npm run test:e2e` (Playwright, Chrome 158) | 20 de 20 (13 previas + 7 de geolocalización); las 13 previas pasaron tres ejecuciones consecutivas |
+| `npm run test:e2e` (Playwright, Chrome 158) | 38 de 38 (13 previas + 7 de geolocalización + 18 de pulido de interfaz); las 13 previas pasaron tres ejecuciones consecutivas |
 | `npm run test:e2e:deployed` | 2 de 2 contra la URL pública actual (compilación anterior) |
 | `connected-e2e/outbox-storage.spec.ts` | 1 de 1 (IndexedDB real entre recargas) |
 | Lighthouse local, 8 ejecuciones por variante | 87 → 96 de rendimiento, LCP 4.06 → 2.86 s; accesibilidad, buenas prácticas y SEO en 100 |

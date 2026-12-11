@@ -23,7 +23,7 @@ Antes: Node 24 y Google Chrome. Si ya tienes `tools/push-demo/.local/vapid.json`
    ```
 
 3. En Chrome abre `http://127.0.0.1:4173/demo` y luego **Ajustes → Dispositivos**. Pulsa **Activar Push** y elige **Permitir** en el aviso de Chrome. Debe decir «Estado del permiso: Concedido». (Si no aparece «Copiar suscripción», pulsa Activar Push otra vez: a veces el primer registro con FCM falla.)
-4. Pulsa **Copiar suscripción** y guárdala sin pegarla en chats ni en Git:
+4. Abre la sección plegable **Herramientas para demostración** y pulsa **Copiar suscripción**; también ahí está **Probar alerta**. Guarda la suscripción y guárdala sin pegarla en chats ni en Git:
 
    ```bash
    cd tools/push-demo && mkdir -p .local && pbpaste > .local/subscription.json && chmod 600 .local/subscription.json
@@ -52,3 +52,7 @@ Pasos comunes: abre **Check-in** de un hábito → **📍 Adjuntar GPS** → ace
 - **Chrome en Android:** Ajustes → Ubicación activada; Chrome → Permisos de ubicación. Instala la PWA desde «Instalar app» y repite los pasos comunes desde el icono.
 
 Evidencias para el profesor: captura de «Ubicación adjunta» y del Historial con la etiqueta recortada; grabación breve del permiso, la recarga y el guardado; captura del mensaje con el permiso denegado. Guarda las imágenes fuera del repositorio.
+
+## 3. iPhone: zonas seguras y modo standalone
+
+La emulación no reproduce la muesca, el indicador de inicio ni el teclado. En un iPhone con la PWA instalada comprueba: la barra superior no queda bajo la hora ni la isla dinámica; la navegación inferior flotante no se pega al indicador de inicio; en horizontal el contenido respeta los bordes; al enfocar un campo de texto, el teclado no tapa el botón de guardar (desplázate si hace falta); el aviso «Listo: la parte pública de la app ya funciona sin conexión» no tapa botones y desaparece solo. Anota cualquier solape con una captura sin datos personales.

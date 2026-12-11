@@ -35,7 +35,9 @@ const shown = (page: import("@playwright/test").Page) => page.evaluate(async () 
 test("Push real: suscripción, envío remoto, recepción en el SW y cancelación", async ({ page }) => {
   await openDevices(page);
   await page.getByRole("button", { name: "Activar Push" }).click();
-  await expect(page.getByRole("button", { name: "Copiar suscripción" })).toBeVisible({ timeout: 30000 });
+  await expect(page.getByRole("button", { name: "Cancelar suscripción" })).toBeVisible({ timeout: 30000 });
+  await page.getByText("Herramientas para demostración").click();
+  await expect(page.getByRole("button", { name: "Copiar suscripción" })).toBeVisible();
 
   const subscription = await page.evaluate(async () => (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.toJSON());
   expect(subscription?.endpoint).toMatch(/^https:\/\//);

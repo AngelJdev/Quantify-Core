@@ -31,6 +31,10 @@ Criterio 2.3 de la rúbrica: acceso funcional a las APIs del dispositivo. Este i
 
 El resto de la implementación no se modificó.
 
+## Texto de ayuda sobre decimales
+
+La frase «Precisión soportada hasta tres decimales» de la pantalla de check-in se refería al **valor acumulado** del hábito, no a la ubicación, y no había un límite real (el campo acepta decimales y el contrato dice «precisión por definir»). Ahora dice «Puedes escribir decimales en el valor». Junto a la ubicación adjunta se aclara que los decimales de las coordenadas son solo formato y que la precisión real es la de ± metros que informa el dispositivo.
+
 ## Sin verificar o fuera de alcance
 
 - Ubicación física real en un teléfono (Android, iPhone, PWA instalada): se prueba con [validacion-manual.md](validacion-manual.md).

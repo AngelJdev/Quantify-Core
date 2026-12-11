@@ -6,9 +6,11 @@ afterEach(() => vi.unstubAllGlobals());
 const fix = (over = {}) => ({ coords: { latitude: 10.123456, longitude: -20.654321, accuracy: 14.6 }, timestamp: Date.UTC(2026, 11, 11, 15, 0, 0), ...over });
 const failure = (code: number) => ({ code, message: "synthetic" });
 function stubGeo(...results: Array<{ ok: unknown } | { fail: number }>) {
-  const getCurrentPosition = vi.fn((ok: (p: unknown) => void, fail: (e: unknown) => void, _options?: unknown) => {
+  const getCurrentPosition = vi.fn((ok: (p: unknown) => void, fail: (e: unknown) => void, options?: unknown) => {
+    void options;
     const next = results.shift()!;
-    "ok" in next ? ok(next.ok) : fail(failure(next.fail));
+    if ("ok" in next) ok(next.ok);
+    else fail(failure(next.fail));
   });
   vi.stubGlobal("navigator", { geolocation: { getCurrentPosition } });
   return getCurrentPosition;

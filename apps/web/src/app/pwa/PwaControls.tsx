@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePwa } from "./PwaProvider";
 import "./pwa.css";
 
@@ -6,9 +6,17 @@ export function PwaControls() {
   const pwa = usePwa();
   const { ready, refresh, canInstall, error, updating } = pwa;
   const [confirmUpdate, setConfirmUpdate] = useState(false);
+  // Purely informative notice: no update, install offer or error pending.
+  const informative = ready && !refresh && !canInstall && !error;
+  const { noticeOpen, dismissNotice } = pwa;
+  useEffect(() => {
+    if (!informative || !noticeOpen) return;
+    const timer = window.setTimeout(dismissNotice, 8000);
+    return () => window.clearTimeout(timer);
+  }, [informative, noticeOpen, dismissNotice]);
   if (!pwa.noticeOpen || (!ready && !refresh && !canInstall && !error)) return null;
   return (
-    <aside id="pwa-notice" className="pwa-panel" aria-label="Aplicación instalable">
+    <aside id="pwa-notice" className={informative ? "pwa-panel pwa-panel-info" : "pwa-panel"} aria-label="Aplicación instalable">
       {error && <p role="status">{error}</p>}
       {refresh ? (
         <>
@@ -26,7 +34,7 @@ export function PwaControls() {
         </>
       ) : ready ? (
         <p role="status">
-          Shell público disponible sin conexión.
+          Listo: la parte pública de la app ya funciona sin conexión.
         </p>
       ) : null}
       {canInstall && (
@@ -41,7 +49,7 @@ export function PwaControls() {
       <button className="button secondary" disabled={updating} onClick={() => {
         pwa.dismissNotice();
         setConfirmUpdate(false);
-      }}>{refresh ? "Más tarde" : "Cerrar aviso"}</button>
+      }}>{refresh ? "Más tarde" : informative ? "Entendido" : "Cerrar aviso"}</button>
     </aside>
   );
 }

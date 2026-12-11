@@ -26,7 +26,7 @@ npm run preview -- --host 127.0.0.1 --port 4173
 ```
 
 1. Abre la PWA en Chrome, entra a **Ajustes → Dispositivos** y pulsa **Activar Push**; concede el permiso.
-2. Pulsa **Copiar suscripción** y guarda el JSON en `tools/push-demo/.local/subscription.json`.
+2. Abre **Herramientas para demostración** (sección plegada bajo las notificaciones), pulsa **Copiar suscripción** y guarda el JSON en `tools/push-demo/.local/subscription.json`.
 3. Envía: `cd tools/push-demo && npm run send -- --title "Hola" --body "Mensaje remoto" --url /hoy`. Debe mostrar `HTTP 201`.
 4. Debe aparecer la notificación del sistema. Con **clic** se enfoca o abre la PWA en la ruta `--url`.
 5. Para probar recepción con la pestaña en segundo plano o cerrada, minimiza o cierra la ventana (Chrome debe seguir en ejecución) y repite el envío.
