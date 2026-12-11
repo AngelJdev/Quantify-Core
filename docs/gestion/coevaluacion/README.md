@@ -7,14 +7,18 @@ Este directorio concentra los formatos individuales oficiales de coevaluación p
 > [!IMPORTANT]
 > **Privacidad y alcance:** Todos los formatos publicados en este repositorio se mantienen **sin contestar**. Las calificaciones asignadas, observaciones privadas y archivos exportados desde la interfaz web **no** deben subirse ni confirmarse en el repositorio público.
 
-## Integrantes de Nexus Core
+## Integrantes de Nexus Core · Resultados oficiales (11/12/2026)
 
-| Integrante | Rol de referencia | Formato individual (sin contestar) |
-|---|---|---|
-| Ángel de Jesús Baños Tellez | Coordinación y arquitectura · móvil y PWA | [Coevaluacion_Angel.pdf](Coevaluacion_Angel.pdf) |
-| Francisco García García | Backend e integración | [Coevaluacion_Francisco.pdf](Coevaluacion_Francisco.pdf) |
-| Al Farias Leyva | Frontend y datos | [Coevaluacion_Al_Farias.pdf](Coevaluacion_Al_Farias.pdf) |
-| Jesús Alejandro Artiaga Morales | Datos y analítica | [Coevaluacion_Jesus_Alejandro.pdf](Coevaluacion_Jesus_Alejandro.pdf) |
+El promedio global del equipo en la coevaluación cruzada es **`9.58 / 10`** (12 evaluaciones).
+
+| Integrante | Rol de referencia | Promedio asignado | Promedio recibido | Resultado PDF (11/12/2026) | Formato base (sin contestar) |
+|---|---|---:|---:|---|---|
+| Ángel de Jesús Baños Tellez | Coordinación y arquitectura · móvil y PWA | `9.67 / 10` | **`10.00 / 10`** | [Coevaluacion_Resultados_Angel.pdf](resultados/Coevaluacion_Resultados_Angel.pdf) | [Coevaluacion_Angel.pdf](Coevaluacion_Angel.pdf) |
+| Al Farias Leyva | Frontend y datos | `9.33 / 10` | **`9.67 / 10`** | [Coevaluacion_Resultados_Al_Farias.pdf](resultados/Coevaluacion_Resultados_Al_Farias.pdf) | [Coevaluacion_Al_Farias.pdf](Coevaluacion_Al_Farias.pdf) |
+| Francisco García García | Backend e integración | `9.33 / 10` | **`9.67 / 10`** | [Coevaluacion_Resultados_Francisco.pdf](resultados/Coevaluacion_Resultados_Francisco.pdf) | [Coevaluacion_Francisco.pdf](Coevaluacion_Francisco.pdf) |
+| Jesús Alejandro Artiaga Morales | Datos y analítica | `10.00 / 10` | **`9.00 / 10`** | [Coevaluacion_Resultados_Jesus_Alejandro.pdf](resultados/Coevaluacion_Resultados_Jesus_Alejandro.pdf) | [Coevaluacion_Jesus_Alejandro.pdf](Coevaluacion_Jesus_Alejandro.pdf) |
+
+> **Acceso en línea:** consulta las tarjetas interactivas y el visor PDF integrado en [GitHub Pages — Coevaluación del equipo](https://angeljdev.github.io/Quantify-Core/#coevaluacion) o en [Biblioteca documental](https://angeljdev.github.io/Quantify-Core/#biblioteca).
 
 ## Criterios y escala de calificación
 
