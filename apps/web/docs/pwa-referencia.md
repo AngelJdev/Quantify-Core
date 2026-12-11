@@ -1,22 +1,23 @@
 # Referencia técnica de la PWA
 
-Documento canónico de la PWA de `apps/web`. Describe lo que el código hace hoy; cada afirmación remite al archivo o a la prueba que la respalda. Los cortes anteriores (18/11 y 11/12) se conservan en el historial de Git y en [continuidad-pwa-2026-12-11.md](continuidad-pwa-2026-12-11.md) y [integracion-pwa-2026-12-11.md](integracion-pwa-2026-12-11.md). La relación entre cada criterio de la rúbrica y su evidencia está en [matriz-rubrica-pwa.md](matriz-rubrica-pwa.md).
+Documento canónico de la PWA de `apps/web`. Describe lo que el código hace hoy; cada afirmación remite al archivo o a la prueba que la respalda. Los cortes anteriores (18/11 y 11/12) se conservan en el historial de Git y en [continuidad-pwa-2026-12-11.md](continuidad-pwa-2026-12-11.md) y [integracion-pwa-2026-12-11.md](integracion-pwa-2026-12-11.md). La relación entre cada criterio de la rúbrica y su evidencia está en [matriz-rubrica-pwa.md](matriz-rubrica-pwa.md); el plan de demostración, en [plan-evidencias-rubrica.md](plan-evidencias-rubrica.md); las propuestas pendientes, en [propuesta-push-real.md](propuesta-push-real.md) y la [guía de conexión con el backend](../../../docs/despliegue/conexion-vercel-railway.md).
 
 Estado resumido: build con `injectManifest` y `src/sw.ts`; shell público disponible sin conexión; cola local de avances con reenvío desde una ventana autenticada; Network First solo para sondas públicas de salud; notificaciones locales y receptor Push en el SW. **No existe todavía envío Push desde un servidor ni sincronización con la aplicación cerrada** (ver [Notificaciones push](#notificaciones-push-estado-real) y [Cola offline](#cola-offline-y-background-sync)).
 
 ## 1. Fundamentos: PWA frente a nativa y web tradicional
 
-| Aspecto | PWA (este proyecto) | Aplicación nativa (Flutter en `apps/mobile`) | Web tradicional |
-|---|---|---|---|
-| Distribución | URL en HTTPS; instalación desde el navegador, sin tienda | Tienda de aplicaciones, con revisión y comisiones | URL, sin instalación |
-| Código | Una base web (React/Vite) para escritorio y móvil | Una base por plataforma o framework multiplataforma | Una base web |
-| Actualización | Inmediata al publicar; el SW la aplica al confirmar la persona | Depende de la tienda y de que la persona actualice | Inmediata, sin control de versión en el cliente |
-| Sin conexión | Shell público y cola local (límites en las secciones 7 y 8) | Acceso completo a almacenamiento y trabajo en segundo plano | No, salvo caché del navegador |
-| APIs del dispositivo | Solo las expuestas por el navegador, con permiso y HTTPS | Acceso amplio al sistema | Las mismas que la PWA, sin SW |
-| Segundo plano y push | Limitado por navegador (ver sección 10) | Completo (FCM/APNs) | No |
-| Coste y alcance | Bajo; funciona en cualquier navegador moderno con degradación | Mayor; mejor integración con el sistema | Bajo |
+| Aspecto | PWA (este proyecto) | Web tradicional | Nativa (Kotlin/Swift) | Multiplataforma (Flutter, React Native; `apps/mobile` usa Flutter) |
+|---|---|---|---|---|
+| Distribución | URL HTTPS; instalación desde el navegador, sin tienda | URL, sin instalación | Tienda, con revisión y comisiones | Tienda, como la nativa |
+| Código | Una base web (React/Vite) para escritorio y móvil | Una base web | Una base por plataforma | Una base compartida, con puentes nativos para casos especiales |
+| Actualización | Inmediata al publicar; el SW la aplica al confirmar la persona | Inmediata, sin control de versión en el cliente | Depende de la tienda y del usuario | Depende de la tienda y del usuario |
+| Sin conexión | Shell público y cola local (secciones 7 y 9) | No, salvo caché del navegador | Acceso completo a almacenamiento y segundo plano | Como la nativa |
+| APIs del dispositivo | Solo las que expone el navegador, con permiso y HTTPS | Las mismas, sin SW | Acceso amplio al sistema | Amplio, vía plugins |
+| Segundo plano y push | Limitado por navegador (sección 10) | No | Completo (FCM/APNs) | Completo (FCM/APNs) |
+| Rendimiento | Bueno; limitado por el motor del navegador | Bueno | El mejor | Cercano al nativo |
+| Coste y alcance | Bajo; cualquier navegador moderno con degradación | Bajo | Alto (equipos o bases por plataforma) | Medio |
 
-**Ventajas aplicables aquí:** un solo despliegue estático en Vercel; instalación sin tienda; shell que abre sin red; actualización controlada por el usuario; reutiliza el mismo contrato REST que el móvil.
+**Ventajas aplicables aquí:** un solo despliegue estático en Vercel; instalación sin tienda; shell que abre sin red; actualización controlada por el usuario; reutiliza el mismo contrato REST que la app Flutter.
 
 **Desventajas que el proyecto asume:** Safari/iOS limita push, Background Sync y vibración; el almacenamiento puede ser desalojado por el navegador; no hay acceso a sensores del reloj (Wear OS pertenece al producto móvil); sin servicios remotos la sesión de cuenta no funciona, por lo que la PWA solo ofrece portada, instalación y demostración.
 
@@ -114,6 +115,8 @@ Decisión: [ADR-0011](../../../docs/arquitectura/adr/0011-cola-checkins-pwa-prot
 
 **Compatibilidad** (verificar en MDN/caniuse antes de afirmarlo en la defensa): Background Sync lo implementan los navegadores Chromium (Chrome, Edge, Opera, Android); Firefox y Safari/iOS no. En ellos la cola funciona igual con los desencadenantes 1; solo falta el aviso del SW.
 
+**Mejoras evaluadas y descartadas.** (1) Caché de lectura de hábitos en el SW o IndexedDB: guardaría datos personales y exigiría decidir retención y borrado (políticas D-03/04/09 pendientes); contradice ADR-0011. (2) Reenvío desde el SW con token guardado: expone credenciales. (3) `Periodic Background Sync`: solo Chromium instalado y tampoco tiene credenciales. No hay alternativa compatible con la arquitectura vigente; se conserva el comportamiento y se declaran los límites. Lo viable sin riesgo ya está: cola de comandos sin credenciales, insignia de pendientes y reenvío en primer plano.
+
 ## 10. APIs del dispositivo
 
 | API | Uso | Archivo | Notas |
@@ -124,7 +127,7 @@ Decisión: [ADR-0011](../../../docs/arquitectura/adr/0011-cola-checkins-pwa-prot
 | Vibración | Retroalimentación háptica | `CheckInPage.tsx`, `ProfilePage.tsx` | No existe en iOS |
 | Web Share / portapapeles | Compartir progreso | `ProfilePage.tsx` | Si no hay `navigator.share`, copia el texto |
 | Wake Lock | Mantiene la pantalla durante la captura | `CheckInPage.tsx` | Opcional; sin soporte se omite |
-| Badging | `updateAppBadge()` fija el contador en el icono | `deviceApis.ts` | Implementada pero **no conectada** a ninguna pantalla hoy; solo aplicaría a la aplicación instalada |
+| Badging | `updateAppBadge()` muestra en el icono el número de avances pendientes de sincronizar; se limpia al llegar a 0 y al cerrar sesión | `OutboxPanel.tsx`, `deviceApis.ts` | Solo un número, sin datos personales. Requiere app instalada y Badging API (Chromium; Safari en apps instaladas); sin soporte se ignora. Prueba: `tests/app-badge.test.ts` (no se verificó en un dispositivo real) |
 | Instalación | `beforeinstallprompt`, `appinstalled`, modo `standalone` | `PwaProvider.tsx`, `InstallPage.tsx` | Sin prompt nativo se muestra ayuda manual |
 
 Todas fallan de forma controlada cuando no hay soporte o permiso. La compatibilidad por navegador cambia; confirmar en MDN o caniuse al preparar la defensa.
