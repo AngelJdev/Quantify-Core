@@ -87,7 +87,7 @@ export function PublicShell({
             Instalar app
           </Link>
           <ThemeButton />
-          {state.session && <AppearanceButton />}
+          <AppearanceButton />
           {state.session ? (
             <Link className="button primary public-nav-cta" to="/hoy">
               Mi espacio →

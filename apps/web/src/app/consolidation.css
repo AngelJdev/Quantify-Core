@@ -1568,7 +1568,12 @@ p {
 .qc-day-tile input {
   position: absolute;
   opacity: 0;
-  pointer-events: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  z-index: 1;
+  cursor: pointer;
 }
 
 .qc-day-tile > span.qc-day-initial {
@@ -1583,6 +1588,7 @@ p {
 }
 
 .qc-day-tile .qc-day-short {
+  pointer-events: none;
   font-size: 0.72rem;
   font-weight: 600;
   opacity: 0.85;
@@ -2203,4 +2209,21 @@ th {
   white-space: nowrap;
   word-break: normal;
   overflow-wrap: normal;
+}
+
+@media (max-width: 600px) {
+  .top-actions .qc-level-badge-link,
+  .top-actions .island-profile,
+  .top-actions .header-logout-btn,
+  .top-actions a[aria-label="Ver avisos"] {
+    display: none;
+  }
+  .island-app .top-actions { min-width: 0; }
+}
+@media (max-width: 420px) {
+  .prototype-public > .island-header .island-wordmark > span { display: none; }
+}
+.island-app .header-logout-btn,
+.island-app .sidebar-logout-btn {
+  color: var(--qc-text);
 }

@@ -16,6 +16,7 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:deployed": "playwright test --config playwright.deployed.config.ts",
     "test:e2e:connected": "playwright test --config playwright.connected.config.ts",
     "test:e2e:dev": "playwright test --config playwright.dev.config.ts",
     "contracts:generate": "node scripts/generate-contracts.mjs",

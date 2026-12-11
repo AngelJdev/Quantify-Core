@@ -12,6 +12,8 @@ Mapa de referencia para que el equipo y sus agentes implementen el mismo product
 
 ## Identidad local (QUANCORE-17)
 
+**Entrega documental para Padlet (07/12/2026):** [manuales PDF de API, móvil y web, acta para revisión, nota de monitoreo y guion de pitch](../output/pdf/README.md). Incluye el listado para copiar y distingue archivos preparados, aceptación formal y materiales externos pendientes. Son adjuntos locales; su creación no acredita publicación ni cierre del proyecto.
+
 [Guía única de Keycloak](../infrastructure/keycloak/README.md): configuración, operación, pruebas y diez evidencias descritas al pie. Export auditado e importable; la integración final de clientes y backend sigue pendiente.
 
 ## Documentación por área

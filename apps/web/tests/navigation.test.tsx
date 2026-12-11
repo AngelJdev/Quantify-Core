@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, afterEach, describe, expect, it, vi } from "vitest";
 import { routes } from "@/app/router";
 import { DemoProvider } from "@/app/DemoProvider";
 import { ThemeProvider } from "@/app/ThemeProvider";
@@ -16,9 +16,12 @@ vi.mock("virtual:pwa-register/react", () => ({
 }));
 
 beforeAll(() => {
+  HTMLDialogElement.prototype.close = vi.fn();
+  HTMLDialogElement.prototype.showModal = vi.fn();
   window.matchMedia = vi.fn().mockReturnValue({ matches: false });
   window.scrollTo = vi.fn();
 });
+afterEach(() => sessionStorage.removeItem("qc_demo_mode"));
 
 function open(path: string) {
   return render(
@@ -35,6 +38,12 @@ function open(path: string) {
 }
 
 describe("Recorridos de identidad y PWA", () => {
+  it("permite entrar explícitamente a la demo sin crear una identidad", async () => {
+    open("/demo");
+    expect(await screen.findByRole("heading", { name: "Tu rutina, a tu ritmo" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Modo demostración")).toHaveTextContent("Datos de ejemplo");
+    expect(session.identity()).toBeNull();
+  });
   it("explica la instalacion PWA y no ofrece un APK de marcador", async () => {
     open("/instalar");
     expect(await screen.findByRole("heading", { name: "Tu espacio, a un toque." })).toBeInTheDocument();
