@@ -124,7 +124,7 @@ export function Chart({
                     <span
                       className={`qc-bar-fill ${barTier}`}
                       style={{
-                        height: `${Math.max(clamped, isToday ? 4 : 0)}%`,
+                        height: `${clamped > 0 ? Math.max(clamped, 6) : 5}%`,
                         animationDelay: `${i * 55}ms`,
                       }}
                     >

@@ -25,9 +25,19 @@ export function PwaControls() {
           )}
         </>
       ) : ready ? (
-        <p role="status">Interfaz lista para abrir sin conexión. Los cambios de ejemplo son temporales; no se sincronizan.</p>
+        <p role="status">
+          Shell público disponible sin conexión.
+        </p>
       ) : null}
-      {canInstall && <button className="button primary" disabled={pwa.installing} onClick={() => void pwa.installApp()}>Instalar prototipo</button>}
+      {canInstall && (
+        <button
+          className="button primary"
+          disabled={pwa.installing}
+          onClick={() => void pwa.installApp()}
+        >
+          Instalar aplicación
+        </button>
+      )}
       <button className="button secondary" disabled={updating} onClick={() => {
         pwa.dismissNotice();
         setConfirmUpdate(false);

@@ -15,11 +15,24 @@ import {
 import type { ConsentRecord, DataRightsRequestRecord } from "@/shared/api/schema";
 import type { ConsentPurpose } from "@/shared/api/ports";
 import { evaluateAllAchievements } from "@/features/achievements/data/achievements";
+import {
+  activatePushNotifications,
+  getPushStatus,
+  shareHabitProgress,
+  showPwaNotification,
+  triggerHapticFeedback,
+  type PushSubscriptionStatus,
+} from "@/app/pwa/deviceApis";
 
 
 export function ProfilePage() {
-  const { state, habits, dispatch, updateProfilePreferences, endSession } =
-      useDemo(),
+  const {
+      state,
+      habits,
+      dispatch,
+      updateProfilePreferences,
+      endSession,
+    } = useDemo(),
     { dark, setDark } = useTheme(),
     navigate = useNavigate(),
     [params, setParams] = useSearchParams();
@@ -93,6 +106,25 @@ export function ProfilePage() {
       setPrivacySaving(false);
     }
   }
+  const [pushStatus, setPushStatus] = useState<PushSubscriptionStatus>(() => ({
+    supported: typeof window !== "undefined" && "Notification" in window,
+    permission:
+      typeof window !== "undefined" && "Notification" in window
+        ? Notification.permission
+        : "unsupported",
+    subscribed: false,
+    mode: "sw-local-notification",
+  }));
+
+  useEffect(() => {
+    let active = true;
+    void getPushStatus().then((st) => {
+      if (active) setPushStatus(st);
+    });
+    return () => {
+      active = false;
+    };
+  }, [tab]);
 
   const achievementsSummary = useMemo(
     () => evaluateAllAchievements(state, habits),
@@ -573,7 +605,7 @@ export function ProfilePage() {
         </section>
       )}
       {tab === "Dispositivos" && (
-        <section className="card form-card">
+        <section className="card qc-devices-wide">
           <span className="symbol large blue">
             <Icon name="dispositivo" />
           </span>
@@ -674,6 +706,138 @@ export function ProfilePage() {
               Revisar vinculación
             </button>
           </div>
+
+          <hr style={{ margin: "1.5rem 0", opacity: 0.16 }} />
+
+          <h3>Notificaciones y funciones del dispositivo</h3>
+          <p className="caption">
+            Gestiona los permisos del navegador y prueba una alerta local.
+            La entrega de recordatorios Push desde el servidor sigue pendiente.
+          </p>
+
+          <div className="qc-pwa-status-grid" style={{ marginTop: "1rem" }}>
+            <div className="card qc-pwa-card">
+              <div className="qc-pwa-card-body">
+                <strong>Notificaciones Push</strong>
+                <p className="caption">
+                  Estado del permiso:{" "}
+                  <b>
+                    {pushStatus.permission === "granted"
+                      ? "Concedido"
+                      : pushStatus.permission === "denied"
+                        ? "Bloqueado"
+                        : pushStatus.permission === "unsupported"
+                          ? "No soportado"
+                          : "Pendiente"}
+                  </b>
+                </p>
+              </div>
+              <div className="qc-card-actions">
+                <button
+                  type="button"
+                  className="button primary"
+                  onClick={async () => {
+                    try {
+                      const next = await activatePushNotifications();
+                      setPushStatus(next);
+                      await showPwaNotification({
+                        title: "Quantify Core · Notificaciones permitidas",
+                        body: "Esta es una prueba local de notificaciones en este dispositivo.",
+                        url: "/hoy",
+                        tag: "quantify-push-ready",
+                      });
+                      setMessage("Permiso concedido y alerta local solicitada.");
+                    } catch (err) {
+                      const updated = await getPushStatus();
+                      setPushStatus(updated);
+                      setMessage(
+                        err instanceof Error
+                          ? err.message
+                          : "No se obtuvo permiso para notificaciones Push en este navegador.",
+                      );
+                    }
+                  }}
+                >
+                  Activar Push
+                </button>
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={async () => {
+                    const shown = await showPwaNotification({
+                      title: "Recordatorio Quantify Core",
+                      body: `Tienes ${habits.filter((h) => h.status === "active").length} hábitos activos por revisar hoy.`,
+                      url: "/hoy",
+                      tag: "quantify-push-test",
+                    });
+                    setMessage(
+                      shown
+                        ? "Notificación local mostrada en este dispositivo."
+                        : "Activa primero el permiso de notificaciones.",
+                    );
+                  }}
+                >
+                  Probar alerta
+                </button>
+              </div>
+            </div>
+
+            <div className="card qc-pwa-card">
+              <div className="qc-pwa-card-body">
+                <strong>Compartir y Hardware Web</strong>
+                <p className="caption">
+                  Web Share API, Vibration API y diagnóstico técnico completo.
+                </p>
+              </div>
+              <div className="qc-card-actions">
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={async () => {
+                    const activeCount = habits.filter(
+                      (h) => h.status === "active",
+                    ).length;
+                    const mode = await shareHabitProgress({
+                      title: "Mi avance en Quantify Core",
+                      text: `Llevo ${activeCount} hábitos activos y ${achievementsSummary.unlockedCount}/${achievementsSummary.totalCount} logros desbloqueados en Quantify Core.`,
+                      url: window.location.origin,
+                    });
+                    setMessage(
+                      mode === "shared"
+                        ? "Progreso compartido mediante Web Share API."
+                        : mode === "copied"
+                          ? "Resumen copiado al portapapeles."
+                          : "No fue posible compartir en este dispositivo.",
+                    );
+                  }}
+                >
+                  Compartir
+                </button>
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={() => {
+                    const ok = triggerHapticFeedback([20, 40, 20]);
+                    setMessage(
+                      ok
+                        ? "Vibración háptica ejecutada."
+                        : "Vibration API no disponible en este equipo.",
+                    );
+                  }}
+                >
+                  Vibración
+                </button>
+                <Link className="button secondary" to="/instalar">
+                  Diagnóstico PWA →
+                </Link>
+              </div>
+            </div>
+          </div>
+          {message && (
+            <p role="status" className="form-note" style={{ marginTop: "1rem" }}>
+              {message}
+            </p>
+          )}
         </section>
       )}
     </>
