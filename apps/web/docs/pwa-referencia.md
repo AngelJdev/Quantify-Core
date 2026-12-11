@@ -2,7 +2,7 @@
 
 Documento canónico de la PWA de `apps/web`. Describe lo que el código hace hoy; cada afirmación remite al archivo o a la prueba que la respalda. Los cortes anteriores (18/11 y 11/12) se conservan en el historial de Git y en [continuidad-pwa-2026-12-11.md](continuidad-pwa-2026-12-11.md) y [integracion-pwa-2026-12-11.md](integracion-pwa-2026-12-11.md). La relación entre cada criterio de la rúbrica y su evidencia está en [matriz-rubrica-pwa.md](matriz-rubrica-pwa.md); el plan de demostración, en [plan-evidencias-rubrica.md](plan-evidencias-rubrica.md); las propuestas pendientes, en [propuesta-push-real.md](propuesta-push-real.md) y la [guía de conexión con el backend](../../../docs/despliegue/conexion-vercel-railway.md).
 
-Estado resumido: build con `injectManifest` y `src/sw.ts`; shell público disponible sin conexión; cola local de avances con reenvío desde una ventana autenticada; Network First solo para sondas públicas de salud; notificaciones locales y receptor Push en el SW. **No existe todavía envío Push desde un servidor ni sincronización con la aplicación cerrada** (ver [Notificaciones push](#notificaciones-push-estado-real) y [Cola offline](#cola-offline-y-background-sync)).
+Estado resumido: build con `injectManifest` y `src/sw.ts`; shell público disponible sin conexión; cola local de avances con reenvío desde una ventana autenticada; Network First solo para sondas públicas de salud; Push real con emisor de demostración (sin servidor de producción). **No existe envío Push automatizado desde el backend ni sincronización con la aplicación cerrada** (ver [Notificaciones push](#notificaciones-push-estado-real) y [Cola offline](#cola-offline-y-background-sync)).
 
 ## 1. Fundamentos: PWA frente a nativa y web tradicional
 
@@ -121,7 +121,7 @@ Decisión: [ADR-0011](../../../docs/arquitectura/adr/0011-cola-checkins-pwa-prot
 
 | API | Uso | Archivo | Notas |
 |---|---|---|---|
-| Notificaciones / Push | Permiso, suscripción `PushManager` si hay `VITE_VAPID_PUBLIC_KEY`, notificación local de prueba | `deviceApis.ts`, `ProfilePage.tsx` | Ver sección siguiente |
+| Notificaciones / Push | Permiso, suscripción `PushManager` con `VITE_VAPID_PUBLIC_KEY`, copia y cancelación de la suscripción, notificación local de prueba | `deviceApis.ts`, `ProfilePage.tsx` | Ver sección siguiente |
 | Cámara (`getUserMedia`) | Foto como evidencia del check-in | `CheckInPage.tsx` | Requiere HTTPS y permiso |
 | Geolocalización | Coordenadas del check-in, con reintento de precisión baja | `CheckInPage.tsx` | Una última opción consulta un servicio de IP; solo si el navegador no entrega posición |
 | Vibración | Retroalimentación háptica | `CheckInPage.tsx`, `ProfilePage.tsx` | No existe en iOS |
@@ -134,7 +134,18 @@ Todas fallan de forma controlada cuando no hay soporte o permiso. La compatibili
 
 ### Notificaciones push (estado real)
 
-Existe: permiso, notificación local de prueba, suscripción `PushManager` guardada **solo en IndexedDB local** cuando hay clave VAPID pública, y en el SW los manejadores `push` y `notificationclick`. **Falta** (y está fuera del alcance autorizado hasta ahora): contrato y almacenamiento de suscripciones en la API, envío desde un servidor con la clave VAPID privada (secreto del backend, nunca `VITE_*`), revocación y prueba en dispositivo. Sin eso no se acredita entrega remota.
+Es una integración **real** de Push API con un **emisor de demostración**; no es el sistema de notificaciones de producción.
+
+Existe y está implementado:
+
+- Permiso de notificaciones y suscripción `PushManager` con la clave VAPID **pública** (`VITE_VAPID_PUBLIC_KEY`, se fija al compilar). En Ajustes → Dispositivos, **Activar Push** suscribe, **Copiar suscripción** entrega el JSON y **Cancelar suscripción** hace `unsubscribe()` y borra el registro local ([deviceApis.ts](../src/app/pwa/deviceApis.ts), [ProfilePage.tsx](../src/features/profile/ui/ProfilePage.tsx)).
+- En el SW, los manejadores `push` y `notificationclick` ([sw.ts](../src/sw.ts)): muestran la notificación del sistema y, al hacer clic, enfocan o abren la ruta indicada.
+- Emisor local en [tools/push-demo](../../../tools/push-demo/README.md): `web-push` con la clave privada VAPID guardada fuera de Git, ejecutado a mano. El mensaje viaja por el servicio push del navegador (FCM en Chrome).
+- Prueba real `npm run test:e2e:push-real` ([push-real.spec.ts](../tests/push-real/push-real.spec.ts)): suscribe en Chrome, envía con el emisor, comprueba que el SW mostró la notificación y cancela; y una segunda prueba de permiso denegado. Necesita internet, Chrome con ventana y las claves locales; a veces requiere un reintento al registrar un perfil nuevo en FCM.
+
+No existe, por decisión (sin cambios en `services/api`, PostgreSQL, contratos ni Keycloak): almacenamiento de suscripciones por usuario, envío automático desde un servidor, recordatorios programados ni endpoint público de envío. Eso es la opción C de [propuesta-push-real.md](propuesta-push-real.md).
+
+Lo que la prueba automatizada **no** verifica y se comprueba a mano ([README del emisor](../../../tools/push-demo/README.md)): la ventana del sistema operativo, el clic, la recepción con todas las ventanas cerradas y el comportamiento en iOS/Android.
 
 ## 11. Actualización de la aplicación
 

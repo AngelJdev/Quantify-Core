@@ -46,11 +46,11 @@ Convención: guardar en `apps/web/qa/evidencias-<fecha>/` con nombre `<criterio>
 |---|---|
 | Qué demostrar | Ciclo de vida, tres estrategias de caché, push, APIs del dispositivo |
 | Pantalla | DevTools → Application → Service Workers y Cache Storage; `/ajustes` (notificaciones, compartir, vibración); `/check-ins/:id` (cámara, ubicación) |
-| Pasos | 1) Service Workers: estado *activated*; Cache Storage: `quantify-static-media-v2` (Cache First), `quantify-ui-assets-v2` (Stale-While-Revalidate), `quantify-api-reads-v2` (Network First) y la caché de precache. 2) Network First: abrir `…/api/v1/health/ready` con backend y luego Offline; la copia lleva `x-quantify-cache: hit`. 3) Actualización: desplegar una versión nueva y mostrar «Hay una nueva versión»; «Conservar cambios» y «Descartar y actualizar». 4) Activar notificaciones y probar la local. 5) Cámara y ubicación en un check-in; compartir y vibración en móvil. 6) **Push real**: solo si se ejecuta la [propuesta](propuesta-push-real.md) (opción A o C) |
+| Pasos | 1) Service Workers: estado *activated*; Cache Storage: `quantify-static-media-v2` (Cache First), `quantify-ui-assets-v2` (Stale-While-Revalidate), `quantify-api-reads-v2` (Network First) y la caché de precache. 2) Network First: abrir `…/api/v1/health/ready` con backend y luego Offline; la copia lleva `x-quantify-cache: hit`. 3) Actualización: desplegar una versión nueva y mostrar «Hay una nueva versión»; «Conservar cambios» y «Descartar y actualizar». 4) Activar notificaciones y probar la local. 5) Cámara y ubicación en un check-in; compartir y vibración en móvil. 6) **Push real** (opción A): seguir el [README del emisor](../../../tools/push-demo/README.md): Activar Push → Copiar suscripción → `npm run send` → notificación del sistema → clic → Cancelar suscripción; probar también permiso bloqueado y ventana minimizada/cerrada |
 | Código | `src/sw.ts`, `src/app/pwa/healthCache.ts`, `deviceApis.ts`, `PwaProvider.tsx`, `PwaControls.tsx` |
-| Pruebas | `pwa.spec.ts` (actualización real, Network First real), `health-cache.test.ts`, `pwa.test.tsx` |
-| Evidencia | Capturas de Service Workers y de cada caché; captura de la notificación; video corto de la actualización |
-| Límites | Network First solo en `health` público (decisión de seguridad); **Push remoto no implementado**; compatibilidad depende del navegador |
+| Pruebas | `pwa.spec.ts` (actualización real, Network First real), `health-cache.test.ts`, `pwa.test.tsx`, `push-subscription.test.ts`, `push-real.spec.ts` (`npm run test:e2e:push-real`) |
+| Evidencia | Capturas de Service Workers y de cada caché; video corto del envío remoto con la notificación del sistema y el clic; salida `HTTP 201` del emisor; video de la actualización |
+| Límites | Network First solo en `health` público (decisión de seguridad); Push con emisor de demostración, no automatizado desde el backend; la prueba automatizada no ve la ventana del sistema; compatibilidad depende del navegador |
 
 ## 2.4 Publicación, Lighthouse y pruebas (20 %)
 
@@ -85,3 +85,27 @@ Registrar cada prueba en una tabla `dispositivo · navegador · resultado · cap
 ## Evidencias que no salen del código
 
 Exposición oral y argumentos de §1 y §2, trabajo en equipo (historial de Git, PR, actas), firma y retroalimentación de la rúbrica, y asistencia: las aporta el equipo; no se generan aquí.
+
+## Evidencia de cola offline y Background Sync (ADR-0011)
+
+Qué se puede demostrar, con backend conectado y sesión iniciada:
+
+1. **Captura sin conexión**: DevTools → Network → Offline; registrar un avance. Aparece en el panel de pendientes y la insignia de la app muestra el número.
+2. **Persistencia en IndexedDB**: Application → IndexedDB → `quantify-checkin-outbox`; el comando está guardado sin token.
+3. **Sobrevive a la recarga**: recargar la página estando sin conexión; el pendiente sigue.
+4. **Recuperación**: volver a Online. Con una ventana autenticada abierta, el reenvío ocurre solo (eventos `online`, `sync` o el temporizador), sin pulsar nada.
+5. **Sin pérdida ni duplicados**: cada comando lleva clave de idempotencia; un reintento no suma dos veces ([checkin-outbox.test.ts](../tests/checkin-outbox.test.ts), [offline-queue.test.ts](../tests/offline-queue.test.ts)).
+6. **Token vencido o error**: el comando queda pendiente con su motivo; no se descarta ni se guardan tokens en IndexedDB; se reintenta al iniciar sesión de nuevo.
+
+Límites reales que se declaran: la sincronización exige una ventana de la PWA abierta y autenticada (el SW solo avisa a las ventanas con `QC_BG_SYNC_REQUESTED`); **no** hay sincronización con la aplicación cerrada; Background Sync solo existe en Chromium; solo cubre avances de check-in.
+
+## Configuraciones pendientes en el backend (las hacen sus responsables; esta rama no cambia nada remoto)
+
+| Dónde | Qué | Responsable a coordinar |
+|---|---|---|
+| Railway (API) | Añadir `https://quantify-core-pwa.vercel.app` a `CORS_ALLOWED_ORIGINS` (hoy solo permite el origen de Railway) | Quien administra Railway |
+| Keycloak, cliente `quantify-web` | Redirect URI `https://quantify-core-pwa.vercel.app/auth/callback`, post-logout `https://quantify-core-pwa.vercel.app/` y Web origin del mismo dominio | Quien administra Keycloak |
+| Vercel | Variables `VITE_API_BASE_URL`, `VITE_OIDC_ISSUER`, `VITE_OIDC_CLIENT_ID` (y opcional `VITE_VAPID_PUBLIC_KEY`) y redespliegue desde esta rama | Quien administra Vercel |
+| Después | Repetir Lighthouse y `test:e2e:deployed` sobre la URL pública | Equipo web |
+
+Valores y razones en la [guía de conexión](../../../docs/despliegue/conexion-vercel-railway.md).

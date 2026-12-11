@@ -1,5 +1,7 @@
 # Propuesta: notificaciones push reales
 
+> **Estado:** la opción A (emisor de demostración local) está implementada en [tools/push-demo](../../../tools/push-demo/README.md). La opción C (backend) sigue siendo propuesta y requiere decisión del equipo.
+
 Estado: **propuesta para revisión; nada de lo descrito está implementado.** No modifica contratos, base de datos, dependencias ni infraestructura. Antes de ejecutarla hay que confirmar con el equipo y con el texto completo de la rúbrica que es necesaria.
 
 ## 1. ¿Es necesaria para la rúbrica?

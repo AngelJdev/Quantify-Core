@@ -123,6 +123,33 @@ export async function activatePushNotifications(): Promise<PushSubscriptionStatu
   };
 }
 
+// Real Push subscription held by the browser's push service; the JSON is what a sender needs
+// (endpoint + keys). It is sensitive: whoever has it can push to this device, so it is never stored in Git.
+export async function getPushSubscriptionJson(): Promise<string | null> {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return null;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = reg && "pushManager" in reg ? await reg.pushManager.getSubscription() : null;
+    return sub ? JSON.stringify(sub.toJSON()) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function cancelPushSubscription(): Promise<PushSubscriptionStatus> {
+  if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg && "pushManager" in reg ? await reg.pushManager.getSubscription() : null;
+      if (sub) await sub.unsubscribe();
+    } catch {
+      throw new Error("No se pudo cancelar la suscripción Push en este navegador.");
+    }
+  }
+  await savePwaSetting("push_subscription", null);
+  return getPushStatus();
+}
+
 export async function showPwaNotification(payload: {
   title: string;
   body: string;
