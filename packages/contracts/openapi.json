@@ -2027,6 +2027,325 @@
           "mailpitUrl": { "type": "string" }
         },
         "required": ["ok", "message", "mailpitUrl"]
+      },
+      "SocialShowcaseBadge": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "icon": { "type": "string" }
+        },
+        "required": ["id", "title", "icon"]
+      },
+      "SocialSharedHabitSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "targetValue": { "type": "number" },
+          "unit": { "type": "string" },
+          "status": { "type": "string", "enum": ["active", "paused", "archived"] },
+          "valueToday": { "type": "number" },
+          "currentStreak": { "type": "integer" }
+        },
+        "required": ["id", "name", "targetValue", "unit", "status", "valueToday", "currentStreak"]
+      },
+      "SocialProfileCard": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "friendCode": { "type": "string" },
+          "displayName": { "type": "string" },
+          "bio": { "type": "string" },
+          "occupation": { "type": "string" },
+          "institution": { "type": "string" },
+          "avatarDataUrl": { "type": ["string", "null"] },
+          "bannerPreset": { "type": "string" },
+          "bannerCustomUrl": { "type": ["string", "null"] },
+          "showcaseBadges": { "type": "array", "items": { "$ref": "#/components/schemas/SocialShowcaseBadge" } },
+          "level": { "type": "integer" },
+          "xp": { "type": "integer" },
+          "achievementsCount": { "type": "integer" },
+          "bestStreak": { "type": "integer" },
+          "relation": { "type": "string", "enum": ["self", "none", "friend", "incoming", "outgoing"] },
+          "friendshipId": { "type": ["string", "null"] },
+          "sharedHabits": { "type": "array", "items": { "$ref": "#/components/schemas/SocialSharedHabitSummary" } }
+        },
+        "required": [
+          "id",
+          "friendCode",
+          "displayName",
+          "bio",
+          "occupation",
+          "institution",
+          "bannerPreset",
+          "showcaseBadges",
+          "level",
+          "xp",
+          "achievementsCount",
+          "bestStreak"
+        ]
+      },
+      "SocialSearchResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/SocialProfileCard" } }
+        },
+        "required": ["items"]
+      },
+      "SocialFriendRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "direction": { "type": "string", "enum": ["incoming", "outgoing"] },
+          "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "user": { "$ref": "#/components/schemas/SocialProfileCard" }
+        },
+        "required": ["id", "direction", "status", "createdAt", "user"]
+      },
+      "SocialLeaderboardEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rank": { "type": "integer" },
+          "profileId": { "type": "string" },
+          "displayName": { "type": "string" },
+          "avatarDataUrl": { "type": ["string", "null"] },
+          "friendCode": { "type": "string" },
+          "level": { "type": "integer" },
+          "xp": { "type": "integer" },
+          "bestStreak": { "type": "integer" },
+          "weeklyCompletedCount": { "type": "integer" },
+          "challengesCompleted": { "type": "integer" },
+          "score": { "type": "integer" },
+          "isSelf": { "type": "boolean" }
+        },
+        "required": [
+          "rank",
+          "profileId",
+          "displayName",
+          "friendCode",
+          "level",
+          "xp",
+          "bestStreak",
+          "weeklyCompletedCount",
+          "challengesCompleted",
+          "score",
+          "isSelf"
+        ]
+      },
+      "SocialChallengeParticipant": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "profileId": { "type": "string" },
+          "displayName": { "type": "string" },
+          "avatarDataUrl": { "type": ["string", "null"] },
+          "friendCode": { "type": "string" },
+          "level": { "type": "integer" },
+          "status": { "type": "string", "enum": ["invited", "accepted", "declined"] },
+          "completedDays": { "type": "integer" },
+          "totalProgress": { "type": "number" },
+          "progressPct": { "type": "integer" },
+          "lastCheckInDate": { "type": ["string", "null"] }
+        },
+        "required": [
+          "profileId",
+          "displayName",
+          "friendCode",
+          "level",
+          "status",
+          "completedDays",
+          "totalProgress",
+          "progressPct"
+        ]
+      },
+      "SocialChallenge": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "creatorId": { "type": "string" },
+          "creatorName": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "habitName": { "type": "string" },
+          "targetValue": { "type": "number" },
+          "unit": { "type": "string" },
+          "durationDays": { "type": "integer" },
+          "startDate": { "type": "string" },
+          "endDate": { "type": "string" },
+          "status": { "type": "string", "enum": ["active", "completed", "cancelled"] },
+          "myStatus": { "type": "string", "enum": ["invited", "accepted", "declined"] },
+          "winnerName": { "type": ["string", "null"] },
+          "participants": { "type": "array", "items": { "$ref": "#/components/schemas/SocialChallengeParticipant" } }
+        },
+        "required": [
+          "id",
+          "creatorId",
+          "creatorName",
+          "title",
+          "description",
+          "habitName",
+          "targetValue",
+          "unit",
+          "durationDays",
+          "startDate",
+          "endDate",
+          "status",
+          "myStatus",
+          "participants"
+        ]
+      },
+      "SocialFeedComment": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "postId": { "type": "string" },
+          "authorId": { "type": "string" },
+          "authorName": { "type": "string" },
+          "authorAvatarDataUrl": { "type": ["string", "null"] },
+          "body": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["id", "postId", "authorId", "authorName", "body", "createdAt"]
+      },
+      "SocialFeedPost": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "authorId": { "type": "string" },
+          "authorName": { "type": "string" },
+          "authorAvatarDataUrl": { "type": ["string", "null"] },
+          "authorBannerPreset": { "type": "string" },
+          "authorLevel": { "type": "integer" },
+          "kind": { "type": "string", "enum": ["checkin", "streak", "achievement", "challenge_created", "challenge_won", "challenge_progress"] },
+          "title": { "type": "string" },
+          "body": { "type": "string" },
+          "habitName": { "type": ["string", "null"] },
+          "metricLabel": { "type": ["string", "null"] },
+          "imageDataUrl": { "type": ["string", "null"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "reactionCounts": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "fire": { "type": "integer" },
+              "clap": { "type": "integer" },
+              "trophy": { "type": "integer" },
+              "muscle": { "type": "integer" }
+            },
+            "required": ["fire", "clap", "trophy", "muscle"]
+          },
+          "myReaction": { "type": ["string", "null"] },
+          "comments": { "type": "array", "items": { "$ref": "#/components/schemas/SocialFeedComment" } }
+        },
+        "required": [
+          "id",
+          "authorId",
+          "authorName",
+          "authorBannerPreset",
+          "authorLevel",
+          "kind",
+          "title",
+          "body",
+          "createdAt",
+          "reactionCounts",
+          "comments"
+        ]
+      },
+      "SocialNudgeRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "senderId": { "type": "string" },
+          "senderName": { "type": "string" },
+          "recipientId": { "type": "string" },
+          "recipientName": { "type": "string" },
+          "challengeId": { "type": ["string", "null"] },
+          "message": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["id", "senderId", "senderName", "recipientId", "recipientName", "message", "createdAt"]
+      },
+      "SocialHabitSharingState": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sharedHabitIds": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["sharedHabitIds"]
+      },
+      "SocialFriendRequestResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "status": { "type": "string", "enum": ["pending", "accepted", "declined", "cancelled"] },
+          "targetId": { "type": "string" }
+        },
+        "required": ["id", "status"]
+      },
+      "SocialOkResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ok": { "type": "boolean" }
+        },
+        "required": ["ok"]
+      },
+      "SocialChallengeRespondResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "challengeId": { "type": "string" },
+          "status": { "type": "string", "enum": ["invited", "accepted", "declined"] }
+        },
+        "required": ["challengeId", "status"]
+      },
+      "SocialReactionResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "postId": { "type": "string" },
+          "emoji": { "type": ["string", "null"] }
+        },
+        "required": ["postId", "emoji"]
+      },
+      "SocialOverviewResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "profile": { "$ref": "#/components/schemas/SocialProfileCard" },
+          "friends": { "type": "array", "items": { "$ref": "#/components/schemas/SocialProfileCard" } },
+          "incomingRequests": { "type": "array", "items": { "$ref": "#/components/schemas/SocialFriendRequest" } },
+          "outgoingRequests": { "type": "array", "items": { "$ref": "#/components/schemas/SocialFriendRequest" } },
+          "leaderboard": { "type": "array", "items": { "$ref": "#/components/schemas/SocialLeaderboardEntry" } },
+          "challenges": { "type": "array", "items": { "$ref": "#/components/schemas/SocialChallenge" } },
+          "feed": { "type": "array", "items": { "$ref": "#/components/schemas/SocialFeedPost" } },
+          "nudges": { "type": "array", "items": { "$ref": "#/components/schemas/SocialNudgeRecord" } },
+          "sharedHabitIds": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": [
+          "profile",
+          "friends",
+          "incomingRequests",
+          "outgoingRequests",
+          "leaderboard",
+          "challenges",
+          "feed",
+          "nudges",
+          "sharedHabitIds"
+        ]
       }
     },
     "responses": {
