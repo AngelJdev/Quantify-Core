@@ -23,6 +23,19 @@ import type {
   ReminderList,
   ReminderUpdate,
   ReminderRule,
+  SocialChallenge,
+  SocialChallengeRespondResult,
+  SocialFeedComment,
+  SocialFeedPost,
+  SocialFriendRequestResult,
+  SocialHabitSharingState,
+  SocialNudgeRecord,
+  SocialOkResult,
+  SocialOverviewResponse,
+  SocialProfileCard,
+  SocialReactionResult,
+  SocialSearchResponse,
+  SocialShowcaseBadge,
 } from "./schema";
 import type { ReadSession } from "@/features/identity/data/session";
 import { abortable } from "./abort";
@@ -318,6 +331,140 @@ export function createPorts(base: string, identity: ReadSession) {
     },
     async contact(payload: ContactRequest) {
       return request<ContactResponse>("/workspace/contact", "ContactResponse", json("POST", payload), undefined, false);
+    },
+    async socialOverview(signal?: AbortSignal) {
+      return request<SocialOverviewResponse>("/social/overview", "SocialOverviewResponse", { method: "GET" }, signal);
+    },
+    async updateSocialProfile(payload: {
+      displayName?: string;
+      avatarDataUrl?: string | null;
+      bannerPreset?: string;
+      bannerCustomUrl?: string | null;
+      bio?: string;
+      showcaseBadges?: SocialShowcaseBadge[];
+      bestStreak?: number;
+      xpTotal?: number;
+      level?: number;
+    }) {
+      return request<SocialProfileCard>("/social/profile", "SocialProfileCard", json("PUT", payload));
+    },
+    async searchSocialUsers(query: string, signal?: AbortSignal) {
+      const params = new URLSearchParams();
+      if (query.trim()) params.set("q", query.trim());
+      return request<SocialSearchResponse>(
+        `/social/users/search?${params}`,
+        "SocialSearchResponse",
+        { method: "GET" },
+        signal,
+      );
+    },
+    async getSocialUserProfile(userId: string, signal?: AbortSignal) {
+      return request<SocialProfileCard>(
+        `/social/users/${encodeURIComponent(userId)}/profile`,
+        "SocialProfileCard",
+        { method: "GET" },
+        signal,
+      );
+    },
+    async sendFriendRequest(payload: { targetId?: string; friendCode?: string; query?: string }) {
+      return request<SocialFriendRequestResult>(
+        "/social/friends/requests",
+        "SocialFriendRequestResult",
+        json("POST", payload),
+      );
+    },
+    async respondFriendRequest(requestId: string, action: "accept" | "decline" | "cancel") {
+      return request<SocialFriendRequestResult>(
+        `/social/friends/requests/${encodeURIComponent(requestId)}/respond`,
+        "SocialFriendRequestResult",
+        json("POST", { action }),
+      );
+    },
+    async removeFriend(friendId: string) {
+      return request<SocialOkResult>(
+        `/social/friends/${encodeURIComponent(friendId)}`,
+        "SocialOkResult",
+        { method: "DELETE" },
+      );
+    },
+    async getHabitSharing(signal?: AbortSignal) {
+      return request<SocialHabitSharingState>(
+        "/social/habits/sharing",
+        "SocialHabitSharingState",
+        { method: "GET" },
+        signal,
+      );
+    },
+    async setHabitSharing(habitId: string, shared: boolean) {
+      return request<SocialHabitSharingState>(
+        `/social/habits/${encodeURIComponent(habitId)}/share`,
+        "SocialHabitSharingState",
+        json("PUT", { shared }),
+      );
+    },
+    async createSocialChallenge(payload: {
+      title: string;
+      description?: string;
+      habitName: string;
+      targetValue: number;
+      unit: string;
+      durationDays: number;
+      inviteeIds: string[];
+    }) {
+      return request<SocialChallenge>(
+        "/social/challenges",
+        "SocialChallenge",
+        json("POST", payload),
+      );
+    },
+    async respondSocialChallenge(challengeId: string, action: "accept" | "decline") {
+      return request<SocialChallengeRespondResult>(
+        `/social/challenges/${encodeURIComponent(challengeId)}/respond`,
+        "SocialChallengeRespondResult",
+        json("POST", { action }),
+      );
+    },
+    async recordSocialChallengeProgress(challengeId: string, value: number, businessDate?: string) {
+      return request<SocialChallenge>(
+        `/social/challenges/${encodeURIComponent(challengeId)}/progress`,
+        "SocialChallenge",
+        json("POST", { value, ...(businessDate ? { businessDate } : {}) }),
+      );
+    },
+    async publishSocialFeedPost(payload: {
+      kind?: SocialFeedPost["kind"];
+      title: string;
+      body?: string;
+      habitName?: string | null;
+      metricLabel?: string | null;
+      imageDataUrl?: string | null;
+    }) {
+      return request<SocialFeedPost>(
+        "/social/feed",
+        "SocialFeedPost",
+        json("POST", payload),
+      );
+    },
+    async toggleSocialReaction(postId: string, emoji: "fire" | "clap" | "trophy" | "muscle") {
+      return request<SocialReactionResult>(
+        `/social/feed/${encodeURIComponent(postId)}/reactions`,
+        "SocialReactionResult",
+        json("POST", { emoji }),
+      );
+    },
+    async addSocialComment(postId: string, body: string) {
+      return request<SocialFeedComment>(
+        `/social/feed/${encodeURIComponent(postId)}/comments`,
+        "SocialFeedComment",
+        json("POST", { body }),
+      );
+    },
+    async sendSocialNudge(payload: { recipientId: string; challengeId?: string | null; message?: string }) {
+      return request<SocialNudgeRecord>(
+        "/social/nudges",
+        "SocialNudgeRecord",
+        json("POST", payload),
+      );
     },
     async readProblem(body: unknown) {
       return (await import("./validation")).validate<import("./schema").Problem>("Problem", body);

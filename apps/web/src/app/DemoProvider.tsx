@@ -32,6 +32,7 @@ import {
   apiGetHabit,
   apiGetHabitMetrics,
   apiGetProfile,
+  apiGetSocialOverview,
   apiListCheckIns,
   apiListEvidence,
   apiListHabits,
@@ -39,6 +40,7 @@ import {
   apiRecordCheckIn,
   apiSaveEvidence,
   apiSaveExtendedProfile,
+  apiSetHabitSharing,
   getBusinessDateInZone,
   nextValidRevisionDate,
   type EvidenceRecord,
@@ -86,6 +88,11 @@ export type ProfileState = {
   density?: "comfortable" | "compact";
   fontSize?: "normal" | "large";
   geminiApiKey?: string;
+  bannerPreset?: string;
+  bannerCustomUrl?: string;
+  showcaseBadges?: Array<{ id: string; title: string; icon: string }>;
+  friendCode?: string;
+  bestStreak?: number;
 };
 
 export type DemoState = {
@@ -422,6 +429,10 @@ type DemoContextValue = {
   reloadHabit: (habitId: string, businessDate?: string) => Promise<void>;
   updateProfilePreferences: (nextProfile: Partial<ProfileState>) => Promise<void>;
   endSession: () => Promise<void>;
+  sharedHabitIds: string[];
+  socialPendingCount: number;
+  setHabitShared: (habitId: string, shared: boolean) => Promise<void>;
+  refreshSocialBadge: () => Promise<void>;
 };
 
 const DemoContext = createContext<DemoContextValue | null>(null);
@@ -451,6 +462,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   );
   const syncedGeneration = useRef(-1);
   const hadAuthenticatedSession = useRef(false);
+  const [sharedHabitIds, setSharedHabitIds] = useState<string[]>([]);
+  const [socialPendingCount, setSocialPendingCount] = useState(0);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -473,12 +486,13 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const syncWithBackend = useCallback(async (session: OidcUserSession) => {
     dispatch({ type: "sync-state", syncing: true, error: null });
     try {
-      const [apiProfile, initialHabits, extProfile, evidenceList] =
+      const [apiProfile, initialHabits, extProfile, evidenceList, socialOverview] =
         await Promise.all([
           apiGetProfile(),
           apiListHabits(),
           apiGetExtendedProfile(),
           apiListEvidence(),
+          apiGetSocialOverview().catch(() => null),
         ]);
 
       const apiHabits = initialHabits;
@@ -543,6 +557,23 @@ export function DemoProvider({ children }: { children: ReactNode }) {
 
       entries.sort((a, b) => b.date.localeCompare(a.date));
 
+      const computedBestStreak = Object.values(metricsByHabit).reduce(
+        (max, m) => Math.max(max, m.longestStreak ?? 0),
+        0,
+      );
+
+      if (socialOverview) {
+        setSharedHabitIds(socialOverview.sharedHabitIds);
+        setSocialPendingCount(
+          socialOverview.incomingRequests.length +
+            socialOverview.challenges.filter((c) => c.myStatus === "invited")
+              .length,
+        );
+      } else {
+        setSharedHabitIds([]);
+        setSocialPendingCount(0);
+      }
+
       dispatch({
         type: "hydrate-backend",
         session,
@@ -579,6 +610,22 @@ export function DemoProvider({ children }: { children: ReactNode }) {
             (extProfile.density as ProfileState["density"]) || "comfortable",
           fontSize:
             (extProfile.fontSize as ProfileState["fontSize"]) || "normal",
+          bannerPreset:
+            typeof extProfile.bannerPreset === "string"
+              ? extProfile.bannerPreset
+              : socialOverview?.profile.bannerPreset || "aurora-obsidian",
+          bannerCustomUrl:
+            typeof extProfile.bannerCustomUrl === "string"
+              ? extProfile.bannerCustomUrl
+              : socialOverview?.profile.bannerCustomUrl || undefined,
+          showcaseBadges: Array.isArray(extProfile.showcaseBadges)
+            ? (extProfile.showcaseBadges as ProfileState["showcaseBadges"])
+            : socialOverview?.profile.showcaseBadges || [],
+          friendCode: socialOverview?.profile.friendCode,
+          bestStreak: Math.max(
+            computedBestStreak,
+            socialOverview?.profile.bestStreak ?? 0,
+          ),
         },
         habits: demoHabits,
         entries,
@@ -612,6 +659,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       } else if (hadAuthenticatedSession.current) {
         hadAuthenticatedSession.current = false;
         syncedGeneration.current = -1;
+        setSharedHabitIds([]);
+        setSocialPendingCount(0);
         dispatch({ type: "logout" });
       }
     };
@@ -634,6 +683,13 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       if (!state.session) {
         const localId = existingId ?? crypto.randomUUID();
         dispatch({ type: "save", id: localId, draft: normalizedDraft });
+        if (normalizedDraft.sharedWithFriends !== undefined) {
+          setSharedHabitIds((prev) =>
+            normalizedDraft.sharedWithFriends
+              ? Array.from(new Set([...prev, localId]))
+              : prev.filter((id) => id !== localId),
+          );
+        }
         return getHabitSlug({
           id: localId,
           name: normalizedDraft.dto.name,
@@ -673,6 +729,14 @@ export function DemoProvider({ children }: { children: ReactNode }) {
             value: 0,
           },
         });
+        if (normalizedDraft.sharedWithFriends === true) {
+          try {
+            const sharing = await apiSetHabitSharing(created.id, true);
+            setSharedHabitIds(sharing.sharedHabitIds);
+          } catch {
+            // privacy preference remains non-blocking
+          }
+        }
         return getHabitSlug({
           id: created.id,
           name: normalizedDraft.dto.name,
@@ -715,13 +779,28 @@ export function DemoProvider({ children }: { children: ReactNode }) {
             value: existing.value,
           },
         });
+        if (
+          normalizedDraft.sharedWithFriends !== undefined &&
+          normalizedDraft.sharedWithFriends !==
+            sharedHabitIds.includes(updated.id)
+        ) {
+          try {
+            const sharing = await apiSetHabitSharing(
+              updated.id,
+              normalizedDraft.sharedWithFriends,
+            );
+            setSharedHabitIds(sharing.sharedHabitIds);
+          } catch {
+            // privacy preference remains non-blocking
+          }
+        }
         return getHabitSlug({
           id: updated.id,
           name: normalizedDraft.dto.name,
         });
       }
     },
-    [state.session, state.habits],
+    [state.session, state.habits, sharedHabitIds],
   );
 
   const changeHabitStatus = useCallback(
@@ -966,21 +1045,54 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     dispatch({ type: "logout" });
   }, []);
 
+  const setHabitShared = useCallback(
+    async (habitId: string, shared: boolean) => {
+      setSharedHabitIds((prev) =>
+        shared
+          ? Array.from(new Set([...prev, habitId]))
+          : prev.filter((id) => id !== habitId),
+      );
+      if (!state.session) return;
+      const result = await apiSetHabitSharing(habitId, shared);
+      setSharedHabitIds(result.sharedHabitIds);
+    },
+    [state.session],
+  );
+
+  const refreshSocialBadge = useCallback(async () => {
+    if (!state.session) return;
+    try {
+      const overview = await apiGetSocialOverview();
+      setSharedHabitIds(overview.sharedHabitIds);
+      setSocialPendingCount(
+        overview.incomingRequests.length +
+          overview.challenges.filter((c) => c.myStatus === "invited").length,
+      );
+    } catch {
+      // keep previous badge count
+    }
+  }, [state.session]);
+
+  const contextValue = {
+    demonstration,
+    beginDemonstration,
+    state,
+    dispatch,
+    syncWithBackend,
+    saveHabit,
+    changeHabitStatus,
+    recordHabitProgress,
+    reloadHabit,
+    updateProfilePreferences,
+    endSession,
+    sharedHabitIds,
+    socialPendingCount,
+    setHabitShared,
+    refreshSocialBadge,
+  };
   return (
     <DemoContext.Provider
-      value={{
-        demonstration,
-        beginDemonstration,
-        state,
-        dispatch,
-        syncWithBackend,
-        saveHabit,
-        changeHabitStatus,
-        recordHabitProgress,
-        reloadHabit,
-        updateProfilePreferences,
-        endSession,
-      }}
+      value={contextValue}
     >
       {children}
     </DemoContext.Provider>

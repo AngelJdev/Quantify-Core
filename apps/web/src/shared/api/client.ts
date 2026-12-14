@@ -138,6 +138,116 @@ export async function apiGetExtendedProfile(): Promise<Record<string, unknown>> 
   return api().extendedProfile();
 }
 
+export async function apiGetSocialOverview(signal?: AbortSignal) {
+  return api().socialOverview(signal);
+}
+
+export async function apiUpdateSocialProfile(payload: {
+  displayName?: string;
+  avatarDataUrl?: string | null;
+  bannerPreset?: string;
+  bannerCustomUrl?: string | null;
+  bio?: string;
+  showcaseBadges?: Array<{ id: string; title: string; icon: string }>;
+  bestStreak?: number;
+  xpTotal?: number;
+  level?: number;
+}) {
+  return api().updateSocialProfile(payload);
+}
+
+export async function apiSearchSocialUsers(query: string, signal?: AbortSignal) {
+  return api().searchSocialUsers(query, signal);
+}
+
+export async function apiGetSocialUserProfile(userId: string, signal?: AbortSignal) {
+  return api().getSocialUserProfile(userId, signal);
+}
+
+export async function apiSendFriendRequest(payload: {
+  targetId?: string;
+  friendCode?: string;
+  query?: string;
+}) {
+  return api().sendFriendRequest(payload);
+}
+
+export async function apiRespondFriendRequest(
+  requestId: string,
+  action: "accept" | "decline" | "cancel",
+) {
+  return api().respondFriendRequest(requestId, action);
+}
+
+export async function apiRemoveFriend(friendId: string) {
+  return api().removeFriend(friendId);
+}
+
+export async function apiGetHabitSharing(signal?: AbortSignal) {
+  return api().getHabitSharing(signal);
+}
+
+export async function apiSetHabitSharing(habitId: string, shared: boolean) {
+  return api().setHabitSharing(habitId, shared);
+}
+
+export async function apiCreateSocialChallenge(payload: {
+  title: string;
+  description?: string;
+  habitName: string;
+  targetValue: number;
+  unit: string;
+  durationDays: number;
+  inviteeIds: string[];
+}) {
+  return api().createSocialChallenge(payload);
+}
+
+export async function apiRespondSocialChallenge(
+  challengeId: string,
+  action: "accept" | "decline",
+) {
+  return api().respondSocialChallenge(challengeId, action);
+}
+
+export async function apiRecordSocialChallengeProgress(
+  challengeId: string,
+  value: number,
+  businessDate?: string,
+) {
+  return api().recordSocialChallengeProgress(challengeId, value, businessDate);
+}
+
+export async function apiPublishSocialFeedPost(payload: {
+  kind?: "checkin" | "streak" | "achievement" | "challenge_created" | "challenge_won" | "challenge_progress";
+  title: string;
+  body?: string;
+  habitName?: string | null;
+  metricLabel?: string | null;
+  imageDataUrl?: string | null;
+}) {
+  return api().publishSocialFeedPost(payload);
+}
+
+export async function apiToggleSocialReaction(
+  postId: string,
+  emoji: "fire" | "clap" | "trophy" | "muscle",
+) {
+  return api().toggleSocialReaction(postId, emoji);
+}
+
+export async function apiAddSocialComment(postId: string, body: string) {
+  return api().addSocialComment(postId, body);
+}
+
+export async function apiSendSocialNudge(payload: {
+  recipientId: string;
+  challengeId?: string | null;
+  message?: string;
+}) {
+  return api().sendSocialNudge(payload);
+}
+
 export async function apiSaveExtendedProfile(
   payload: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
