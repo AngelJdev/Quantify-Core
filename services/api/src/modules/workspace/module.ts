@@ -6,6 +6,7 @@ import {
   Module,
   OnModuleDestroy,
   Post,
+  Put,
   Query,
   Req,
   UseGuards,
@@ -32,6 +33,50 @@ type PendingOtp = {
   timeZone?: string;
   purpose: 'register' | 'reset';
   expiresAt: number;
+};
+
+export type ConsentPurpose = 'suggestions' | 'devices';
+
+export type ConsentRecord = {
+  purpose: ConsentPurpose;
+  granted: boolean;
+  version: number;
+  updatedAt: string;
+  revokedAt: string | null;
+};
+
+export type ReminderChannel = 'in-app' | 'email';
+
+export type ReminderRule = {
+  id: string;
+  habitId: string;
+  habitName: string;
+  time: string;
+  weekdays: number[];
+  channel: ReminderChannel;
+  enabled: boolean;
+  updatedAt: string;
+};
+
+export type NoticeKind = 'reminder' | 'achievement' | 'system';
+
+export type NoticeRecord = {
+  id: string;
+  kind: NoticeKind;
+  title: string;
+  body: string;
+  createdAt: string;
+  read: boolean;
+  habitId?: string;
+};
+
+export type DataRightsRequestRecord = {
+  id: string;
+  ownerId: string;
+  kind: 'export' | 'deletion';
+  status: 'ready' | 'degraded' | 'pending';
+  requestedAt: string;
+  updatedAt: string;
 };
 
 export type AuditRecord = {
@@ -61,6 +106,10 @@ export class WorkspaceService implements OnModuleDestroy {
   private memoryEvidence: Array<Record<string, unknown>> = [];
   private memoryAudit: AuditRecord[] = [];
   private memoryAiCount = 0;
+  private memoryConsents = new Map<string, ConsentRecord[]>();
+  private memoryReminderRules = new Map<string, ReminderRule[]>();
+  private memoryNoticeReads = new Map<string, Set<string>>();
+  private memoryDataRights = new Map<string, DataRightsRequestRecord[]>();
   private readonly storePath = resolve(process.cwd(), '.local-hybrid-store.json');
 
   constructor(private readonly db: Database) {
@@ -1364,6 +1413,19 @@ export class WorkspaceService implements OnModuleDestroy {
   }
 
   async runGeminiAi(ownerId: string, body: Record<string, unknown>) {
+    const suggestionsGranted = await this.isConsentGranted(
+      ownerId,
+      'suggestions',
+    );
+    if (!suggestionsGranted) {
+      return {
+        abstained: true,
+        reason: 'CONSENT_REQUIRED',
+        message:
+          'Activa el consentimiento de sugerencias en Privacidad para usar el asistente.',
+      };
+    }
+
     const mode = String(body.mode || 'dashboard-insights');
     const customApiKey = String(
       body.geminiApiKey || process.env.GEMINI_API_KEY || '',
@@ -1677,6 +1739,542 @@ Da un diagnóstico breve de equilibrio/constancia y 3 recomendaciones concretas 
     };
   }
 
+  // ─────────────────────────────────────────────────────────────────────────
+  // RF-02.02/03 · Consentimientos de privacidad
+  // ─────────────────────────────────────────────────────────────────────────
+
+  private defaultConsentItems(): ConsentRecord[] {
+    const now = new Date().toISOString();
+    return [
+      {
+        purpose: 'suggestions',
+        granted: false,
+        version: 0,
+        updatedAt: now,
+        revokedAt: null,
+      },
+      {
+        purpose: 'devices',
+        granted: false,
+        version: 0,
+        updatedAt: now,
+        revokedAt: null,
+      },
+    ];
+  }
+
+  async getConsents(ownerId: string): Promise<{ items: ConsentRecord[] }> {
+    const mongo = await this.getMongo();
+    if (mongo) {
+      try {
+        const doc = await mongo
+          .collection('user_consents')
+          .findOne(
+            { ownerId },
+            { projection: { _id: 0, items: 1 } },
+          );
+        if (Array.isArray(doc?.items) && doc.items.length > 0) {
+          return { items: doc.items as ConsentRecord[] };
+        }
+      } catch {
+        // fallback to memory
+      }
+    }
+    const memory = this.memoryConsents.get(ownerId);
+    if (memory && memory.length > 0) return { items: memory };
+    return { items: this.defaultConsentItems() };
+  }
+
+  async isConsentGranted(
+    ownerId: string,
+    purpose: ConsentPurpose,
+  ): Promise<boolean> {
+    const { items } = await this.getConsents(ownerId);
+    return items.some((i) => i.purpose === purpose && i.granted === true);
+  }
+
+  async setConsent(ownerId: string, body: Record<string, unknown>) {
+    const purpose = String(body.purpose || '');
+    const granted = body.granted;
+    if (purpose !== 'suggestions' && purpose !== 'devices') {
+      throw new ApiError(422, 'INVALID_PURPOSE');
+    }
+    if (typeof granted !== 'boolean') {
+      throw new ApiError(422, 'INVALID_GRANTED');
+    }
+
+    const { items } = await this.getConsents(ownerId);
+    const now = new Date().toISOString();
+    let record = items.find((i) => i.purpose === purpose);
+    if (!record) {
+      record = {
+        purpose: purpose as ConsentPurpose,
+        granted: false,
+        version: 0,
+        updatedAt: now,
+        revokedAt: null,
+      };
+      items.push(record);
+    }
+    const updated: ConsentRecord = {
+      purpose: record.purpose,
+      granted,
+      version: record.version + 1,
+      updatedAt: now,
+      revokedAt: granted ? null : now,
+    };
+    const nextItems = items.map((i) =>
+      i.purpose === updated.purpose ? updated : i,
+    );
+
+    this.memoryConsents.set(ownerId, nextItems);
+    const mongo = await this.getMongo();
+    if (mongo) {
+      try {
+        await mongo
+          .collection('user_consents')
+          .updateOne(
+            { ownerId },
+            { $set: { ownerId, items: nextItems, updatedAt: now } },
+            { upsert: true },
+          );
+      } catch {
+        // ignore mongo write failure
+      }
+    }
+
+    await this.recordAudit({
+      action: granted ? 'CONSENT_GRANTED' : 'CONSENT_REVOKED',
+      category: 'security',
+      summary: `Consentimiento "${purpose}" ${granted ? 'otorgado' : 'revocado'} (versión ${updated.version})`,
+      ownerId,
+      metadata: { purpose, granted, version: updated.version },
+    });
+
+    return updated;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // RF-06 · Recordatorios y avisos
+  // ─────────────────────────────────────────────────────────────────────────
+
+  private async getOwnerTimeZone(ownerId: string): Promise<string> {
+    try {
+      const res = await this.db.query<{ time_zone: string }>(
+        `SELECT time_zone FROM public.profiles WHERE id=$1`,
+        [ownerId],
+      );
+      const tz = res.rows[0]?.time_zone;
+      if (tz && isValidIanaTimeZone(tz)) return tz;
+    } catch {
+      // PostgreSQL offline: default business timezone
+    }
+    return 'America/Mexico_City';
+  }
+
+  async getReminderRules(ownerId: string): Promise<{ items: ReminderRule[] }> {
+    const mongo = await this.getMongo();
+    if (mongo) {
+      try {
+        const docs = await mongo
+          .collection('reminder_rules')
+          .find({ ownerId }, { projection: { _id: 0 } })
+          .sort({ updatedAt: -1 })
+          .toArray();
+        if (docs.length > 0) return { items: docs as unknown as ReminderRule[] };
+      } catch {
+        // fallback to memory
+      }
+    }
+    return { items: this.memoryReminderRules.get(ownerId) || [] };
+  }
+
+  async upsertReminderRule(ownerId: string, body: Record<string, unknown>) {
+    const habitId = String(body.habitId || '').trim();
+    const time = String(body.time || '').trim();
+    const channel = String(body.channel || 'in-app');
+    const enabled = body.enabled;
+    const rawWeekdays = body.weekdays;
+
+    if (!habitId) throw new ApiError(422, 'HABIT_ID_REQUIRED');
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))
+      throw new ApiError(422, 'INVALID_TIME');
+    if (!Array.isArray(rawWeekdays) || rawWeekdays.length === 0)
+      throw new ApiError(422, 'INVALID_WEEKDAYS');
+    const weekdays = rawWeekdays.map((w) => Number(w));
+    const unique = new Set(weekdays);
+    if (
+      unique.size !== weekdays.length ||
+      weekdays.some((w) => !Number.isInteger(w) || w < 1 || w > 7)
+    ) {
+      throw new ApiError(422, 'INVALID_WEEKDAYS');
+    }
+    if (channel !== 'in-app' && channel !== 'email')
+      throw new ApiError(422, 'INVALID_CHANNEL');
+    if (typeof enabled !== 'boolean') throw new ApiError(422, 'INVALID_ENABLED');
+
+    let habitName = '';
+    let dbAvailable = true;
+    try {
+      const res = await this.db.query<{ id: string; name: string }>(
+        `SELECT id, name FROM public.habits WHERE id=$1 AND owner_id=$2`,
+        [habitId, ownerId],
+      );
+      const row = res.rows[0];
+      if (!row) throw new ApiError(404, 'HABIT_NOT_FOUND');
+      habitName = row.name;
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      // PostgreSQL offline: allow the upsert with an empty habit name
+      dbAvailable = false;
+    }
+
+    const { items } = await this.getReminderRules(ownerId);
+    const existing = items.find((r) => r.habitId === habitId);
+    const now = new Date().toISOString();
+    const rule: ReminderRule = {
+      id: existing?.id || randomUUID(),
+      habitId,
+      habitName,
+      time,
+      weekdays: weekdays.sort((a, b) => a - b),
+      channel: channel as ReminderChannel,
+      enabled,
+      updatedAt: now,
+    };
+
+    const nextItems = [rule, ...items.filter((r) => r.habitId !== habitId)];
+    this.memoryReminderRules.set(ownerId, nextItems);
+
+    const mongo = await this.getMongo();
+    if (mongo) {
+      try {
+        await mongo
+          .collection('reminder_rules')
+          .updateOne(
+            { ownerId, habitId },
+            { $set: { ...rule, ownerId } },
+            { upsert: true },
+          );
+      } catch {
+        // ignore mongo write failure
+      }
+    }
+
+    await this.recordAudit({
+      action: 'REMINDER_CONFIGURED',
+      category: 'habit',
+      summary: `Recordatorio configurado para el hábito ${habitId} (${time}, canal ${channel}${dbAvailable ? '' : ', BD no disponible'})`,
+      ownerId,
+      metadata: { habitId, time, channel, enabled, weekdays: rule.weekdays },
+    });
+
+    return rule;
+  }
+
+  private async getNoticeReads(ownerId: string): Promise<Set<string>> {
+    const mongo = await this.getMongo();
+    if (mongo) {
+      try {
+        const doc = await mongo
+          .collection('notice_reads')
+          .findOne({ ownerId }, { projection: { _id: 0, reads: 1 } });
+        if (doc && Array.isArray(doc.reads))
+          return new Set(doc.reads as string[]);
+      } catch {
+        // fallback to memory
+      }
+    }
+    return this.memoryNoticeReads.get(ownerId) || new Set<string>();
+  }
+
+  async getNotices(ownerId: string): Promise<{ items: NoticeRecord[] }> {
+    const reads = await this.getNoticeReads(ownerId);
+    const timeZone = await this.getOwnerTimeZone(ownerId);
+    const businessDate = new Date().toLocaleDateString('en-CA', {
+      timeZone,
+    });
+    const weekday =
+      ((new Date(`${businessDate}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
+    const now = new Date().toISOString();
+
+    const items: NoticeRecord[] = [];
+
+    const { items: rules } = await this.getReminderRules(ownerId);
+    const activeRules = rules.filter(
+      (r) => r.enabled && r.weekdays.includes(weekday),
+    );
+    for (const rule of activeRules) {
+      let hasCheckInToday = false;
+      try {
+        const res = await this.db.query<{ one: number }>(
+          `SELECT 1 AS one FROM public.check_ins WHERE habit_id=$1 AND owner_id=$2 AND business_date=CURRENT_DATE`,
+          [rule.habitId, ownerId],
+        );
+        hasCheckInToday = res.rows.length > 0;
+      } catch {
+        // PostgreSQL offline: assume no check-in yet (degraded mode)
+      }
+      if (hasCheckInToday) continue;
+
+      const id = `notice-${rule.habitId}-${businessDate}`;
+      items.push({
+        id,
+        kind: 'reminder',
+        title: `Recuerda "${rule.habitName || 'tu hábito'}"`,
+        body: `Hoy toca registrar tu hábito programado a las ${rule.time} (${rule.channel === 'email' ? 'aviso por correo' : 'aviso en la app'}).`,
+        createdAt: now,
+        read: reads.has(id),
+        habitId: rule.habitId,
+      });
+    }
+
+    let activeHabits = 0;
+    let activeHabitNames: string[] = [];
+    try {
+      const res = await this.db.query<{ name: string }>(
+        `SELECT name FROM public.habits WHERE owner_id=$1 AND status='active' ORDER BY created_at DESC`,
+        [ownerId],
+      );
+      activeHabitNames = res.rows.map((r) => r.name);
+      activeHabits = activeHabitNames.length;
+    } catch {
+      activeHabits = rules.length;
+    }
+
+    const systemId = `notice-system-${businessDate}`;
+    items.push({
+      id: systemId,
+      kind: 'system',
+      title: 'Resumen de hábitos activos',
+      body:
+        activeHabitNames.length > 0
+          ? `Tienes ${activeHabitNames.length} hábito(s) activo(s): ${activeHabitNames.slice(0, 5).join(', ')}. Mantén el ritmo y registra tus check-ins del día.`
+          : `Tienes ${activeHabits} hábito(s) activo(s). Mantén el ritmo y registra tus check-ins del día.`,
+      createdAt: now,
+      read: reads.has(systemId),
+    });
+
+    return { items };
+  }
+
+  async setNoticeRead(ownerId: string, body: Record<string, unknown>) {
+    const id = String(body.id || '').trim();
+    const read = body.read;
+    if (!id) throw new ApiError(422, 'NOTICE_ID_REQUIRED');
+    if (read !== true) throw new ApiError(422, 'INVALID_READ');
+
+    const reads = await this.getNoticeReads(ownerId);
+    reads.add(id);
+    this.memoryNoticeReads.set(ownerId, reads);
+
+    const mongo = await this.getMongo();
+    if (mongo) {
+      try {
+        await mongo
+          .collection('notice_reads')
+          .updateOne(
+            { ownerId },
+            { $addToSet: { reads: id }, $set: { ownerId, updatedAt: new Date().toISOString() } },
+            { upsert: true },
+          );
+      } catch {
+        // ignore mongo write failure
+      }
+    }
+
+    // No audit on read state changes to avoid noise in the trail.
+    return { ok: true };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // RF-10.03/04 · Derechos de datos (exportación y eliminación)
+  // ─────────────────────────────────────────────────────────────────────────
+
+  private async persistDataRightsRequest(
+    record: DataRightsRequestRecord,
+  ): Promise<void> {
+    const list = this.memoryDataRights.get(record.ownerId) || [];
+    this.memoryDataRights.set(
+      record.ownerId,
+      [record, ...list.filter((r) => r.id !== record.id)].slice(0, 50),
+    );
+    const mongo = await this.getMongo();
+    if (mongo) {
+      try {
+        await mongo
+          .collection('data_rights_requests')
+          .updateOne(
+            { ownerId: record.ownerId, id: record.id },
+            { $set: record },
+            { upsert: true },
+          );
+      } catch {
+        // ignore mongo write failure
+      }
+    }
+  }
+
+  private async listDataRightsRequestsByOwner(
+    ownerId: string,
+  ): Promise<DataRightsRequestRecord[]> {
+    const mongo = await this.getMongo();
+    if (mongo) {
+      try {
+        const docs = await mongo
+          .collection('data_rights_requests')
+          .find({ ownerId }, { projection: { _id: 0 } })
+          .sort({ requestedAt: -1 })
+          .limit(20)
+          .toArray();
+        if (docs.length > 0)
+          return docs as unknown as DataRightsRequestRecord[];
+      } catch {
+        // fallback to memory
+      }
+    }
+    return (this.memoryDataRights.get(ownerId) || []).slice(0, 20);
+  }
+
+  async requestDataExport(ownerId: string) {
+    const requestedAt = new Date().toISOString();
+    const requestId = randomUUID();
+
+    let profile: Record<string, unknown> | null = null;
+    let habits: Array<Record<string, unknown>> = [];
+    let checkIns: Array<Record<string, unknown>> = [];
+    let dbOk = true;
+
+    try {
+      const [profileRes, habitsRes, checkInsRes] = await Promise.all([
+        this.db.query<Record<string, unknown>>(
+          `SELECT * FROM public.profiles WHERE id=$1`,
+          [ownerId],
+        ),
+        this.db.query<Record<string, unknown>>(
+          `SELECT * FROM public.habits WHERE owner_id=$1 ORDER BY created_at DESC`,
+          [ownerId],
+        ),
+        this.db.query<Record<string, unknown>>(
+          `SELECT *, business_date::text AS business_date FROM public.check_ins WHERE owner_id=$1 ORDER BY business_date DESC LIMIT 500`,
+          [ownerId],
+        ),
+      ]);
+      profile = profileRes.rows[0] || null;
+      habits = habitsRes.rows;
+      checkIns = checkInsRes.rows;
+    } catch {
+      dbOk = false;
+    }
+
+    const evidence = await this.listEvidence(ownerId);
+    const extendedProfile = await this.getExtendedProfile(ownerId);
+
+    if (!dbOk) {
+      const record: DataRightsRequestRecord = {
+        id: requestId,
+        ownerId,
+        kind: 'export',
+        status: 'degraded',
+        requestedAt,
+        updatedAt: requestedAt,
+      };
+      await this.persistDataRightsRequest(record);
+      await this.recordAudit({
+        action: 'DATA_EXPORT_REQUESTED',
+        category: 'security',
+        summary: 'Solicitud de exportación de datos registrada en modo degradado (PostgreSQL no disponible)',
+        ownerId,
+        metadata: { requestId, status: 'degraded' },
+      });
+      return {
+        requestId,
+        status: 'degraded' as const,
+        reason: 'DB_UNAVAILABLE',
+        requestedAt,
+      };
+    }
+
+    const record: DataRightsRequestRecord = {
+      id: requestId,
+      ownerId,
+      kind: 'export',
+      status: 'ready',
+      requestedAt,
+      updatedAt: requestedAt,
+    };
+    await this.persistDataRightsRequest(record);
+    await this.recordAudit({
+      action: 'DATA_EXPORT_REQUESTED',
+      category: 'security',
+      summary: 'Solicitud de exportación de datos generada (RF-10.03)',
+      ownerId,
+      metadata: {
+        requestId,
+        status: 'ready',
+        habitsCount: habits.length,
+        checkInsCount: checkIns.length,
+        evidenceCount: Array.isArray(evidence) ? evidence.length : 0,
+      },
+    });
+
+    return {
+      requestId,
+      status: 'ready' as const,
+      requestedAt,
+      expiresAt: new Date(
+        new Date(requestedAt).getTime() + 24 * 60 * 60 * 1000,
+      ).toISOString(),
+      data: {
+        profile,
+        habits,
+        checkIns,
+        evidence,
+        extendedProfile,
+      },
+    };
+  }
+
+  async requestDataDeletion(ownerId: string, body: Record<string, unknown>) {
+    const reason = String(body.reason || '').trim();
+    if (reason.length < 4) throw new ApiError(422, 'INVALID_REASON');
+
+    const requestedAt = new Date().toISOString();
+    const requestId = randomUUID();
+    const record: DataRightsRequestRecord = {
+      id: requestId,
+      ownerId,
+      kind: 'deletion',
+      status: 'pending',
+      requestedAt,
+      updatedAt: requestedAt,
+    };
+    await this.persistDataRightsRequest(record);
+
+    await this.recordAudit({
+      action: 'DATA_DELETION_REQUESTED',
+      category: 'security',
+      summary: 'Solicitud de eliminación de datos registrada (trazable, sin borrar datos)',
+      ownerId,
+      metadata: { requestId, kind: 'deletion' },
+    });
+
+    return { requestId, status: 'pending' as const, requestedAt };
+  }
+
+  async listDataRightsRequests(ownerId: string) {
+    const records = await this.listDataRightsRequestsByOwner(ownerId);
+    return {
+      items: records.map((r) => ({
+        id: r.id,
+        kind: r.kind,
+        status: r.status,
+        requestedAt: r.requestedAt,
+        updatedAt: r.updatedAt,
+      })),
+    };
+  }
+
   async submitContactForm(body: Record<string, unknown>) {
     const name = String(body.name || '').trim();
     const email = String(body.email || '')
@@ -1802,6 +2400,63 @@ class WorkspaceProtectedController {
   @Post('ai/analyze')
   runAi(@Req() req: TelemetryRequest, @Body() body: Record<string, unknown>) {
     return this.workspace.runGeminiAi(req.telemetryOwner, body);
+  }
+
+  @Get('consents')
+  getConsents(@Req() req: TelemetryRequest) {
+    return this.workspace.getConsents(req.telemetryOwner);
+  }
+
+  @Put('consents')
+  setConsent(
+    @Req() req: TelemetryRequest,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.workspace.setConsent(req.telemetryOwner, body);
+  }
+
+  @Get('reminders')
+  getReminders(@Req() req: TelemetryRequest) {
+    return this.workspace.getReminderRules(req.telemetryOwner);
+  }
+
+  @Put('reminders')
+  upsertReminder(
+    @Req() req: TelemetryRequest,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.workspace.upsertReminderRule(req.telemetryOwner, body);
+  }
+
+  @Get('notices')
+  getNotices(@Req() req: TelemetryRequest) {
+    return this.workspace.getNotices(req.telemetryOwner);
+  }
+
+  @Put('notices')
+  setNoticeRead(
+    @Req() req: TelemetryRequest,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.workspace.setNoticeRead(req.telemetryOwner, body);
+  }
+
+  @Post('data-rights/export')
+  exportData(@Req() req: TelemetryRequest) {
+    return this.workspace.requestDataExport(req.telemetryOwner);
+  }
+
+  @Post('data-rights/deletion')
+  requestDeletion(
+    @Req() req: TelemetryRequest,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.workspace.requestDataDeletion(req.telemetryOwner, body);
+  }
+
+  @Get('data-rights/requests')
+  listDataRights(@Req() req: TelemetryRequest) {
+    return this.workspace.listDataRightsRequests(req.telemetryOwner);
   }
 }
 

@@ -64,6 +64,7 @@ export function HabitsPage() {
 
       {shown.length ? (
         <div className="habit-catalog">
+          <h2 className="sr-only">Lista de hábitos</h2>
           {shown.map((h) => {
             const step =
               h.target >= 1000 ? 1000 : h.target >= 20 ? 5 : 1;

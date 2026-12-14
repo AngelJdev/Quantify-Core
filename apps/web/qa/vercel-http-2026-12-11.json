@@ -1,0 +1,50 @@
+{
+  "checkedAt": "2026-12-11T15:29:58.402Z",
+  "url": "https://quantify-core-pwa.vercel.app",
+  "sourceCommit": "cd0dd7cd2b157d51052942cdc27b74d6b9dfff35",
+  "mode": "Static frontend without API/OIDC build variables",
+  "results": [
+    {
+      "path": "/",
+      "status": 200,
+      "type": "text/html; charset=utf-8",
+      "cache": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "/instalar",
+      "status": 200,
+      "type": "text/html; charset=utf-8",
+      "cache": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "/demo",
+      "status": 200,
+      "type": "text/html; charset=utf-8",
+      "cache": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "/auth/callback",
+      "status": 200,
+      "type": "text/html; charset=utf-8",
+      "cache": "no-store"
+    },
+    {
+      "path": "/manifest.webmanifest",
+      "status": 200,
+      "type": "application/manifest+json; charset=utf-8",
+      "cache": "public, max-age=3600"
+    },
+    {
+      "path": "/sw.js",
+      "status": 200,
+      "type": "application/javascript; charset=utf-8",
+      "cache": "no-cache, no-store, must-revalidate"
+    },
+    {
+      "path": "/api/v1/me",
+      "status": 404,
+      "type": "text/plain; charset=utf-8",
+      "cache": "public, max-age=0, must-revalidate"
+    }
+  ]
+}

@@ -104,13 +104,20 @@ try {
     "Coevaluación del equipo",
   );
   assert.equal(await page.locator(".coeval-pdf-card").count(), 4);
+  assert.equal(await page.locator(".coeval-result-card").count(), 4);
+  await page.locator('[data-result-preview*="Coevaluacion_Resultados_Jesus_Alejandro.pdf"]').first().click();
+  assert.ok(
+    (await page.locator("#coeval-pdf-viewer").getAttribute("src")).includes(
+      "Coevaluacion_Resultados_Jesus_Alejandro.pdf",
+    ),
+  );
   await page.locator('[data-pdf-preview*="Coevaluacion_Francisco.pdf"]').click();
   assert.ok(
     (await page.locator("#coeval-pdf-viewer").getAttribute("src")).includes(
       "Coevaluacion_Francisco.pdf",
     ),
   );
-  console.log("PASS Sección Coevaluación del equipo integrada en Biblioteca");
+  console.log("PASS Sección Coevaluación del equipo (resultados + formatos) integrada en Biblioteca");
 
   // 3. Interactive Coevaluation: 4 profiles & self-evaluation block
   await page.goto(base + "#coevaluacion");
@@ -232,7 +239,15 @@ try {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await noOverflow();
-  console.log("PASS Responsive móvil (390px), tema claro/oscuro y accesibilidad");
+
+  // Verify completed results PDF viewer opens interactively inside #coevaluacion
+  await page.locator('[data-result-preview*="Coevaluacion_Resultados_Angel.pdf"]').click();
+  assert.ok(
+    (await page.locator("#coeval-results-viewer").getAttribute("src")).includes(
+      "Coevaluacion_Resultados_Angel.pdf",
+    ),
+  );
+  console.log("PASS Responsive móvil (390px), tema claro/oscuro, accesibilidad y visor de resultados");
 
   assert.deepEqual(errors, [], "No debe haber errores de consola ni red");
 } finally {

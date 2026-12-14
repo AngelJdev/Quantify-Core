@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-07",
+  "sourceRevision": "c13d07e05615b6079b47a298151569c037e1072e",
+  "scope": "Revisión documental; pruebas de producto no ejecutadas en esta actividad",
+  "documents": [
+    {
+      "file": "Documentacion_API_NestJS.pdf",
+      "title": "Documentación técnica de la API",
+      "pages": 3,
+      "status": "Núcleo local; aceptación y despliegue productivo pendientes"
+    },
+    {
+      "file": "Documentacion_Movil_Flutter.pdf",
+      "title": "Documentación del prototipo móvil",
+      "pages": 3,
+      "status": "Prototipo con acceso REST; iOS y publicación pendientes"
+    },
+    {
+      "file": "Documentacion_PWA_React.pdf",
+      "title": "Documentación de la aplicación web",
+      "pages": 3,
+      "status": "Aplicación local e instalación PWA; despliegue público pendiente"
+    },
+    {
+      "file": "Acta_Cierre_Proyecto_Para_Revision.pdf",
+      "title": "Acta de cierre del proyecto",
+      "pages": 3,
+      "status": "PARA REVISIÓN Y FIRMA · Sin cierre efectivo declarado"
+    },
+    {
+      "file": "Monitoreo_Gantt_y_Observabilidad.pdf",
+      "title": "Nota de monitoreo y evidencias",
+      "pages": 2,
+      "status": "Revisión documental; sin certificación GitLog ni SLA"
+    },
+    {
+      "file": "Guion_Pitch_Para_Grabacion.pdf",
+      "title": "Guion de apoyo para el pitch",
+      "pages": 2,
+      "status": "Guion preparado; no sustituye video oficial ni convocatoria"
+    }
+  ]
+}

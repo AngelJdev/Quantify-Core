@@ -1,4 +1,4 @@
-# ADR-0011: Integración del asistente conversacional Gemini para móvil mediante API NestJS
+# ADR-0012: Integración del asistente conversacional Gemini para móvil mediante API NestJS
 
 - **Estado:** propuesto
 - **Fecha:** 2026-11-26

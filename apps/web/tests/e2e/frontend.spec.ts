@@ -2,7 +2,10 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
 const fixtureId = "22222222-2222-4222-8222-222222222222";
-const out = "qa/evidencias";
+const out = "test-results/frontend-evidence";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("qc_demo_mode", "explicit"));
+});
 test("rutas, temas, reflujo, fuentes y accesibilidad básica", async ({
   page,
 }) => {
@@ -94,6 +97,8 @@ test("rutas, temas, reflujo, fuentes y accesibilidad básica", async ({
     }
   }
   await page.goto("/hoy");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tu rutina, a tu ritmo");
+  await page.evaluate(() => document.fonts.ready);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("DOM.enable");
   await cdp.send("CSS.enable");
@@ -109,7 +114,7 @@ test("rutas, temas, reflujo, fuentes y accesibilidad básica", async ({
     await page.evaluate(
       async () => (await navigator.serviceWorker.getRegistrations()).length,
     ),
-  ).toBe(0);
+  ).toBe(1);
   expect(errors).toEqual([]);
   expect(requests).toEqual([]);
   writeFileSync(
@@ -120,7 +125,7 @@ test("rutas, temas, reflujo, fuentes y accesibilidad básica", async ({
         fonts,
         errors,
         apiOrOidcRequests: requests,
-        serviceWorkers: 0,
+        serviceWorkers: 1,
       },
       null,
       2,
@@ -175,11 +180,11 @@ test("crear, navegar, editar, registrar absoluto y archivar sin perder historia"
     .getByRole("link", { name: "Registrar avance", exact: true })
     .click();
   await page.getByLabel(/Valor acumulado/).fill("10");
-  await page.getByRole("button", { name: "Previsualizar avance" }).click();
+  await page.getByRole("button", { name: "Guardar avance y evidencia" }).click();
   await page.getByLabel(/Valor acumulado/).fill("15");
-  await page.getByRole("button", { name: "Previsualizar avance" }).click();
+  await page.getByRole("button", { name: "Guardar avance y evidencia" }).click();
   await page
-    .getByRole("link", { name: "Ver historial de esta visita" })
+    .getByRole("link", { name: "Ver historial de avances →" })
     .click();
   await expect(page.locator(".history-row")).toHaveCount(1);
   await expect(page.locator(".history-row")).toContainText("15 min");
@@ -224,7 +229,7 @@ test("errores, navegación móvil y teclado", async ({ page }) => {
   await page.goto("/auth");
   await expect(page.locator("input[type=password]")).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Entrar a mi cuenta" }),
+    page.getByRole("button", { name: "Iniciar sesión con Keycloak" }),
   ).toBeEnabled();
   await page.goto("/sesion/vencida");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(

@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("qc_demo_mode", "explicit"));
+});
 
 test("el cristal es opcional, configurable, persistente y accesible por teclado", async ({ page }) => {
   await page.goto("/");

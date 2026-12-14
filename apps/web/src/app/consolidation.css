@@ -76,7 +76,17 @@ textarea {
   min-width: 0;
 }
 
+/* Break words only when a line cannot fit; `anywhere` shrank buttons and tabs letter by letter. */
 main {
+  overflow-wrap: break-word;
+}
+
+/* User-written text (names, notes) may be arbitrarily long: allow breaking at any point. */
+.habit-copy,
+.habit-copy *,
+.qc-habit-card-wrapper h3,
+.form-note,
+.caption {
   overflow-wrap: anywhere;
 }
 
@@ -474,7 +484,7 @@ p {
 
 .qc-heatmap-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 7px;
   margin-top: 10px;
 }
@@ -656,7 +666,7 @@ p {
 }
 
 [data-qc-theme="light"] .qc-tier-badge.tier-oro {
-  color: #b45309;
+  color: #92400e;
 }
 
 .qc-tier-badge.tier-diamante {
@@ -666,7 +676,7 @@ p {
 }
 
 [data-qc-theme="light"] .qc-tier-badge.tier-diamante {
-  color: #0284c7;
+  color: #0369a1;
 }
 
 .qc-xp-pill {
@@ -1220,6 +1230,17 @@ p {
   background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
 }
 
+.qc-chart-enhanced .bar-track span.tier-zero {
+  background: rgba(148, 163, 184, 0.28);
+  border: 1px dashed rgba(148, 163, 184, 0.55);
+  box-shadow: none;
+}
+
+.qc-chart-enhanced .bar-track span.tier-zero i {
+  color: var(--qc-muted);
+  font-size: 10px;
+}
+
 .qc-chart-enhanced .bar-column:hover .qc-bar-fill {
   filter: brightness(1.16);
   transform: scaleX(1.06);
@@ -1557,7 +1578,12 @@ p {
 .qc-day-tile input {
   position: absolute;
   opacity: 0;
-  pointer-events: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  z-index: 1;
+  cursor: pointer;
 }
 
 .qc-day-tile > span.qc-day-initial {
@@ -1572,6 +1598,7 @@ p {
 }
 
 .qc-day-tile .qc-day-short {
+  pointer-events: none;
   font-size: 0.72rem;
   font-weight: 600;
   opacity: 0.85;
@@ -2128,4 +2155,154 @@ th {
   .header-logout-btn span {
     display: none;
   }
+}
+
+.qc-camera-preview {
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  background: rgba(15, 23, 42, 0.35);
+  margin-bottom: 10px;
+}
+
+.qc-camera-video {
+  width: 100%;
+  max-height: 280px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #020617;
+}
+
+.qc-devices-wide {
+  width: 100%;
+  max-width: none;
+}
+
+.qc-pwa-status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  width: 100%;
+}
+
+.qc-pwa-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+}
+
+.qc-pwa-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qc-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--qc-line);
+}
+
+.qc-card-actions > .button,
+.qc-card-actions > a.button {
+  flex: 1 0 auto;
+  width: auto;
+  min-width: fit-content;
+  min-height: 40px;
+  padding: 9px 15px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+@media (max-width: 600px) {
+  .top-actions .qc-level-badge-link,
+  .top-actions .island-profile,
+  .top-actions .header-logout-btn,
+  .top-actions a[aria-label="Ver avisos"] {
+    display: none;
+  }
+  .island-app .top-actions { min-width: 0; }
+}
+@media (max-width: 420px) {
+  .prototype-public > .island-header .island-wordmark > span { display: none; }
+}
+.island-app .header-logout-btn,
+.island-app .sidebar-logout-btn {
+  color: var(--qc-text);
+}
+
+.qc-demo-tools {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--qc-line);
+}
+.qc-demo-tools summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--qc-muted);
+}
+.qc-demo-tools .qc-card-actions {
+  margin-top: 0.5rem;
+}
+
+/* Footer links: comfortable touch targets (WCAG 2.2 AA asks for 24 px, we aim for 44 px). */
+.page-footer a {
+  min-height: 44px;
+  padding-inline: 4px;
+}
+.page-footer {
+  align-items: center;
+  font-size: 12px;
+}
+
+/* "Tu ritmo hoy": tighter tracking made the heading look squeezed on phones. */
+.rhythm-panel h2 {
+  font-size: clamp(30px, 7vw, 40px);
+  letter-spacing: -1px;
+  line-height: 1.12;
+}
+/* Center the weekly chart in the free space instead of leaving one large gap above the level bar. */
+.rhythm-panel .rhythm-week {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Native file picker styled with the existing tokens; it keeps its keyboard and mobile behavior. */
+input[type="file"] {
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 1px dashed var(--qc-line);
+  border-radius: 12px;
+  background: var(--qc-surface);
+  color: var(--qc-muted);
+  font: inherit;
+  font-size: 0.85rem;
+}
+input[type="file"]::file-selector-button {
+  min-height: 36px;
+  margin-right: 12px;
+  padding: 6px 14px;
+  border: 1px solid var(--qc-line);
+  border-radius: 10px;
+  background: var(--qc-surface);
+  color: var(--qc-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+input[type="file"]:hover {
+  border-color: var(--qc-icon-active);
 }

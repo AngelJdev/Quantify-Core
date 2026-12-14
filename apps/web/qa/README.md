@@ -1,5 +1,7 @@
 # Validación de la consolidación frontend
 
+**Continuidad del 11/12/2026:** [pruebas, Lighthouse y publicación Vercel](../docs/continuidad-pwa-2026-12-11.md). Los informes `lighthouse-*.report.html/json` preservan todas las ejecuciones de esta revisión; `vercel-http-2026-12-11.json` conserva rutas, tipos y cabeceras de la URL pública. Los resultados siguientes son históricos.
+
 Revisión posterior del remoto, conflictos resueltos, ADR-0005 y pruebas repetidas: [informe de integración](revision-integracion.md). Los resultados siguientes conservan la evidencia inicial sobre el baseline documental.
 
 Fecha local: 8 de noviembre de 2026, America/Mexico_City. Base: `5591a6ed0994a630ac8641cdac43f0ad7ea85a0b`. Rama: `feature/QUANCORE-42-consolidacion-frontend`, worktree independiente `Quantify-Core-consolidacion-frontend`.

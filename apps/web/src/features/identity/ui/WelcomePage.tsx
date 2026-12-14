@@ -173,6 +173,7 @@ export function WelcomePage() {
             constancia en tu cuenta personal.
           </p>
           <div className="welcome-actions">
+            <Link className="text-link" to="/demo">Explorar dashboard de ejemplo</Link>
             {state.session ? (
               <Link className="button primary" to="/hoy">
                 Ir a mi espacio ({state.profile.displayName}) <span aria-hidden="true">↗</span>

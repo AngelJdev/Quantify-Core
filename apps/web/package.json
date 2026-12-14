@@ -16,8 +16,10 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:deployed": "playwright test --config playwright.deployed.config.ts",
     "test:e2e:connected": "playwright test --config playwright.connected.config.ts",
     "test:e2e:dev": "playwright test --config playwright.dev.config.ts",
+    "test:e2e:push-real": "playwright test --config playwright.push.config.ts",
     "contracts:generate": "node scripts/generate-contracts.mjs",
     "contracts:check": "node scripts/generate-contracts.mjs --check"
   },
@@ -51,6 +53,12 @@
     "typescript-eslint": "8.72.1",
     "vite": "8.3.6",
     "vite-plugin-pwa": "2.0.0",
-    "vitest": "5.1.0"
+    "vitest": "5.1.0",
+    "workbox-cacheable-response": "7.4.1",
+    "workbox-core": "7.4.1",
+    "workbox-expiration": "7.4.1",
+    "workbox-precaching": "7.4.1",
+    "workbox-routing": "7.4.1",
+    "workbox-strategies": "7.4.1"
   }
 }

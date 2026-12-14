@@ -36,6 +36,139 @@ export const COEVAL_MEMBERS = [
   },
 ];
 
+export const COEVAL_COMPLETED_RESULTS = [
+  {
+    id: "angel",
+    evaluatorName: "Ángel de Jesús Baños Tellez",
+    role: "Coordinación y arquitectura · móvil y PWA",
+    initials: "AB",
+    date: "11/12/2026",
+    assignedAverage: "9.67",
+    receivedAverage: "10.00",
+    receivedLevel: "Excelencia y liderazgo",
+    pdfName: "Coevaluacion_Resultados_Angel.pdf",
+    pdfPath: "docs/gestion/coevaluacion/resultados/Coevaluacion_Resultados_Angel.pdf",
+    evaluations: [
+      {
+        peerName: "Francisco García García",
+        score: 10,
+        level: "Excelencia y liderazgo",
+        note: "le falta mas comunicacion",
+      },
+      {
+        peerName: "Al Farias Leyva",
+        score: 10,
+        level: "Excelencia y liderazgo",
+        note: "es muy bueno pero se distrae",
+      },
+      {
+        peerName: "Jesús Alejandro Artiaga Morales",
+        score: 9,
+        level: "Desempeño destacado",
+        note: "es muy buen desarrollador que estudie mas devops",
+      },
+    ],
+  },
+  {
+    id: "francisco",
+    evaluatorName: "Francisco García García",
+    role: "Backend e integración",
+    initials: "FG",
+    date: "11/12/2026",
+    assignedAverage: "9.33",
+    receivedAverage: "9.67",
+    receivedLevel: "Excelencia y liderazgo",
+    pdfName: "Coevaluacion_Resultados_Francisco.pdf",
+    pdfPath: "docs/gestion/coevaluacion/resultados/Coevaluacion_Resultados_Francisco.pdf",
+    evaluations: [
+      {
+        peerName: "Ángel de Jesús Baños Tellez",
+        score: 10,
+        level: "Excelencia y liderazgo",
+        note: "excelente compañero de equipo, gran compromiso y increible responsabilidad.",
+      },
+      {
+        peerName: "Al Farias Leyva",
+        score: 9,
+        level: "Desempeño destacado",
+        note: "trabajador en frontend y gran personal de equipo, destacando en comunicacion, compromiso y responsabilidad.",
+      },
+      {
+        peerName: "Jesús Alejandro Artiaga Morales",
+        score: 9,
+        level: "Desempeño destacado",
+        note: "gran colaborador, tanto en base de datos como en el area estudiantil.",
+      },
+    ],
+  },
+  {
+    id: "al_farias",
+    evaluatorName: "Al Farias Leyva",
+    role: "Frontend y datos",
+    initials: "AF",
+    date: "11/12/2026",
+    assignedAverage: "9.33",
+    receivedAverage: "9.67",
+    receivedLevel: "Excelencia y liderazgo",
+    pdfName: "Coevaluacion_Resultados_Al_Farias.pdf",
+    pdfPath: "docs/gestion/coevaluacion/resultados/Coevaluacion_Resultados_Al_Farias.pdf",
+    evaluations: [
+      {
+        peerName: "Ángel de Jesús Baños Tellez",
+        score: 10,
+        level: "Excelencia y liderazgo",
+        note: "Buen Jefe de equipo, toma de decisiones y reparticion de responsabilidades",
+      },
+      {
+        peerName: "Francisco García García",
+        score: 9,
+        level: "Desempeño destacado",
+        note: "Buena participación dentro de integracion dfel backen del proyecto integrador",
+      },
+      {
+        peerName: "Jesús Alejandro Artiaga Morales",
+        score: 9,
+        level: "Desempeño destacado",
+        note: "Buena dedicación a los datos y analitica del proyecto",
+      },
+    ],
+  },
+  {
+    id: "jesus_alejandro",
+    evaluatorName: "Jesús Alejandro Artiaga Morales",
+    role: "Datos y analítica",
+    initials: "JA",
+    date: "11/12/2026",
+    assignedAverage: "10.00",
+    receivedAverage: "9.00",
+    receivedLevel: "Desempeño destacado",
+    pdfName: "Coevaluacion_Resultados_Jesus_Alejandro.pdf",
+    pdfPath: "docs/gestion/coevaluacion/resultados/Coevaluacion_Resultados_Jesus_Alejandro.pdf",
+    evaluations: [
+      {
+        peerName: "Ángel de Jesús Baños Tellez",
+        score: 10,
+        level: "Excelencia y liderazgo",
+        note: "Fue el lider de equipo, delego de manera proactiva y motivo al equipo a terminar nuestras tareas de manera exitosa",
+      },
+      {
+        peerName: "Francisco García García",
+        score: 10,
+        level: "Excelencia y liderazgo",
+        note: "El backend tiene las funcionalidades que se esperaban y funcionan a la perfeccion, ademas de una optimizacion bastante buena",
+      },
+      {
+        peerName: "Al Farias Leyva",
+        score: 10,
+        level: "Excelencia y liderazgo",
+        note: "Frontend bastante limpio, bonito, animaciones increibles ademas de ese liquid glass que nos encanto a todo el equipo",
+      },
+    ],
+  },
+];
+
+export const COEVAL_TEAM_GLOBAL_AVERAGE = "9.58";
+
 export const COEVAL_CRITERIA = [
   {
     title: "Responsabilidad y cumplimiento",
@@ -349,6 +482,105 @@ function triggerDownload(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
+export function renderCompletedResultsBlock({ includeOwnViewer = false } = {}) {
+  const first = COEVAL_COMPLETED_RESULTS[0];
+  return `
+    <div class="coeval-island" id="coeval-resultados-oficiales">
+      <div class="coeval-header-bar">
+        <div>
+          <span class="eyebrow">RESULTADOS OFICIALES · CORTE 11/12/2026</span>
+          <h3 style="margin-bottom:6px;">Evaluaciones contestadas del equipo Nexus Core</h3>
+          <p style="margin:0;color:var(--muted);max-width:68ch;">
+            Consulta las cuatro evaluaciones cruzadas emitidas el 11/12/2026, el promedio recibido por cada integrante y sus documentos PDF originales.
+          </p>
+        </div>
+        <span class="coeval-score-badge tier-top">Promedio global: ${COEVAL_TEAM_GLOBAL_AVERAGE} / 10 (12 evaluaciones)</span>
+      </div>
+
+      <div class="coeval-summary-strip" aria-label="Promedio recibido por integrante">
+        ${COEVAL_COMPLETED_RESULTS.map(
+          (item) => `
+          <div class="coeval-summary-chip">
+            <span class="coeval-summary-name">${esc(item.evaluatorName)}</span>
+            <strong class="coeval-summary-score">${esc(item.receivedAverage)} / 10</strong>
+            <span class="coeval-summary-meta">Recibido · ${esc(item.receivedLevel)}</span>
+          </div>
+        `,
+        ).join("")}
+      </div>
+
+      <div class="coeval-results-grid">
+        ${COEVAL_COMPLETED_RESULTS.map(
+          (item, idx) => `
+          <article class="coeval-result-card" data-result-card="${esc(item.id)}">
+            <div class="coeval-peer-head">
+              <div class="coeval-peer-identity">
+                <span class="coeval-avatar" aria-hidden="true">${esc(item.initials)}</span>
+                <div>
+                  <strong style="display:block;font-size:15px;">${esc(item.evaluatorName)}</strong>
+                  <span style="font-size:12.5px;color:var(--muted);">${esc(item.role)} · ${esc(item.date)}</span>
+                </div>
+              </div>
+              <span class="coeval-score-badge tier-top">Promedio emitido: ${esc(item.assignedAverage)} / 10</span>
+            </div>
+
+            <ul class="coeval-result-list">
+              ${item.evaluations
+                .map(
+                  (ev) => `
+                <li class="coeval-result-item">
+                  <div class="coeval-result-item-head">
+                    <strong>${esc(ev.peerName)}</strong>
+                    <span class="coeval-mini-score">${ev.score} / 10</span>
+                  </div>
+                  <p class="coeval-result-note">${esc(ev.note)}</p>
+                </li>
+              `,
+                )
+                .join("")}
+            </ul>
+
+            <div class="coeval-pdf-card-actions">
+              <button
+                type="button"
+                class="coeval-result-preview-btn"
+                data-result-preview="${esc(item.pdfPath)}"
+                data-result-title="${esc(item.pdfName)}"
+                aria-pressed="false"
+              >Ver PDF</button>
+              <a class="button" href="${esc(item.pdfPath)}" target="_blank" rel="noopener">Abrir ↗</a>
+              <a class="button primary" href="${esc(item.pdfPath)}" download="${esc(item.pdfName)}">Descargar PDF</a>
+            </div>
+          </article>
+        `,
+        ).join("")}
+      </div>
+
+      ${
+        includeOwnViewer
+          ? `
+        <div id="coeval-results-viewer-box" style="margin-top:18px;display:none;gap:10px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+            <strong id="coeval-results-preview-label">Vista previa de resultados: ${esc(first.pdfName)}</strong>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+              <a id="coeval-results-preview-open" href="${esc(first.pdfPath)}" target="_blank" rel="noopener">Abrir PDF en pestaña nueva ↗</a>
+              <button type="button" id="coeval-results-viewer-close">Ocultar visor</button>
+            </div>
+          </div>
+          <iframe
+            id="coeval-results-viewer"
+            class="coeval-pdf-viewer"
+            title="Visor de resultados oficiales de coevaluación"
+            loading="lazy"
+          ></iframe>
+        </div>
+      `
+          : ""
+      }
+    </div>
+  `;
+}
+
 // --- Biblioteca Documental: Sección Coevaluación del equipo ---
 export function renderLibraryCoevaluationSection() {
   return `
@@ -359,17 +591,19 @@ export function renderLibraryCoevaluationSection() {
           <span class="eyebrow">GESTIÓN DE EQUIPO · NEXUS CORE</span>
           <h2 id="coeval-lib-title" style="margin-bottom:8px;">Coevaluación del equipo</h2>
           <p style="margin:0;color:var(--muted);max-width:68ch;">
-            Actividad interna de evaluación entre los cuatro integrantes de Nexus Core sobre desempeño técnico, responsabilidad, colaboración e iniciativa. Los formatos publicados están sin contestar y la evaluación interactiva guarda tus avances únicamente en tu navegador.
+            Consulta los resultados oficiales entregados el 11/12/2026 por los cuatro integrantes de Nexus Core, así como los formatos base sin contestar y el evaluador interactivo en navegador.
           </p>
         </div>
         <a class="button primary" href="#coevaluacion">Abrir evaluación interactiva →</a>
       </div>
     </div>
 
+    ${renderCompletedResultsBlock({ includeOwnViewer: false })}
+
     <div class="coeval-island">
       <h3>Integrantes y formatos individuales (sin contestar)</h3>
       <p style="color:var(--muted);margin-bottom:14px;">
-        Descarga el formato PDF rellenable correspondiente a tu perfil o previsualízalo directamente en el visor integrado.
+        Descarga el formato PDF rellenable correspondiente a tu perfil o previsualiza cualquier documento (formato base o resultado contestado) en el visor integrado.
       </p>
       <div class="coeval-pdf-grid">
         ${COEVAL_MEMBERS.map(
@@ -440,18 +674,23 @@ export function wireLibraryCoevaluation(container) {
   const viewer = container.querySelector("#coeval-pdf-viewer");
   const label = container.querySelector("#coeval-preview-label");
   const openLink = container.querySelector("#coeval-preview-open");
-  const buttons = container.querySelectorAll("[data-pdf-preview]");
-  if (!viewer || !buttons.length) return;
+  const templateButtons = container.querySelectorAll("[data-pdf-preview]");
+  const resultButtons = container.querySelectorAll("[data-result-preview]");
+  if (!viewer || (!templateButtons.length && !resultButtons.length)) return;
 
-  for (const btn of buttons) {
+  const allButtons = [...templateButtons, ...resultButtons];
+  for (const btn of allButtons) {
     btn.addEventListener("click", () => {
-      const src = btn.dataset.pdfPreview;
-      const title = btn.dataset.pdfTitle;
+      const src = btn.dataset.pdfPreview || btn.dataset.resultPreview;
+      const title = btn.dataset.pdfTitle || btn.dataset.resultTitle;
       viewer.src = src;
       if (label) label.textContent = "Vista previa: " + title;
       if (openLink) openLink.href = src;
-      for (const b of buttons) {
+      for (const b of allButtons) {
         b.setAttribute("aria-pressed", String(b === btn));
+      }
+      if (btn.dataset.resultPreview) {
+        viewer.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
     });
   }
@@ -667,6 +906,8 @@ export function mountCoevaluation(main) {
             </span>
           </div>
         </section>
+
+        ${renderCompletedResultsBlock({ includeOwnViewer: true })}
       </div>
     `;
 
@@ -786,6 +1027,35 @@ export function mountCoevaluation(main) {
       statusMessage = `JSON exportado: ${filename}`;
       const statusEl = main.querySelector("#coeval-status");
       if (statusEl) statusEl.textContent = statusMessage;
+    });
+
+    // Wire completed results PDF viewer buttons
+    const resBox = main.querySelector("#coeval-results-viewer-box");
+    const resViewer = main.querySelector("#coeval-results-viewer");
+    const resLabel = main.querySelector("#coeval-results-preview-label");
+    const resOpen = main.querySelector("#coeval-results-preview-open");
+    const resClose = main.querySelector("#coeval-results-viewer-close");
+    const resBtns = main.querySelectorAll("[data-result-preview]");
+    for (const btn of resBtns) {
+      btn.addEventListener("click", () => {
+        const src = btn.dataset.resultPreview;
+        const title = btn.dataset.resultTitle;
+        if (resBox) resBox.style.display = "grid";
+        if (resViewer && src) resViewer.src = src;
+        if (resLabel && title) resLabel.textContent = "Vista previa de resultados: " + title;
+        if (resOpen && src) resOpen.href = src;
+        for (const b of resBtns) {
+          b.setAttribute("aria-pressed", String(b === btn));
+        }
+        resViewer?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    }
+    resClose?.addEventListener("click", () => {
+      if (resBox) resBox.style.display = "none";
+      if (resViewer) resViewer.removeAttribute("src");
+      for (const b of resBtns) {
+        b.setAttribute("aria-pressed", "false");
+      }
     });
   }
 

@@ -1,0 +1,17 @@
+{
+  "name": "@quantify-core/push-demo",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Emisor local de demostracion de Web Push (VAPID). No forma parte de la PWA ni de la API.",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0 <25"
+  },
+  "scripts": {
+    "keys": "node keys.mjs",
+    "send": "node send.mjs"
+  },
+  "dependencies": {
+    "web-push": "4.0.0"
+  }
+}
