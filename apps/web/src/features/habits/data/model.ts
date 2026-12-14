@@ -31,6 +31,7 @@ export type HabitDraft = {
   intention: string;
   color: HabitView["color"];
   icon: IconName;
+  sharedWithFriends?: boolean;
 };
 export function toHabitView(h: DemoHabit): HabitView {
   return {

@@ -10,11 +10,13 @@ import {
   apiListDataRightsRequests,
   apiRequestDataDeletion,
   apiSetConsent,
+  apiUpdateSocialProfile,
   resizeImageToDataUrl,
 } from "@/shared/api/client";
 import type { ConsentRecord, DataRightsRequestRecord } from "@/shared/api/schema";
 import type { ConsentPurpose } from "@/shared/api/ports";
 import { evaluateAllAchievements } from "@/features/achievements/data/achievements";
+import { BANNER_PRESETS, getBannerStyle } from "@/features/social/data/banners";
 import {
   activatePushNotifications,
   cancelPushSubscription,
@@ -51,6 +53,20 @@ export function ProfilePage() {
   const [pairingCode, setPairingCode] = useState("QC-2026");
   const [avatarPreview, setAvatarPreview] = useState<string | undefined>(
     state.profile.avatarDataUrl,
+  );
+  const [bannerPreset, setBannerPreset] = useState<string>(
+    state.profile.bannerPreset || "aurora-obsidian",
+  );
+  const [bannerCustomUrl, setBannerCustomUrl] = useState<string | undefined>(
+    state.profile.bannerCustomUrl,
+  );
+  const [showcaseBadges, setShowcaseBadges] = useState<
+    Array<{ id: string; title: string; icon: string }>
+  >(state.profile.showcaseBadges || []);
+  const [socialSaving, setSocialSaving] = useState(false);
+  const profileBadgesSummary = useMemo(
+    () => evaluateAllAchievements(state, habits),
+    [state, habits],
   );
   const [consents, setConsents] = useState<ConsentRecord[]>([]);
   const [rightsRequests, setRightsRequests] = useState<DataRightsRequestRecord[]>([]);
@@ -442,6 +458,204 @@ export function ProfilePage() {
                     Iniciar sesión
                   </Link>
                 )}
+              </div>
+            </section>
+
+            <section className="card" style={{ marginTop: "1rem" }}>
+              <div className="social-section-head">
+                <div>
+                  <h3>Banner, medallas y tarjeta social</h3>
+                  <p className="field-hint">
+                    Personaliza cómo te ven tus amigos en el muro, el ranking y
+                    al abrir tu perfil.
+                  </p>
+                </div>
+                <Link to="/amigos" className="button">
+                  Ir a Amigos
+                </Link>
+              </div>
+
+              <div
+                className="social-hero-banner"
+                style={{
+                  ...getBannerStyle(bannerPreset, bannerCustomUrl),
+                  borderRadius: "14px",
+                  marginTop: "0.75rem",
+                  minHeight: "110px",
+                }}
+              >
+                <div className="social-hero-banner-actions">
+                  {state.profile.friendCode ? (
+                    <span className="social-code-pill">
+                      Código: <strong>{state.profile.friendCode}</strong>
+                    </span>
+                  ) : null}
+                  <span className="social-code-pill">
+                    🔥 Mejor racha: {state.profile.bestStreak ?? 0} días
+                  </span>
+                </div>
+              </div>
+
+              <div style={{ marginTop: "1rem" }}>
+                <span className="field-hint">Estilo de banner</span>
+                <div className="profile-banner-picker">
+                  {BANNER_PRESETS.map((preset) => {
+                    const active = bannerPreset === preset.id && !bannerCustomUrl;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        className={
+                          active
+                            ? "profile-banner-option active"
+                            : "profile-banner-option"
+                        }
+                        onClick={() => {
+                          setBannerPreset(preset.id);
+                          setBannerCustomUrl(undefined);
+                        }}
+                      >
+                        <span
+                          className="profile-banner-swatch"
+                          style={{ backgroundImage: preset.gradient }}
+                        />
+                        <span>{preset.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div style={{ marginTop: "1rem" }}>
+                <label htmlFor="profile-banner-upload">
+                  O sube un banner personalizado (imagen)
+                </label>
+                <div style={{ display: "flex", gap: "10px", alignItems: "center", marginTop: "6px" }}>
+                  <input
+                    id="profile-banner-upload"
+                    type="file"
+                    accept="image/*"
+                    onChange={async (e: ChangeEvent<HTMLInputElement>) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      try {
+                        const resized = await resizeImageToDataUrl(file, 900, 0.76);
+                        setBannerCustomUrl(resized);
+                        setMessage("Vista previa de banner lista. Guarda para aplicar.");
+                      } catch (err) {
+                        setMessage(
+                          err instanceof Error
+                            ? err.message
+                            : "No se pudo procesar la imagen de banner.",
+                        );
+                      }
+                    }}
+                  />
+                  {bannerCustomUrl ? (
+                    <button
+                      type="button"
+                      className="button"
+                      onClick={() => setBannerCustomUrl(undefined)}
+                    >
+                      Quitar imagen
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
+              <div style={{ marginTop: "1rem" }}>
+                <span className="field-hint">
+                  Medallas destacadas en tu perfil ({showcaseBadges.length}/4)
+                </span>
+                <div className="profile-badges-picker">
+                  {profileBadgesSummary.items
+                    .filter((a) => a.unlocked)
+                    .map((ach) => {
+                      const selected = showcaseBadges.some((b) => b.id === ach.id);
+                      return (
+                        <button
+                          key={ach.id}
+                          type="button"
+                          className={
+                            selected
+                              ? "profile-badge-toggle active"
+                              : "profile-badge-toggle"
+                          }
+                          aria-pressed={selected}
+                          onClick={() => {
+                            setShowcaseBadges((prev) => {
+                              if (prev.some((b) => b.id === ach.id)) {
+                                return prev.filter((b) => b.id !== ach.id);
+                              }
+                              if (prev.length >= 4) {
+                                return [
+                                  ...prev.slice(1),
+                                  { id: ach.id, title: ach.title, icon: ach.iconSymbol },
+                                ];
+                              }
+                              return [
+                                ...prev,
+                                { id: ach.id, title: ach.title, icon: ach.iconSymbol },
+                              ];
+                            });
+                          }}
+                        >
+                          <span>{ach.iconSymbol}</span>
+                          <span>{ach.title}</span>
+                        </button>
+                      );
+                    })}
+                  {profileBadgesSummary.items.every((a) => !a.unlocked) ? (
+                    <p className="field-hint">
+                      Completa hábitos para desbloquear medallas y destacarlas aquí.
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+
+              <div style={{ marginTop: "1rem", display: "flex", justifyContent: "flex-end" }}>
+                <button
+                  type="button"
+                  className="button primary"
+                  disabled={socialSaving}
+                  onClick={async () => {
+                    setSocialSaving(true);
+                    setMessage("");
+                    try {
+                      await updateProfilePreferences({
+                        bannerPreset,
+                        bannerCustomUrl,
+                        showcaseBadges,
+                        bestStreak: state.profile.bestStreak ?? 0,
+                      });
+                      if (state.session) {
+                        await apiUpdateSocialProfile({
+                          displayName: state.profile.displayName,
+                          avatarDataUrl:
+                            avatarPreview ?? state.profile.avatarDataUrl ?? null,
+                          bio: state.profile.bio,
+                          bannerPreset,
+                          bannerCustomUrl: bannerCustomUrl ?? null,
+                          showcaseBadges,
+                          bestStreak: state.profile.bestStreak ?? 0,
+                          xpTotal: profileBadgesSummary.totalPoints,
+                          level: profileBadgesSummary.level,
+                        });
+                      }
+                      setMessage("Banner y medallas sociales guardados.");
+                    } catch (err) {
+                      setMessage(
+                        err instanceof Error
+                          ? err.message
+                          : "No se pudo guardar la personalización social.",
+                      );
+                    } finally {
+                      setSocialSaving(false);
+                    }
+                  }}
+                >
+                  {socialSaving ? "Guardando..." : "Guardar personalización social"}
+                </button>
               </div>
             </section>
           </div>

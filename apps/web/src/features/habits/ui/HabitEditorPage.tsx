@@ -153,6 +153,7 @@ function Editor({
     icon: habit?.icon ?? "habitos",
   });
   const draftStorageKey = `qc:habit-draft:${sessionSubject}:${habit?.id || "new"}`;
+  const { sharedHabitIds: editorSharedHabitIds } = useDemo();
   const [saveAttempt, setSaveAttempt] = useState<StoredHabitDraft["attempt"]>(null);
   const [restoredDraftKey, setRestoredDraftKey] = useState<string | null>(null);
   const [draftSaved, setDraftSaved] = useState(false);
@@ -337,6 +338,30 @@ function Editor({
               </select>
             </div>
           </div>
+
+          <label className="habit-share-card" htmlFor="habit-share-friends">
+            <input
+              id="habit-share-friends"
+              type="checkbox"
+              checked={
+                draft.sharedWithFriends ??
+                (habit ? editorSharedHabitIds.includes(habit.id) : false)
+              }
+              onChange={(e) =>
+                updateDraft({
+                  ...draft,
+                  sharedWithFriends: e.target.checked,
+                })
+              }
+            />
+            <span>
+              <strong>Compartir avance con amigos</strong>
+              <span className="field-hint" style={{ display: "block", marginTop: "2px" }}>
+                Desactivado por defecto. Si lo activas, tus amigos aceptados
+                podrán ver este hábito y su progreso diario en tu perfil social.
+              </span>
+            </span>
+          </label>
 
           <fieldset
             className="qc-days-fieldset"
