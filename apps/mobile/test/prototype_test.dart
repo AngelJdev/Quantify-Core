@@ -2,12 +2,29 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quantify_mobile/main.dart' as entry;
 import 'package:quantify_mobile/prototype/prototype_app.dart';
 import 'package:quantify_mobile/prototype/design.dart';
 import 'package:quantify_mobile/prototype/state.dart';
 
 void main() {
-  testWidgets('Q revela el nombre antes de abrir bienvenida y no se repite', (
+  testWidgets('la entrada principal lib/main.dart arranca con splash screen animado', (
+    tester,
+  ) async {
+    entry.main();
+    await tester.pump();
+    final app = tester.widget<MobilePrototypeApp>(
+      find.byType(MobilePrototypeApp),
+    );
+    expect(app.showSplash, isTrue);
+    expect(find.byType(PrototypeLaunch), findsOneWidget);
+    expect(find.byType(QMark), findsOneWidget);
+    expect(find.text('DEMO LOCAL'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('Q revela QUANTIFY y V2.0 debajo antes de abrir bienvenida y no se repite', (
     tester,
   ) async {
     final firstFrame = Completer<void>();
@@ -17,32 +34,41 @@ void main() {
     // A slow engine must not use up the wordmark animation behind Android's splash.
     await tester.pump(const Duration(seconds: 3));
     expect(find.text('UANTIFY'), findsNothing);
+    expect(find.text('V2.0'), findsNothing);
     expect(find.byType(PrototypeWelcome), findsNothing);
     firstFrame.complete();
     await tester.pump();
     await tester.pump();
     expect(find.byType(QMark), findsOneWidget);
     expect(find.text('UANTIFY'), findsNothing);
+    expect(find.text('V2.0'), findsNothing);
     final initialCenter = tester.getCenter(find.byType(QMark));
     expect(find.byType(PrototypeWelcome), findsNothing);
     await tester.pump(const Duration(milliseconds: 1200));
     expect(find.text('UANTIFY'), findsOneWidget);
+    expect(find.text('V2.0'), findsNothing);
     final partialWidth = tester
         .getSize(find.byKey(const ValueKey('splash-name-reveal')))
         .width;
     expect(tester.getCenter(find.byType(QMark)).dx, lessThan(initialCenter.dx));
     expect(find.byType(PrototypeWelcome), findsNothing);
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 600));
     expect(
       tester.getSize(find.byKey(const ValueKey('splash-name-reveal'))).width,
       greaterThan(partialWidth),
     );
+    expect(find.text('V2.0'), findsOneWidget);
+    expect(
+      tester.getCenter(find.text('V2.0')).dy,
+      greaterThan(tester.getCenter(find.text('UANTIFY')).dy),
+    );
     expect(find.byType(PrototypeWelcome), findsNothing);
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 850));
     await tester.pump();
-    // The completed wordmark stays on screen while welcome fades in.
+    // The completed wordmark + V2.0 stay on screen while welcome fades in.
     expect(find.byType(PrototypeWelcome), findsOneWidget);
     expect(find.byType(PrototypeLaunch), findsOneWidget);
+    expect(find.text('V2.0'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 250));
     final exit = tester.widget<FadeTransition>(
       find
@@ -65,15 +91,53 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('movimiento reducido omite la espera de entrada', (tester) async {
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    await tester.pumpWidget(const MobilePrototypeApp(showSplash: true));
+  testWidgets(
+    'escala de animación del sistema en 0 conserva animación fluida Q -> QUANTIFY -> V2.0',
+    (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpWidget(
+        MobilePrototypeApp(showSplash: true, firstFrameReady: Future.value()),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(PrototypeLaunch), findsOneWidget);
+      expect(find.text('UANTIFY'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 1200));
+      expect(find.text('UANTIFY'), findsOneWidget);
+      expect(find.text('V2.0'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(find.text('V2.0'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 1400));
+      await tester.pumpAndSettle();
+      expect(find.byType(PrototypeLaunch), findsNothing);
+      expect(find.byType(PrototypeWelcome), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('ajuste interno de movimiento reducido muestra QUANTIFY V2.0 estático breve', (tester) async {
+    await tester.pumpWidget(
+      MobilePrototypeApp(
+        showSplash: true,
+        initialSettings: const VisualSettings(reducedMotion: true),
+        firstFrameReady: Future.value(),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(PrototypeLaunch), findsOneWidget);
+    expect(find.text('UANTIFY'), findsOneWidget);
+    expect(find.text('V2.0'), findsOneWidget);
+    expect(find.byType(PrototypeWelcome), findsNothing);
+    await tester.pump(const Duration(milliseconds: 950));
     await tester.pump();
     expect(find.byType(PrototypeWelcome), findsOneWidget);
     expect(find.byType(PrototypeLaunch), findsNothing);
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('apariencia cambia el tema y desactiva el desenfoque en vivo', (
@@ -189,7 +253,10 @@ void main() {
       expect(find.text('Observa tu constancia'), findsOneWidget);
       await tester.tap(find.text('IA hábitos'));
       await tester.pumpAndSettle();
-      expect(find.text('Aquí irá tu asistente.'), findsOneWidget);
+      expect(
+        find.text('Asistente disponible en modo conectado.'),
+        findsOneWidget,
+      );
       await tester.ensureVisible(find.text('Crear hábito manualmente'));
       await tester.tap(find.text('Crear hábito manualmente'));
       await tester.pumpAndSettle();

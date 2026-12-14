@@ -16,6 +16,8 @@ function type(schema) {
     return name;
   }
   if (schema.enum) return schema.enum.map((v) => JSON.stringify(v)).join(" | ");
+  if (Array.isArray(schema.anyOf))
+    return schema.anyOf.map((v) => type(v)).join(" | ");
   if (Array.isArray(schema.type))
     return schema.type.map((t) => type({ ...schema, type: t })).join(" | ");
   if (schema.type === "null") return "null";

@@ -22,5 +22,6 @@ WORKDIR /app/services/api
 COPY --from=build --chown=node:node /app/services/api/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/services/api/build ./build
 COPY --from=build --chown=node:node /app/packages/contracts /app/packages/contracts
+COPY --chown=node:node services/api/db ./db
 USER node
 CMD ["node", "build/src/main.js"]

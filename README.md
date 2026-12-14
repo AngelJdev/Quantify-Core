@@ -39,6 +39,7 @@ El **[Centro del proyecto](https://angeljdev.github.io/Quantify-Core/)** reúne 
 - [Examen de arquitectura — Plano interactivo](https://angeljdev.github.io/Quantify-Core/docs/examen/index.html)
 - [Coevaluación del equipo — Resultados oficiales (11/12/2026), evaluación interactiva y formatos PDF](https://angeljdev.github.io/Quantify-Core/#coevaluacion)
 - [Acta de cierre de versión — Expediente firmado QC-REL-11 en GitHub Pages](https://angeljdev.github.io/Quantify-Core/#acta-cierre) ([PDF directo](docs/gestion/Acta_Cierre_Version_Firmada.pdf))
+- [Aplicación móvil en línea (Appetize.io)](https://appetize.io/app/b_3zbsnf2vdatzzi6cuwalrzdh7m) · [Guía móvil](apps/mobile/README.md)
 
 ## Documentación para desarrollar
 

@@ -1,21 +1,31 @@
 # Aplicación móvil
 
-## Conexión REST, sesión persistente y Google · 25/11/2026
+## Demostración interactiva en Appetize.io · 08/12/2026
 
-Al compilar `lib/main_prototype.dart` con `API_BASE_URL` válido (HTTPS o `http://localhost:3000/api/v1` en debug con `OIDC_USB_DEBUG=true`) e iniciar sesión con Keycloak o Google, la app opera en modo conectado (`lib/api/mobile_api.dart`) contra `services/api` sin mezclar fixtures de demostración:
+La aplicación móvil Flutter puede probarse directamente desde el navegador en un emulador Android mediante **Appetize.io**:
 
-- **Sesión persistente y Google IdP:** `MobileSession` persiste tokens de forma cifrada mediante `flutter_secure_storage` (Keystore en Android con `allowBackup="false"` en `AndroidManifest.xml`), renueva automáticamente el `accessToken` con `refreshToken` antes de vencer o ante un primer `401`, y soporta **Continuar con Google** mediante `kc_idp_hint=google` en Custom Tab (`ADR-0010`). Facebook y Apple ID permanecen deshabilitados bajo «Próximamente».
-- **Configuración de Google en Keycloak local:** definir `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` en `infrastructure/docker/.env.local` (ignorado por Git) y ejecutar `node scripts/configure-mobile-identity.mjs --apply-local`. El script además garantiza el rol por defecto `user` en el realm `quantify`.
+- **Enlace público:** [Quantify Core en Appetize.io](https://appetize.io/app/b_3zbsnf2vdatzzi6cuwalrzdh7m)
+- **Artefacto subido:** `app-release.apk` universal (`arm64-v8a`, `armeabi-v7a`, `x86_64`), compilado desde la entrada principal `lib/main.dart` (`flutter build apk --release --target lib/main.dart`).
+- **Alcance verificado en esta publicación:** splash animado Quantify V2.0, identidad Liquid Glass (claro/oscuro, efectos ligeros, alto contraste y movimiento reducido), bienvenida con acceso a **Explorar demostración**, navegación de cuatro destinos (**Hoy**, **Progreso**, **IA hábitos**, **Perfil**), creación/edición local de hábitos y vista de proveedores de acceso (Keycloak, Google y Facebook).
+- **Límite explícito:** esta compilación inicial en Appetize.io se genera en modo demostración sin `API_BASE_URL` para operar de forma autónoma sin dependencias locales; para conexión HTTPS en vivo a PostgreSQL, Keycloak y Gemini consultar la [guía de despliegue en Railway](../../infrastructure/deployment/railway/README.md).
+
+## Conexión REST, sesión persistente, Google y Facebook · 08/12/2026
+
+Al ejecutar `lib/main.dart` (entrada principal por defecto; `lib/main_prototype.dart` se conserva como alias compatible) con `API_BASE_URL` válido (HTTPS o `http://localhost:3000/api/v1` en debug con `OIDC_USB_DEBUG=true`) e iniciar sesión con Keycloak, Google o Facebook, la app muestra el splash animado de Quantify y opera en modo conectado (`lib/api/mobile_api.dart`) contra `services/api` sin mezclar fixtures de demostración:
+
+- **Sesión persistente, animaciones de acceso y proveedores Google/Facebook IdP:** `MobileSession` persiste tokens de forma cifrada mediante `flutter_secure_storage` (Keystore en Android con `allowBackup="false"` en `AndroidManifest.xml`), renueva automáticamente el `accessToken` con `refreshToken` antes de vencer o ante un primer `401`, y soporta **Continuar con Google** (`kc_idp_hint=google`, `ADR-0010`) y **Continuar con Facebook** (`kc_idp_hint=facebook`) en Custom Tab. El flujo de acceso incorpora transición deslizada suave entre bienvenida y selección de proveedor, splashes animados de 2 segundos con giro de 360° para Keycloak (*Conectando con Keycloak*), registro (*Cargando*), Google (*Conectando con el servicio*) y Facebook (*Conectando con Facebook*), estado de espera con reconexión automática y botón *Regresar* cuando no hay conexión a internet, y un splash animado de bienvenida al iniciar sesión o registrarse con el nombre de usuario y su avatar o foto (`picture` OIDC de Google o Facebook). Si se compila con `--dart-define=FACEBOOK_IDP_ENABLED=false`, Facebook pasa a estado deshabilitado bajo «Próximamente»; Apple ID permanece deshabilitado bajo «Próximamente».
+- **Configuración de Google y Facebook en Keycloak local:** definir `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` y/o `FACEBOOK_APP_ID`/`FACEBOOK_APP_SECRET` en `infrastructure/docker/.env.local` (ignorado por Git) y ejecutar `node scripts/configure-mobile-identity.mjs --apply-local`. El script además garantiza el rol por defecto `user`, fija `prompt=select_account` en Google (junto con `prompt=login` desde móvil), configura Facebook con `trustEmail: false`, `storeToken: false`, `firstBrokerLoginFlowAlias: 'first broker login'` y `fetchedFields: 'picture.type(large)'`, registra el atributo `picture` en el User Profile de Keycloak 26 y configura los mappers `google-picture` y `facebook-picture` (`syncMode: FORCE`) para incluir la foto de perfil en el `id_token`. En Meta for Developers debe registrarse el Redirect URI exacto del broker (`http://localhost:8180/realms/quantify/broker/facebook/endpoint` en desarrollo USB en Modo Desarrollo, o `https://<host-keycloak>/realms/quantify/broker/facebook/endpoint` en HTTPS).
 - **Migración entre PCs sin PostgreSQL local:** Docker levanta `postgres:18.6` automáticamente; usa `node scripts/dev-base.mjs db-export` para generar un respaldo SQL de datos en `infrastructure/docker/backups/` (ignorado por Git) y `node scripts/dev-base.mjs db-import <archivo.sql>` en la máquina destino después de `up` + `docker-migrate`.
 - **Perfil propio:** consulta `GET /api/v1/me` y, si aún no existe fila en `profiles` (`403`), ejecuta autoprovisión idempotente con `POST /api/v1/me` (`Idempotency-Key` UUIDv4). Desde Perfil se puede elegir la zona horaria IANA para alta de nuevos hábitos.
 - **Hábitos personales:** lista (`GET /habits`) con filtros Activos / En pausa / Archivados, crea (`POST /habits`) y actualiza/pausa/archiva (`PATCH /habits/:id` con `If-Match` fuerte y vigencia futura `effectiveFrom`), mostrando además métricas confirmadas (`GET /habits/:id/metrics`).
 - **Avances diarios y progreso:** consulta historial reciente (`GET /habits/:id/check-ins`), permite registrar/corregir Hoy o días recientes elegibles (`POST /habits/:id/check-ins` con `expectedVersion` y motivo auditable), y muestra `GET /me/dashboard/trends` junto con `GET /me/dashboard/progress` en Progreso.
+- **Asistente conversacional Gemini (`ADR-0012`):** en **IA hábitos**, verifica y actualiza consentimiento explícito revocable (`GET` y `POST /me/assistant-consent`), envía hasta 10 turnos recientes en memoria (`POST /assistant/messages`) con opción de compartir o no el resumen mínimo de hábitos propios, presenta borradores revisables sin guardar, permite editarlos en `HabitEditor`, descartarlos sin escritura o confirmarlos de forma idempotente vía `POST /habits`, y mantiene siempre visible la creación manual. `GEMINI_API_KEY` reside únicamente en el servidor (`infrastructure/docker/.env.local`).
 
-Sin `API_BASE_URL` o al entrar por «Explorar demostración», el prototipo conserva el dashboard local de ejemplo; al compilar con `API_BASE_URL` configurado, la bienvenida prioriza el acceso con Keycloak y oculta el recorrido de demostración sin base de datos. Siguen pendientes cola offline, notificaciones, asistente IA conectado, Facebook/Apple ID e iOS en macOS.
+Sin `API_BASE_URL` o al entrar por «Explorar demostración», el prototipo conserva el dashboard local de ejemplo y no simula respuestas falsas de IA; al compilar con `API_BASE_URL` configurado, la bienvenida prioriza el acceso con Keycloak y oculta el recorrido de demostración sin base de datos. Siguen pendientes cola offline, notificaciones, Apple ID e iOS en macOS.
 
 ## Acceso Keycloak · 23/11/2026
 
-La pantalla ofrece **Continuar con Keycloak** y **Continuar con Google** mediante el proveedor federado de Keycloak cuando esté configurado. Facebook y Apple ID permanecen deshabilitados con el estado «Próximamente».
+La pantalla ofrece **Continuar con Keycloak**, **Continuar con Google** y **Continuar con Facebook** mediante los proveedores federados de Keycloak cuando estén configurados. Apple ID permanece deshabilitado con el estado «Próximamente».
 
 `lib/main_prototype.dart` incorpora login y registro en navegador del sistema con `flutter_appauth` 13.0.0, retorno al dashboard de ejemplo y cierre desde Perfil. Tokens en memoria; vencimiento exige volver a entrar. Android mínimo 24. [Configuración USB/HTTPS, pruebas y límites](docs/sesion-keycloak.md) · [ADR-0009](../../docs/arquitectura/adr/0009-sesion-movil-prototipo.md). Esta actualización sustituye las menciones posteriores a sesión pendiente para la entrada del prototipo; `lib/main.dart`, REST y métricas de negocio conservan su alcance independiente sin conexión. iOS requiere validación en macOS.
 
@@ -23,9 +33,9 @@ La pantalla ofrece **Continuar con Keycloak** y **Continuar con Google** mediant
 
 **Prueba en teléfono · 23/11/2026:** APK debug del prototipo instalado y abierto mediante USB en OPPO CPH2239, Android 11 (API 30). Se corrigió el paquete de `MainActivity` a `com.quantify.app` para coincidir con el namespace y la actividad declarada en Android; antes la app se cerraba con `ClassNotFoundException`. ADB confirmó la actividad en primer plano y el proceso activo. Revisión visual por el responsable en curso; este arranque no valida todos los recorridos ni el rendimiento. Las limitaciones de dispositivo indicadas más abajo corresponden al corte del 20/11.
 
-**Revisión visual · 23/11/2026:** cristal con mayor transparencia, reflejo superior, borde iluminado y fondo azul/cian más visible; intensidad inicial 75 %. Se mantienen los dos filtros de cabecera/dock, efectos ligeros y alto contraste sólido. El icono Android usa la Q canónica (PNG por densidad e icono adaptativo). El splash nativo claro/oscuro muestra esa misma Q antes del primer frame, y `main_prototype.dart` anima la Q centrada, la desplaza a la izquierda y revela UANTIFY hasta completar QUANTIFY en dos segundos; al finalizar abre la bienvenida; movimiento reducido omite esa espera. Android 12+ tiene recurso específico para el splash del sistema; su apariencia queda pendiente de probar en esa versión. Las pruebas locales suman 14 aprobadas, con análisis sin incidencias; incluye salida del splash, navegación y movimiento reducido. No se conectaron servicios.
+**Revisión visual · 23/11/2026:** cristal con mayor transparencia, reflejo superior, borde iluminado y fondo azul/cian más visible; intensidad inicial 75 %. Se mantienen los dos filtros de cabecera/dock, efectos ligeros y alto contraste sólido. El icono Android usa la Q canónica (PNG por densidad e icono adaptativo). El splash nativo claro/oscuro muestra esa misma Q antes del primer frame, y `lib/main.dart` anima la Q centrada, la desplaza a la izquierda y revela UANTIFY hasta completar QUANTIFY en dos segundos; con movimiento reducido muestra la marca QUANTIFY estática de forma breve sin animar desplazamientos ni fundidos antes de abrir la bienvenida. Android 12+ tiene recurso específico para el splash del sistema; su apariencia queda pendiente de probar en esa versión. Las pruebas locales suman 14 aprobadas, con análisis sin incidencias; incluye salida del splash, navegación y movimiento reducido. No se conectaron servicios.
 
-La nueva entrada **`lib/main_prototype.dart`** implementa la revisión de los mockups móviles: Bienvenida → Hoy / Progreso / IA hábitos / Perfil; hábitos, creación/edición, detalle, avance absoluto e historial local. La demo anterior del colaborador permanece en `lib/main.dart`, con sus fuentes y pruebas independientes. [Pantallas, capturas, optimizaciones y límites](docs/prototipo-v2-2026-11-20.md).
+La entrada principal **`lib/main.dart`** (y su alias `lib/main_prototype.dart`) inicia con el splash animado (`PrototypeLaunch`) y recorre Bienvenida → Hoy / Progreso / IA hábitos / Perfil; hábitos, creación/edición, detalle, avance absoluto, historial y asistente Gemini conectado. La demo histórica sin conexión de octubre se conservó aparte en `lib/main_demo.dart` con sus pruebas independientes. [Pantallas, capturas, optimizaciones y límites](docs/prototipo-v2-2026-11-20.md).
 
 Desde la raíz, entrar a `apps/mobile`. Entorno verificado: **Flutter 3.47.8 y Dart 3.13.7**; `pubspec.yaml` requiere Dart compatible con 3.13.3. No se añadieron paquetes de estado, efectos ni autenticación.
 
@@ -34,21 +44,21 @@ cd apps/mobile
 flutter pub get
 flutter devices
 # Con un teléfono/emulador Android ya conectado:
-flutter run -d ID_DEL_DISPOSITIVO --target lib/main_prototype.dart
+flutter run -d ID_DEL_DISPOSITIVO
 ```
 
 Para revisar la misma UI Flutter en Chrome sin dispositivo Android:
 
 ```powershell
-flutter run -d chrome --target lib/main_prototype.dart
+flutter run -d chrome
 ```
 
-Para generar el APK local de demostración y comprobar el proyecto:
+Para generar el APK local y comprobar el proyecto:
 
 ```powershell
 flutter analyze
 flutter test
-flutter build apk --debug --target lib/main_prototype.dart
+flutter build apk --debug
 ```
 
 El APK está en `build/app/outputs/flutter-apk/app-debug.apk`. El proyecto conserva su identificador Android y configuración de firma heredados; esto no constituye una aplicación publicada. No se comprobó instalación ni rendimiento en un teléfono físico. `flutter doctor` todavía señala herramientas Android de línea de comandos/licencias por revisar; pese a ello el SDK disponible permitió compilar el APK. No hay emulador configurado en esta máquina.
@@ -59,7 +69,7 @@ Para revisar la animación en el OPPO ARM64 en modo profile, generar `build/app/
 flutter build apk --profile --target lib/main_prototype.dart --target-platform android-arm64
 ```
 
-La secuencia de entrada mantiene primero la Q, la desplaza y reduce para ocupar la primera letra de QUANTIFY, y revela UANTIFY de izquierda a derecha. Al completar los dos segundos de animación, el nombre se desvanece mientras aparece la bienvenida mediante un fundido de 600 ms, sin cambiar de fondo ni añadir un temporizador. Movimiento reducido omite tanto la animación como el fundido. El tiempo de arranque nativo anterior depende del teléfono y del modo de compilación. La prueba de widgets verifica Q sola, revelado parcial, nombre completo y salida, además del acceso sin espera con movimiento reducido.
+La secuencia de entrada mantiene primero la Q centrada, la desplaza y reduce para ocupar la primera letra de QUANTIFY, revela UANTIFY de izquierda a derecha y despliega debajo la insignia animada **`V2.0`** con líneas de acento y brillo Liquid Glass (`AnimationBehavior.preserve`, de modo que conserva su fluidez incluso si Android tiene escalas de animación de desarrollador en `0x`). Al completar los 2.6 segundos de secuencia, el conjunto se desvanece mientras aparece la bienvenida mediante un fundido de 600 ms. Si se activa explícitamente **Movimiento reducido** dentro de Apariencia, omite los desplazamientos y el fundido, mostrando `QUANTIFY` + `V2.0` estáticos durante 900 ms antes de pasar al inicio. El tiempo de arranque nativo anterior depende del teléfono y del modo de compilación. La suite de widgets verifica Q inicial, revelado de `QUANTIFY`, aparición de `V2.0` debajo, fundido de salida, preservación con `disableAnimations` del sistema y modo estático con movimiento reducido interno.
 
 **Revisión del cierre · 23/11/2026:** análisis sin incidencias, 14 pruebas aprobadas y generador canónico verificado. La prueba de entrada comprueba que la bienvenida y el nombre completo coexisten durante el fundido, con opacidad intermedia, y que el splash se retira al terminar. APK profile recompilado e instalado en el OPPO mediante ADB (`Success`). La comprobación visual de este último fundido queda pendiente porque el teléfono estaba bloqueado; las capturas enlazadas abajo corresponden a la animación anterior al ajuste de salida.
 

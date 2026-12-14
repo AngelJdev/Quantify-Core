@@ -187,6 +187,7 @@ MongoDB tiene una implementación opcional para la [simulación sintética de te
 |---|---|
 | [001_core.sql](../../services/api/db/migrations/001_core.sql) | `profiles`, `categories`, `habits`, `habit_revisions` y `audit_outbox`, con restricciones y auditoría. La tabla `categories` no implica que exista un endpoint de categorías. |
 | [002_core_integration.sql](../../services/api/db/migrations/002_core_integration.sql) | Zona del perfil, `check_ins`, `check_in_revisions`, `api_receipts` y vistas `dashboard_read.v1_*`. |
+| [003_assistant_consent.sql](../../services/api/db/migrations/003_assistant_consent.sql) | Tabla `assistant_consents` versionada para consentimiento explícito y revocable del asistente conversacional RF-07. |
 | [migrate.cjs](../../services/api/db/migrate.cjs) | Ledger `schema_migrations`, checksums y aplicación transaccional con bloqueo para evitar migraciones concurrentes. |
 | [provision-runtime.cjs](../../services/api/db/provision-runtime.cjs) | Rol `quantify_api` con permisos limitados; las migraciones usan `quantify_owner`. |
 
@@ -203,7 +204,7 @@ Desde la raíz, con `$qcCompose` definido como en el paso 1 y PostgreSQL iniciad
 docker compose @qcCompose exec postgres psql -U quantify_owner -d quantify_core_dev -c '\dt public.*'
 docker compose @qcCompose exec postgres psql -U quantify_owner -d quantify_core_dev -c '\dv dashboard_read.*'
 
-# Migraciones aplicadas: deben figurar 001_core.sql y 002_core_integration.sql.
+# Migraciones aplicadas: deben figurar 001_core.sql, 002_core_integration.sql y 003_assistant_consent.sql.
 docker compose @qcCompose exec postgres psql -U quantify_owner -d quantify_core_dev -c 'SELECT filename, applied_at FROM schema_migrations ORDER BY filename;'
 
 # Volúmenes del proyecto y ubicación administrada por Docker.
@@ -244,7 +245,7 @@ Detener con Ctrl+C. Los helpers cargan los archivos privados de cada módulo; no
 
 ## Aplicación móvil independiente
 
-El Compose base no compila ni instala Flutter. En esta base de `develop`, `main_prototype.dart` usa datos locales de sesión y no implementa OIDC/REST real. No requiere bases de datos para revisar la UI.
+El Compose base no compila ni instala Flutter. La entrada principal `lib/main.dart` (y su alias `lib/main_prototype.dart`) inicia con el splash animado de Quantify; sin `API_BASE_URL` abre una vista previa local sin base de datos y, al compilar con `API_BASE_URL` y `OIDC_ISSUER`, opera conectada a Keycloak/Google, PostgreSQL y el asistente Gemini (`GEMINI_API_KEY` en `infrastructure/docker/.env.local`).
 
 ```powershell
 cd apps/mobile
@@ -253,8 +254,8 @@ flutter doctor -v
 flutter pub get
 flutter devices
 # Elegir una opción: Chrome o Android con el ID de flutter devices.
-flutter run -d chrome --target lib/main_prototype.dart
-flutter run -d ID_DEL_DISPOSITIVO --target lib/main_prototype.dart
+flutter run -d chrome
+flutter run -d ID_DEL_DISPOSITIVO
 ```
 
 Sustituye el ID de ejemplo. Android exige dispositivo autorizado para depuración o emulador preparado, SDK/herramientas de compilación y licencias resueltas según `flutter doctor`. Desde `apps/mobile`, para comprobar y generar APK debug:
@@ -262,10 +263,10 @@ Sustituye el ID de ejemplo. Android exige dispositivo autorizado para depuració
 ```powershell
 flutter analyze
 flutter test
-flutter build apk --debug --target lib/main_prototype.dart
+flutter build apk --debug
 ```
 
-El APK queda en `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk` respecto a la raíz. Consulta el [README móvil](../../apps/mobile/README.md) y la [demo anterior](../../apps/mobile/GUIA-DEMO.md) para elegir la entrada correcta. En un teléfono, `localhost` designa al teléfono: cambiar únicamente la URL de API o issuer no resuelve la identidad. La conexión móvil real necesita topología/configuración aprobadas y no forma parte de este arranque. Detén Flutter con `q` o Ctrl+C y vuelve a la raíz antes de continuar.
+El APK queda en `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk` respecto a la raíz. Consulta el [README móvil](../../apps/mobile/README.md) y la [demo anterior](../../apps/mobile/GUIA-DEMO.md) (`--target lib/main_demo.dart`) si necesitas revisar la demo histórica. En un teléfono, `localhost` designa al teléfono: cambiar únicamente la URL de API o issuer no resuelve la identidad. La conexión móvil real necesita topología/configuración aprobadas y no forma parte de este arranque. Detén Flutter con `q` o Ctrl+C y vuelve a la raíz antes de continuar.
 
 ## Monitoreo opcional
 
