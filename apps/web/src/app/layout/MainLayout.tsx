@@ -26,6 +26,7 @@ const navigation: [string, string, IconName][] = [
 
 const shortcuts: [string, string, IconName][] = [
   ["habitos", "Mis hábitos", "habitos"],
+  ["amigos", "Amigos", "amigos"],
   ["logros", "Logros", "confirmado"],
   ["historial", "Historial", "historial"],
   ["avisos", "Avisos", "recordatorio"],
@@ -80,11 +81,15 @@ const titles: Record<string, [string, string]> = {
     "Tu espacio, tus decisiones",
     "Personaliza tu perfil, fotografía, apariencia visual, privacidad y dispositivos.",
   ],
+  amigos: [
+    "Amigos y retos",
+    "Conecta por código o nombre, comparte avances y compite en retos con tus amigos.",
+  ],
 };
 
 export function MainLayout() {
   const navigate = useNavigate();
-  const { state, habits, endSession, demonstration } = useDemo();
+  const { state, habits, endSession, demonstration, socialPendingCount } = useDemo();
   const [logoutError, setLogoutError] = useState("");
   const achievementsSummary = useMemo(
     () => evaluateAllAchievements(state, habits),
@@ -163,11 +168,17 @@ export function MainLayout() {
       <Link
         to={"/" + path}
         key={path}
+        aria-current={section === path ? "page" : undefined}
         title={label}
         onClick={() => menu.current?.close()}
       >
         <Icon name={icon} />
         <span className="rail-label">{label}</span>
+        {path === "amigos" && socialPendingCount > 0 ? (
+          <span className="social-nav-badge" aria-label={`${socialPendingCount} pendientes`}>
+            {socialPendingCount}
+          </span>
+        ) : null}
       </Link>
     ));
   }
