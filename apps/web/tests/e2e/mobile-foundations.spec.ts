@@ -39,7 +39,7 @@ test("la cabecera compacta deja el contenido arriba y conserva el h1 para lector
   expect(sceneTop / 844).toBeLessThan(0.22);
   await expect(page.getByLabel("Modo demostración")).toContainText("cambios temporales en esta pestaña");
   await expect(page.getByRole("link", { name: "Acceder a mi cuenta" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Crear hábito" }).first()).toBeVisible();
+  await expect(page.locator(".app-header").getByRole("link", { name: "Crear hábito" })).toHaveCount(0); // ahora vive en el ＋ de la barra inferior
   await expect(page.getByRole("link", { name: "Ver avisos" })).toBeVisible();
 });
 
@@ -48,7 +48,6 @@ test("escritorio conserva la cabecera completa y el encabezado de página", asyn
   await page.goto("/hoy");
   await expect(page.locator(".app-header-title")).toBeHidden();
   await expect(page.locator(".page-heading").getByRole("link", { name: "Crear hábito" })).toBeVisible();
-  await expect(page.locator(".app-header-create")).toBeHidden();
   await expect(page.locator(".page-heading p")).toBeVisible();
   await expect(page.getByRole("button", { name: "Personalizar apariencia" })).toBeVisible();
 });

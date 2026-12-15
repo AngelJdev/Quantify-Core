@@ -27,9 +27,31 @@ const navigation: [string, string, IconName][] = [
   ["ajustes", "Perfil", "perfil"],
 ];
 
+// Barra inferior móvil: la acción central (＋) se inserta tras el segundo destino.
+const mobileTabs: [string, string, IconName][] = [
+  ["hoy", "Hoy", "hoy"],
+  ["analisis", "Progreso", "analisis"],
+  ["amigos", "Social", "amigos"],
+  ["ajustes", "Perfil", "perfil"],
+];
+
+// Sección de la barra móvil a la que pertenece cada ruta; las demás (p. ej. IA hábitos) no marcan ninguna.
+const mobileSections: Record<string, string> = {
+  hoy: "hoy", dashboard: "hoy", habitos: "hoy", nuevo: "hoy", detalle: "hoy", editar: "hoy", "check-ins": "hoy",
+  analisis: "analisis", historial: "analisis", logros: "analisis",
+  amigos: "amigos",
+  ajustes: "ajustes", avisos: "ajustes",
+};
+
+const quickActions: [string, string, string, IconName][] = [
+  ["/check-ins", "Registrar avance", "Anota el progreso de hoy en uno de tus hábitos.", "confirmado"],
+  ["/nuevo", "Nuevo hábito", "Define meta, frecuencia y recordatorio.", "crear"],
+  ["/sugerencias", "Asistente IA", "Recibe ideas de rutinas pensadas para ti.", "sugerencias"],
+];
+
 const shortcuts: [string, string, IconName][] = [
   ["habitos", "Mis hábitos", "habitos"],
-  ["amigos", "Amigos", "amigos"],
+  ["amigos", "Social", "amigos"],
   ["logros", "Logros", "confirmado"],
   ["historial", "Historial", "historial"],
   ["avisos", "Avisos", "recordatorio"],
@@ -103,7 +125,7 @@ const shortTitles: Record<string, string> = {
   historial: "Historial",
   sugerencias: "IA hábitos",
   avisos: "Avisos",
-  amigos: "Amigos",
+  amigos: "Social",
   ajustes: "Perfil",
 };
 
@@ -153,6 +175,7 @@ export function MainLayout() {
           : "";
   const heading = useRef<HTMLHeadingElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
   const [compact, setCompact] = useState(false),
     [online, setOnline] = useState(navigator.onLine);
   const surfaceRoot = useRef<HTMLDivElement>(null);
@@ -174,6 +197,7 @@ export function MainLayout() {
     document.title = title + " · Quantify Core";
     heading.current?.focus();
     setMenuOpen(false);
+    setActionsOpen(false);
     window.scrollTo(0, 0);
   }, [pathname, title]);
 
@@ -299,11 +323,6 @@ export function MainLayout() {
           {shortTitles[page === "dashboard" ? "hoy" : page] ?? title}
         </span>
         <div className="top-actions">
-          {["hoy", "habitos", "dashboard"].includes(page) && (
-            <Link className="icon-button app-header-create" to="/nuevo" aria-label="Crear hábito">
-              <Icon name="crear" />
-            </Link>
-          )}
           <Link
             to="/logros"
             className="qc-level-badge-link"
@@ -482,8 +501,65 @@ export function MainLayout() {
         </div>
       </BottomSheet>
       <nav className="island-mobile-nav" aria-label="Navegación móvil">
-        {primaryLinks()}
+        {mobileTabs.flatMap(([path, label, icon], index) => {
+          const tab = (
+            <Link
+              to={"/" + path}
+              key={path}
+              aria-current={mobileSections[page] === path ? "page" : undefined}
+            >
+              <Icon name={icon} />
+              <span className="rail-label">{label}</span>
+              {path === "amigos" && socialPendingCount > 0 ? (
+                <span className="social-nav-badge" aria-label={`${socialPendingCount} pendientes`}>
+                  {socialPendingCount}
+                </span>
+              ) : null}
+            </Link>
+          );
+          return index === 1
+            ? [
+                tab,
+                <button
+                  key="quick-actions"
+                  type="button"
+                  className="island-mobile-nav__add"
+                  aria-label="Acciones rápidas"
+                  aria-haspopup="dialog"
+                  onClick={(event) => {
+                    event.currentTarget.focus(); // Safari no enfoca botones al pulsar: el foco debe poder volver aquí
+                    setActionsOpen(true);
+                  }}
+                >
+                  <Icon name="crear" />
+                </button>,
+              ]
+            : [tab];
+        })}
       </nav>
+      <BottomSheet
+        open={actionsOpen}
+        onClose={() => setActionsOpen(false)}
+        title="Acciones rápidas"
+        closeLabel="Cerrar acciones"
+        className="quick-actions-sheet"
+      >
+        <ul className="quick-actions">
+          {quickActions.map(([to, label, text, icon]) => (
+            <li key={to}>
+              <Link to={to} onClick={() => setActionsOpen(false)}>
+                <span className="quick-actions__icon" aria-hidden="true">
+                  <Icon name={icon} />
+                </span>
+                <span>
+                  <strong>{label}</strong>
+                  <small>{text}</small>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </BottomSheet>
       {activeNudgeAlert && typeof document !== "undefined"
         ? createPortal(
             <aside

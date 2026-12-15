@@ -52,7 +52,9 @@ Fase 1 de la optimización móvil de la PWA (rama `feature/pwa-movil-compartir-l
 | `--qc-shell-gutter`, `--qc-header-height` | 16 px, 56 px | Margen lateral y cabecera compacta de la app en ≤ 800 px. |
 | `--qc-sheet-*` | radio 28 px, 280 ms | Hoja inferior ([`BottomSheet`](../../apps/web/src/shared/ui/BottomSheet.tsx)). |
 
-**Cabecera compacta (≤ 800 px).** Muestra marca, nombre corto de la sección, crear (solo Hoy y Hábitos), avisos y menú. El `h1` largo sigue en el DOM, oculto visualmente, como nombre de la vista y destino del foco. El banner de demostración es una franja de una o dos líneas. Tema y apariencia pasan al menú.
+**Cabecera compacta (≤ 800 px).** Muestra marca, nombre corto de la sección, avisos y menú. El `h1` largo sigue en el DOM, oculto visualmente, como nombre de la vista y destino del foco. El banner de demostración es una franja de una o dos líneas. Tema y apariencia pasan al menú.
+
+**Barra inferior móvil.** Hoy · Progreso · ＋ · Social · Perfil, en la isla flotante. El ＋ abre una hoja de acciones rápidas (registrar avance, nuevo hábito, asistente IA). Social conserva la ruta `/amigos` y la insignia de pendientes; IA hábitos queda en el ＋ y en el menú. Las rutas anidadas marcan su destino (p. ej. Logros → Progreso).
 
 **BottomSheet.** `<dialog>` modal controlado (`open`/`onClose`): Escape, botón, pulsación fuera y arrastre de la cabecera cierran; el foco entra al título y vuelve al disparador (quien abre debe enfocarlo al pulsar, porque Safari no enfoca botones); el contenido se desplaza dentro de la hoja; respeta áreas seguras, teclado virtual (`visualViewport`) y movimiento reducido (la duración sale del CSS). No debe mostrar acciones que aún no funcionen.
 

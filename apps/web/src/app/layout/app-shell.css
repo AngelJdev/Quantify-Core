@@ -3,8 +3,7 @@
    Medidas y escalas: packages/design-tokens/mobile.css. */
 
 /* Elementos solo móviles: ocultos en escritorio. */
-.app-header .app-header-title,
-.app-header .app-header-create {
+.app-header .app-header-title {
   display: none;
 }
 .demo-banner {
@@ -54,12 +53,11 @@
     flex: none;
     gap: 0;
   }
-  /* En móvil quedan crear, avisos y menú; tema, apariencia, perfil y salida viven en el menú y en Perfil. */
-  .app-header .top-actions > :not(.app-header-create, .qc-bell-button, .mobile-menu-trigger) {
+  /* En móvil quedan avisos y menú; tema, apariencia, perfil y salida viven en el menú y en Perfil. */
+  .app-header .top-actions > :not(.qc-bell-button, .mobile-menu-trigger) {
     display: none;
   }
   .app-header .top-actions > .qc-bell-button,
-  .app-header .top-actions > .app-header-create,
   .app-header .top-actions > .mobile-menu-trigger {
     display: inline-flex;
     align-items: center;
@@ -125,6 +123,87 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
+
+  /* Barra inferior: cuatro destinos y la acción central. */
+  .island-mobile-nav a {
+    position: relative;
+  }
+  .island-mobile-nav .social-nav-badge {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 4px);
+    min-width: 18px;
+    height: 18px;
+    margin: 0;
+    padding: 0 5px;
+    background: #ef4444;
+    box-shadow: 0 0 0 2px var(--qc-surface);
+    font-size: 0.6875rem;
+  }
+  .island-mobile-nav .island-mobile-nav__add {
+    place-self: center;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--qc-action);
+    color: var(--qc-on-action);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--qc-action) 38%, transparent);
+  }
+  .island-mobile-nav .island-mobile-nav__add .icon {
+    width: 26px;
+    height: 26px;
+  }
+}
+@media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
+  .island-mobile-nav .island-mobile-nav__add {
+    transition: transform 160ms var(--qc-sheet-ease);
+  }
+  .island-mobile-nav .island-mobile-nav__add:active {
+    transform: scale(0.92);
+  }
+}
+
+/* Acciones rápidas (hoja del botón central). */
+.quick-actions {
+  display: grid;
+  gap: var(--qc-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.quick-actions a {
+  display: flex;
+  align-items: center;
+  gap: var(--qc-space-4);
+  min-height: 64px;
+  padding: var(--qc-space-3) var(--qc-space-4);
+  border: 1px solid var(--qc-line);
+  border-radius: 20px;
+  background: var(--qc-surface);
+  color: var(--qc-text);
+}
+.quick-actions__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--qc-touch-target);
+  height: var(--qc-touch-target);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--qc-action) 14%, transparent);
+  color: var(--qc-icon-active);
+}
+.quick-actions strong,
+.quick-actions small {
+  display: block;
+}
+.quick-actions small {
+  margin-top: 2px;
+  color: var(--qc-muted);
+  font-size: var(--qc-text-small);
+  line-height: var(--qc-leading-small);
 }
 
 /* Menú móvil sobre BottomSheet. */
