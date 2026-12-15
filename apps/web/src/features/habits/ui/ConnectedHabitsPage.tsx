@@ -79,7 +79,18 @@ export function ConnectedHabitsPage() {
   }, []);
   useEffect(() => { void session.initialize(); }, []);
   useEffect(() => {
-    if (pathname === "/auth/callback" && state === "authenticated") void navigate("/conexion", { replace: true });
+    if (pathname === "/auth/callback" && state === "authenticated") {
+      let nextPath = "/hoy";
+      try {
+        if (sessionStorage.getItem("qc_auth_next") === "/conexion") {
+          nextPath = "/conexion";
+        }
+        sessionStorage.removeItem("qc_auth_next");
+      } catch {
+        nextPath = "/hoy";
+      }
+      void navigate(nextPath, { replace: true });
+    }
   }, [pathname, state, navigate]);
   useEffect(() => { document.title = "Hábitos de la API · Quantify Core"; }, []);
   return (

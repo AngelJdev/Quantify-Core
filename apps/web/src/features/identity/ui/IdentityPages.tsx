@@ -8,6 +8,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Icon, type IconName } from "@/shared/ui/Icon";
 import { PublicShell, WeekStrip } from "@/shared/ui/Prototype";
 import { apiSubmitContactForm } from "@/shared/api/client";
+import { connectionConfig } from "@/shared/api/config";
 import { session } from "../data/session";
 
 const steps: [IconName, string, string][] = [
@@ -191,46 +192,237 @@ export function AuthPage({
   recovery?: boolean;
 }) {
   const state = useSyncExternalStore(session.subscribe, session.snapshot);
+  const navigate = useNavigate();
+  const routeMode: "login" | "register" | "recover" = recovery
+    ? "recover"
+    : register
+      ? "register"
+      : "login";
+  const [mode, setMode] = useState<"login" | "register" | "recover">(routeMode);
   const [error, setError] = useState<string | null>(null);
+  const [googleChecking, setGoogleChecking] = useState(false);
+
+  useEffect(() => {
+    setMode(routeMode);
+  }, [routeMode]);
 
   useEffect(() => {
     void session.initialize();
   }, []);
 
-  const action = recovery ? 'recover' : register ? 'register' : 'login';
-  const start = async (mode: 'login' | 'register' | 'recover') => {
+  useEffect(() => {
+    if (state === "authenticated") {
+      void navigate("/hoy", { replace: true });
+    }
+  }, [state, navigate]);
+
+  const start = async (nextMode: "login" | "register" | "recover") => {
     setError(null);
-    if (mode === 'register') await session.register();
-    else if (mode === 'recover') await session.recover();
+    if (nextMode === "register") await session.register();
+    else if (nextMode === "recover") await session.recover();
     else await session.login();
-    if (session.snapshot() === 'error' || session.snapshot() === 'unconfigured') {
-      setError('No se pudo iniciar el flujo de Keycloak. Revisa la configuración del proveedor.');
+    if (session.snapshot() === "error" || session.snapshot() === "unconfigured") {
+      setError(
+        "No se pudo iniciar el flujo de Keycloak. Verifica que VITE_OIDC_ISSUER y VITE_OIDC_CLIENT_ID estén configurados y Docker esté activo.",
+      );
+    }
+  };
+
+  const startGoogle = async () => {
+    setError(null);
+    const config = connectionConfig();
+    if (!config) {
+      setError(
+        "No se pudo iniciar Google porque la configuración de entorno no está disponible.",
+      );
+      return;
+    }
+    setGoogleChecking(true);
+    try {
+      await session.loginWithGoogle();
+    } finally {
+      setGoogleChecking(false);
     }
   };
 
   return (
     <PublicShell title="Accede a tu espacio" className="auth-shell">
       <section className="card auth-card">
-        <p className="eyebrow">QUANTIFY · IDENTIDAD KEYCLOAK</p>
-        <h1>Accede a tu espacio</h1>
-        <p>La autenticación, el registro y la recuperación se realizan en Keycloak mediante OIDC Code + PKCE S256. Quantify no recibe ni guarda tu contraseña.</p>
-        {state === 'connecting' && <p role="status">Conectando con Keycloak...</p>}
-        {state === 'unconfigured' && <p role="alert">Keycloak no está configurado en este entorno.</p>}
-        {state === 'authenticated' && (
-          <p role="status">Tu sesión de Keycloak está activa.</p>
-        )}
-        {error && <p role="alert">{error}</p>}
-        <div className="form-actions">
-          <button className="button primary" disabled={state === 'connecting'} onClick={() => void start(action)}>
-            {action === 'register' ? 'Crear cuenta en Keycloak' : action === 'recover' ? 'Recuperar acceso con Keycloak' : 'Iniciar sesión con Keycloak'}
-          </button>
-          {action !== 'login' && <button className="button secondary" onClick={() => void start('login')}>Iniciar sesión</button>}
-          {action !== 'register' && <button className="button secondary" onClick={() => void start('register')}>Crear cuenta</button>}
-          {action !== 'recover' && <button className="text-link" onClick={() => void start('recover')}>¿Olvidaste tu contraseña?</button>}
-          {state === 'authenticated' && <button className="button secondary" onClick={() => void session.logout()}>Cerrar sesión</button>}
+        <div className="auth-header">
+          <div>
+            <p className="eyebrow">QUANTIFY CORE · ACCESO SEGURO OIDC</p>
+            <h1>Accede a tu espacio</h1>
+          </div>
+          <Link className="auth-back-link" to="/">
+            ← Inicio
+          </Link>
         </div>
-        <Link className="text-link" to="/demo">Explorar demostración</Link>
-        <Link className="text-link" to="/">Volver al inicio</Link>
+
+        <p className="auth-helper-copy" style={{ margin: 0 }}>
+          Conecta con tu cuenta real para sincronizar hábitos, analítica, 36
+          logros y competencia con tus amigos mediante Keycloak PKCE S256.
+        </p>
+
+        <div className="auth-tabs" role="tablist" aria-label="Opciones de acceso">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "login"}
+            className={mode === "login" ? "selected" : undefined}
+            onClick={() => {
+              setError(null);
+              setMode("login");
+            }}
+          >
+            Iniciar sesión
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "register"}
+            className={mode === "register" ? "selected" : undefined}
+            onClick={() => {
+              setError(null);
+              setMode("register");
+            }}
+          >
+            Crear cuenta
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "recover"}
+            className={mode === "recover" ? "selected" : undefined}
+            onClick={() => {
+              setError(null);
+              setMode("recover");
+            }}
+          >
+            Recuperar acceso
+          </button>
+        </div>
+
+        {state === "connecting" && (
+          <p className="form-note" role="status">
+            Conectando con el servidor de identidad...
+          </p>
+        )}
+        {state === "unconfigured" && (
+          <p className="form-note error" role="alert">
+            Keycloak no está configurado en este entorno.
+          </p>
+        )}
+        {state === "authenticated" && (
+          <div className="auth-session-banner card" role="status">
+            <strong>Tu sesión de Keycloak está activa.</strong>
+            <div className="auth-session-actions">
+              <Link className="button primary" to="/hoy">
+                Ir a mi panel
+              </Link>
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => void session.logout()}
+              >
+                Cerrar sesión
+              </button>
+            </div>
+          </div>
+        )}
+        {error && (
+          <p className="form-note error" role="alert">
+            {error}
+          </p>
+        )}
+
+        <div key={mode} className="qc-auth-view-stage auth-form">
+          <div className="auth-subhead">
+            <h2>
+              {mode === "register"
+                ? "Crea tu cuenta nueva"
+                : mode === "recover"
+                  ? "Recupera tu contraseña"
+                  : "Bienvenido de vuelta"}
+            </h2>
+            <p className="auth-helper-copy" style={{ margin: "4px 0 0" }}>
+              {mode === "register"
+                ? "Regístrate en segundos con Google o mediante el formulario protegido de Keycloak."
+                : mode === "recover"
+                  ? "Te redirigiremos al asistente de recuperación por correo de Keycloak."
+                  : "Elige Google para entrar en un clic o accede con tu correo y contraseña en Keycloak."}
+            </p>
+          </div>
+
+          {mode !== "recover" && (
+            <>
+              <div className="auth-google-wrap">
+                <button
+                  type="button"
+                  className="qc-google-btn"
+                  disabled={state === "connecting" || googleChecking}
+                  onClick={() => void startGoogle()}
+                >
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <path
+                      fill="#EA4335"
+                      d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.9-5.4 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.5 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.8 9.1-9.2 0-.6-.1-1.1-.2-1.6H12Z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M3.6 7.4l3.2 2.3C7.7 7.6 9.7 6 12 6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.5 14.6 2.5 12 2.5 8.2 2.5 4.9 4.6 3.6 7.4Z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M12 21.5c2.5 0 4.7-.8 6.3-2.3l-3-2.4c-.8.6-1.9 1-3.3 1-3.8 0-5.1-2.6-5.4-3.8l-3.2 2.5c1.4 2.9 4.5 5 8.6 5Z"
+                    />
+                    <path
+                      fill="#4285F4"
+                      d="M21.1 12.3c0-.6-.1-1.1-.2-1.6H12v3.9h5.4c-.3 1.4-1.2 2.5-2.1 3.1l3 2.4c1.8-1.6 2.8-4.1 2.8-7.8Z"
+                    />
+                  </svg>
+                  <span>
+                    {googleChecking
+                      ? "Verificando Google..."
+                      : mode === "register"
+                        ? "Registrarse con Google"
+                        : "Continuar con Google"}
+                  </span>
+                </button>
+              </div>
+              <div className="auth-divider">o continúa con correo</div>
+            </>
+          )}
+
+          <div className="auth-actions">
+            <button
+              type="button"
+              className="button primary auth-submit-btn"
+              disabled={state === "connecting"}
+              onClick={() => void start(mode)}
+            >
+              {mode === "register"
+                ? "Crear cuenta en Keycloak"
+                : mode === "recover"
+                  ? "Recuperar acceso con Keycloak"
+                  : "Iniciar sesión con Keycloak"}
+            </button>
+          </div>
+        </div>
+
+        <div className="qc-auth-trust-row">
+          <span>🔒 PKCE S256</span>
+          <span>🛡️ Privacidad por defecto</span>
+          <span>⚡ Sincronización real</span>
+        </div>
+
+        <div className="auth-links-row">
+          <Link className="text-link" to="/conoce">
+            Conocer Quantify
+          </Link>
+          <Link className="text-link" to="/demo">
+            Explorar demostración
+          </Link>
+        </div>
       </section>
     </PublicShell>
   );
