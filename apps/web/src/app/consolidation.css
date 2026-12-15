@@ -2674,6 +2674,25 @@ input[type="file"]:hover {
   background: rgba(39, 91, 192, 0.18);
 }
 
+.social-fb-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.social-fb-share-btn {
+  border-color: rgba(24, 119, 242, 0.45);
+  color: #1877f2;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .social-fb-share-btn {
+  color: #60a5fa;
+}
+
 .social-comments-list,
 .social-nudges-list,
 .social-shared-habits-list {

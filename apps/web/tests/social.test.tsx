@@ -148,4 +148,44 @@ describe("Red social de amigos, retos y personalización", () => {
     fireEvent.click(bannerBtn);
     expect(bannerBtn.className).toContain("active");
   });
+
+  it("permite compartir publicaciones del muro en Facebook al publicar y desde cada tarjeta", async () => {
+    const openSpy = vi.spyOn(window, "open").mockReturnValue({} as Window);
+    try {
+      openDemoAt("/amigos");
+      expect(
+        await screen.findByText(/Código: QC-DEMO01/i),
+      ).toBeInTheDocument();
+
+      // Compartir una publicación existente en Facebook
+      const cardShareButtons = screen.getAllByRole("button", {
+        name: "Compartir en Facebook",
+      });
+      fireEvent.click(cardShareButtons[0]);
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(openSpy.mock.calls[0][0]).toContain(
+        "https://www.facebook.com/sharer/sharer.php?",
+      );
+
+      // Publicar marcando "También compartir en Facebook"
+      fireEvent.click(screen.getByLabelText("También compartir en Facebook"));
+      fireEvent.change(
+        screen.getByPlaceholderText(/Completé 7 días seguidos/i),
+        { target: { value: "Semana perfecta compartida" } },
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "Publicar en muro" }),
+      );
+      expect(
+        await screen.findByText("Semana perfecta compartida"),
+      ).toBeInTheDocument();
+      expect(openSpy).toHaveBeenCalledTimes(2);
+      expect(openSpy.mock.calls[1][0]).toContain(
+        "https://www.facebook.com/sharer/sharer.php?",
+      );
+      expect(openSpy.mock.calls[1][0]).toContain("Semana+perfecta+compartida");
+    } finally {
+      openSpy.mockRestore();
+    }
+  });
 });

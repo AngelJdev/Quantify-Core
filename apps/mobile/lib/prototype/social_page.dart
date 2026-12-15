@@ -8,9 +8,29 @@ import '../identity/mobile_session.dart';
 
 import 'auth_animations.dart';
 import 'design.dart';
+import 'facebook_share.dart';
 import 'generated_tokens.dart';
 import 'pages.dart';
 import 'state.dart';
+
+const Color _facebookBlue = Color(0xFF1877F2);
+
+Future<void> _handleFacebookShare(
+  ScaffoldMessengerState messenger,
+  FacebookSharePayload payload,
+) async {
+  HapticFeedback.lightImpact();
+  final result = await FacebookShareService.share(payload);
+  final message = switch (result) {
+    FacebookShareResult.opened =>
+      'Abriendo Facebook… También copiamos el texto por si deseas pegarlo.',
+    FacebookShareResult.copiedOnly =>
+      'Texto copiado al portapapeles para compartir en Facebook.',
+    FacebookShareResult.failed =>
+      'No se pudo abrir Facebook. El texto quedó copiado.',
+  };
+  messenger.showSnackBar(SnackBar(content: Text(message)));
+}
 
 @immutable
 class SocialBannerPreset {
@@ -919,6 +939,31 @@ class _FeedPostCardState extends State<_FeedPostCard> {
                 ),
             ],
           ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: _facebookBlue.withValues(alpha: 0.45)),
+                foregroundColor: Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFF60A5FA)
+                    : _facebookBlue,
+              ),
+              onPressed: () {
+                final messenger = ScaffoldMessenger.of(context);
+                final payload = FacebookSharePayload.fromPost(
+                  title: post.title,
+                  body: post.body,
+                  habitName: post.habitName,
+                  metricLabel: post.metricLabel,
+                  kind: post.kind,
+                );
+                _handleFacebookShare(messenger, payload);
+              },
+              icon: const Icon(Icons.facebook_rounded, size: 18),
+              label: const Text('Compartir en Facebook'),
+            ),
+          ),
           if (post.comments.isNotEmpty) ...[
             const SizedBox(height: 12),
             const Divider(),
@@ -1044,6 +1089,7 @@ class _PublishPostPageState extends State<PublishPostPage> {
   late final _metric = TextEditingController(text: widget.initialMetric ?? '');
   String _kind = 'checkin';
   late String? _selectedHabitName = widget.initialHabitName;
+  bool _shareToFacebook = false;
 
   @override
   void dispose() {
@@ -1159,12 +1205,41 @@ class _PublishPostPageState extends State<PublishPostPage> {
                   labelText: 'Etiqueta de métrica (ej. 5 días seguidos)',
                 ),
               ),
+              const SizedBox(height: 16),
+              LiquidSurface(
+                padding: EdgeInsets.zero,
+                tint: _facebookBlue,
+                child: SwitchListTile.adaptive(
+                  secondary: const Icon(
+                    Icons.facebook_rounded,
+                    color: _facebookBlue,
+                  ),
+                  title: const Text('También compartir en Facebook'),
+                  subtitle: const Text(
+                    'Abre Facebook al publicar en tu muro (texto copiado como respaldo).',
+                  ),
+                  value: _shareToFacebook,
+                  onChanged: model.socialBusy
+                      ? null
+                      : (val) => setState(() => _shareToFacebook = val),
+                ),
+              ),
               const SizedBox(height: 20),
               FilledButton.icon(
                 onPressed: model.socialBusy
                     ? null
                     : () async {
                         if (!_form.currentState!.validate()) return;
+                        final messenger = ScaffoldMessenger.of(context);
+                        final payload = _shareToFacebook
+                            ? FacebookSharePayload.fromPost(
+                                title: _title.text,
+                                body: _body.text,
+                                habitName: _selectedHabitName,
+                                metricLabel: _metric.text,
+                                kind: _kind,
+                              )
+                            : null;
                         final ok = await model.publishPost(
                           kind: _kind,
                           title: _title.text,
@@ -1175,8 +1250,11 @@ class _PublishPostPageState extends State<PublishPostPage> {
                         if (!context.mounted) return;
                         if (ok) {
                           Navigator.pop(context);
+                          if (payload != null) {
+                            await _handleFacebookShare(messenger, payload);
+                          }
                         } else if (model.socialError != null) {
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          messenger.showSnackBar(
                             SnackBar(content: Text(model.socialError!)),
                           );
                         }

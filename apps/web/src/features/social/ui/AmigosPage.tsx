@@ -30,6 +30,7 @@ import {
   getBannerStyle,
   REACTION_ITEMS,
 } from "../data/banners";
+import { sharePostToFacebook } from "../data/facebookShare";
 
 type SocialTab = "Muro" | "Amigos" | "Ranking";
 
@@ -112,6 +113,7 @@ export function AmigosPage() {
   const [postKind, setPostKind] = useState<"checkin" | "streak" | "achievement">(
     "checkin",
   );
+  const [shareOnFacebook, setShareOnFacebook] = useState(false);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>(
     {},
   );
@@ -355,6 +357,10 @@ export function AmigosPage() {
         ? `Nivel ${achievementsSummary.level}`
         : null;
 
+    const publishedTitle = postTitle.trim();
+    const publishedBody = postBody.trim();
+    const shouldShareFacebook = shareOnFacebook;
+
     try {
       if (!isAuthenticated && overview) {
         const localPost: SocialFeedPost = {
@@ -365,8 +371,8 @@ export function AmigosPage() {
           authorBannerPreset: overview.profile.bannerPreset,
           authorLevel: overview.profile.level,
           kind: postKind,
-          title: postTitle.trim(),
-          body: postBody.trim(),
+          title: publishedTitle,
+          body: publishedBody,
           habitName: chosenHabit?.name ?? null,
           metricLabel,
           imageDataUrl: null,
@@ -379,13 +385,24 @@ export function AmigosPage() {
         setPostTitle("");
         setPostBody("");
         setPostHabitId("");
+        if (shouldShareFacebook) {
+          setShareOnFacebook(false);
+          void sharePostToFacebook({
+            title: publishedTitle,
+            body: publishedBody,
+            habitName: chosenHabit?.name ?? null,
+            metricLabel,
+            kind: postKind,
+          });
+          setStatusMessage("Publicación compartida en tu muro y abierta en Facebook.");
+        }
         return;
       }
 
       const created = await apiPublishSocialFeedPost({
         kind: postKind,
-        title: postTitle.trim(),
-        body: postBody.trim(),
+        title: publishedTitle,
+        body: publishedBody,
         habitName: chosenHabit?.name ?? null,
         metricLabel,
       });
@@ -395,7 +412,19 @@ export function AmigosPage() {
       setPostTitle("");
       setPostBody("");
       setPostHabitId("");
-      setStatusMessage("Publicación compartida en tu muro social.");
+      if (shouldShareFacebook) {
+        setShareOnFacebook(false);
+        void sharePostToFacebook({
+          title: publishedTitle,
+          body: publishedBody,
+          habitName: chosenHabit?.name ?? null,
+          metricLabel,
+          kind: postKind,
+        });
+        setStatusMessage("Publicación compartida en tu muro y abierta en Facebook.");
+      } else {
+        setStatusMessage("Publicación compartida en tu muro social.");
+      }
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : "No se pudo publicar en el muro.",
@@ -1044,6 +1073,14 @@ export function AmigosPage() {
                     onChange={(e) => setPostBody(e.target.value)}
                   />
                 </label>
+                <label className="social-fb-check">
+                  <input
+                    type="checkbox"
+                    checked={shareOnFacebook}
+                    onChange={(e) => setShareOnFacebook(e.target.checked)}
+                  />
+                  <span>También compartir en Facebook</span>
+                </label>
                 <div className="social-compose-footer">
                   <Link to="/habitos" className="field-hint">
                     Configurar qué hábitos compartes desde Editar hábito
@@ -1162,6 +1199,24 @@ export function AmigosPage() {
                         </button>
                       );
                     })}
+                    <button
+                      type="button"
+                      className="social-reaction-btn social-fb-share-btn"
+                      onClick={() => {
+                        void sharePostToFacebook({
+                          title: post.title,
+                          body: post.body,
+                          habitName: post.habitName,
+                          metricLabel: post.metricLabel,
+                          kind: post.kind,
+                        });
+                        setStatusMessage(
+                          "Abriendo Facebook para compartir tu publicación.",
+                        );
+                      }}
+                    >
+                      Compartir en Facebook
+                    </button>
                   </div>
 
                   {post.comments.length > 0 ? (

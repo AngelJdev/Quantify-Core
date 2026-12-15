@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quantify_mobile/api/http_transport.dart';
 import 'package:quantify_mobile/api/mobile_api.dart';
 import 'package:quantify_mobile/identity/mobile_session.dart';
+import 'package:quantify_mobile/prototype/facebook_share.dart';
 import 'package:quantify_mobile/prototype/prototype_app.dart';
 
 String _fakeJwt(Map<String, Object?> claims) {
@@ -977,6 +978,129 @@ void main() {
       expect(find.text('PUBLICACIONES RECIENTES'), findsOneWidget);
       await scrollToCenter(find.text('8 días corriendo temprano'));
       expect(find.text('8 días corriendo temprano'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      session.dispose();
+    },
+  );
+
+  test('FacebookSharePayload genera diálogo oficial seguro sin datos privados', () {
+    final payload = FacebookSharePayload.fromPost(
+      kind: 'streak',
+      title: '14 días de lectura',
+      body: 'Manteniendo constancia nocturna',
+      habitName: 'Lectura',
+      metricLabel: '20/20 min',
+      baseUrl: 'https://web-production-eb67217f.up.railway.app/',
+    );
+    expect(payload.sharerUri.scheme, 'https');
+    expect(payload.sharerUri.host, 'www.facebook.com');
+    expect(payload.sharerUri.path, '/sharer/sharer.php');
+    expect(
+      payload.sharerUri.queryParameters['u'],
+      'https://web-production-eb67217f.up.railway.app/',
+    );
+    final quote = payload.sharerUri.queryParameters['quote']!;
+    expect(quote, contains('14 días de lectura'));
+    expect(quote, contains('Hábito: Lectura'));
+    expect(quote, contains('20/20 min'));
+    expect(quote, contains('#QuantifyCore'));
+    expect(quote, isNot(contains('@')));
+  });
+
+  testWidgets(
+    'permite compartir publicación en Facebook al publicar y desde tarjeta del muro (320px)',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 844);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      final sharedPayloads = <FacebookSharePayload>[];
+      FacebookShareService.testOverride = (payload) async {
+        sharedPayloads.add(payload);
+        return FacebookShareResult.opened;
+      };
+      addTearDown(() => FacebookShareService.testOverride = null);
+
+      final session = MobileSession(
+        config: const MobileIdentityConfig(
+          issuer: 'https://identity.example/realms/quantify',
+        ),
+        appAuth: _SocialFakeAuth(
+          name: 'Alicia Google',
+          email: 'alicia@example.com',
+          picture: 'https://lh3.googleusercontent.com/a/avatar=s96-c',
+          provider: 'google',
+        ),
+      );
+      addTearDown(session.dispose);
+      final transport = _SocialFakeTransport();
+
+      await tester.pumpWidget(
+        MobilePrototypeApp(
+          session: session,
+          apiConfig: const MobileApiConfig(
+            baseUrl: 'https://api.quantify.example/api/v1',
+          ),
+          httpTransport: transport,
+          clock: () => DateTime.utc(2026, 12, 14, 18, 0),
+        ),
+      );
+      await session.signIn(idpHint: 'google');
+      await tester.pumpAndSettle();
+
+      Future<void> scrollToCenter(Finder target, {double delta = 160}) async {
+        final scrollable = find
+            .byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            )
+            .last;
+        if (target.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(target, delta, scrollable: scrollable);
+        }
+        await Scrollable.ensureVisible(
+          tester.element(target.first),
+          alignment: 0.5,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await tester.tap(find.text('Amigos'));
+      await tester.pumpAndSettle();
+
+      // 1. Share an existing feed card to Facebook.
+      await scrollToCenter(find.text('Compartir en Facebook'));
+      await tester.tap(find.text('Compartir en Facebook').first);
+      await tester.pumpAndSettle();
+      expect(sharedPayloads, hasLength(1));
+      expect(sharedPayloads.last.title, '8 días corriendo temprano');
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      // 2. Publish a new post with "También compartir en Facebook" enabled.
+      await scrollToCenter(find.text('Publicar en el muro'), delta: -160);
+      await tester.tap(find.text('Publicar en el muro'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextFormField).at(0),
+        'Meta semanal cumplida',
+      );
+      await scrollToCenter(find.text('También compartir en Facebook'));
+      await tester.tap(find.text('También compartir en Facebook'));
+      await tester.pumpAndSettle();
+      await scrollToCenter(find.text('Publicar ahora'));
+      await tester.tap(find.text('Publicar ahora'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Meta semanal cumplida'), findsOneWidget);
+      expect(sharedPayloads, hasLength(2));
+      expect(sharedPayloads.last.title, 'Meta semanal cumplida');
+      expect(sharedPayloads.last.caption, contains('#QuantifyCore'));
       expect(tester.takeException(), isNull);
 
       await tester.pumpWidget(const SizedBox.shrink());
