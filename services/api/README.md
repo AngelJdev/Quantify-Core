@@ -58,10 +58,16 @@ Keycloak conserva cuentas y contraseñas. Para relacionar un subject **ya existe
 | `GET /me/dashboard/progress`, `/calendar`, `/trends` | Lector QUANCORE-25 sobre las vistas normales del backend, sin telemetría ni resultados ficticios. |
 | `GET /me/assistant-consent`, `POST /me/assistant-consent` | Consulta y actualización transaccional/idempotente del consentimiento revocable para RF-07 (`003_assistant_consent.sql`). |
 | `POST /assistant/messages` | Asistente conversacional RF-07 con Google Gemini, contexto propio opcional autorizado, borradores revisables sin escritura implícita y límite de frecuencia por perfil. |
+| `GET /social/overview`, `PUT /social/profile` | Resumen social y personalización de tarjeta pública (banner, medallas y sincronización de avatar `data:image/` o `https://` OIDC) (`004_social_friends.sql`). |
+| `GET /social/users/search`, `GET /social/users/:id/profile` | Búsqueda por código `QC-XXXXXX`, correo o nombre y consulta de tarjeta social con hábitos explícitamente compartidos. |
+| `POST /social/friends/requests`, `POST /social/friends/requests/:id/respond`, `DELETE /social/friends/:friendId` | Solicitudes de amistad, aceptación/rechazo/cancelación y eliminación de amistad. |
+| `GET /social/habits/sharing`, `PUT /social/habits/:habitId/share` | Privacidad por defecto por hábito: solo se exponen a amigos aceptados los hábitos marcados explícitamente. |
+| `POST /social/challenges`, `POST /social/challenges/:id/respond`, `POST /social/challenges/:id/progress` | Creación de retos diarios con amigos, respuesta a invitaciones y registro de avance diario. |
+| `POST /social/feed`, `POST /social/feed/:postId/reactions`, `POST /social/feed/:postId/comments`, `POST /social/nudges` | Publicaciones en el muro de red, reacciones, comentarios y envío de ánimos entre amigos. |
 
 No se añade alias `/health`, API de categorías ni DELETE sin contrato canónico. Todos los endpoints de negocio exigen JWT RS256 válido, issuer, audiencia, `sub/iat/exp`, tipo Bearer y perfil activo. Un administrador tampoco puede operar recursos ajenos: 404 en rutas personales; token inválido 401; perfil no habilitado/suspendido 403. No se implementa una segunda autenticación. SPA/BFF, renovación y revocación de sesión siguen sujetos a D-02; la validación de access tokens es una frontera común a ambas opciones.
 
-Los cuerpos se validan contra los esquemas canónicos de OpenAPI en runtime. Errores minimizados `application/problem+json`, sin SQL, tokens ni stack. CORS permite GET/POST/PATCH/OPTIONS, cabeceras Authorization/Content-Type/Idempotency-Key/If-Match y expone ETag; CORS no concede autorización. Configuración, parser JSON, pool y errores se comparten; los timeouts SQL y de conexión limitan fallos de dependencias.
+Los cuerpos se validan contra los esquemas canónicos de OpenAPI en runtime. Errores minimizados `application/problem+json`, sin SQL, tokens ni stack. CORS permite GET/POST/PUT/PATCH/DELETE/OPTIONS, cabeceras Authorization/Content-Type/Idempotency-Key/If-Match y expone ETag; CORS no concede autorización. Configuración, parser JSON, pool y errores se comparten; los timeouts SQL y de conexión limitan fallos de dependencias.
 
 ## Historia y política de escritura en revisión
 
