@@ -52,7 +52,8 @@ export function useFluidNavigation(ref: RefObject<HTMLElement | null>, path: str
     if (!navs) return;
     const update = () => navs.forEach(nav => {
       const selected = nav.querySelector<HTMLElement>('[aria-current="page"]');
-      if (!selected || !nav.getBoundingClientRect().width) return;
+      if (!selected) { delete nav.dataset.fluidNav; return; } // p. ej. IA hábitos no marca ningún destino
+      if (!nav.getBoundingClientRect().width) return;
       nav.style.setProperty("--qc-nav-x", `${selected.offsetLeft}px`);
       nav.style.setProperty("--qc-nav-y", `${selected.offsetTop}px`);
       nav.style.setProperty("--qc-nav-width", `${selected.offsetWidth}px`);

@@ -1,0 +1,123 @@
+/* Logros (móvil). Escritorio no cambia: tarjeta completa; el botón de detalle y "Próximos logros" solo existen bajo 800 px. */
+.qc-achievement-open,
+.qc-next-up {
+  display: none;
+}
+.qc-achievement-detail {
+  display: grid;
+  gap: var(--qc-space-3);
+}
+.qc-achievement-detail .qc-medal-only {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  animation: none;
+}
+
+@media (max-width: 800px) {
+  .qc-next-up {
+    display: block;
+  }
+  .qc-next-up h2 {
+    margin: 0 0 var(--qc-space-2);
+    font-size: 1.05rem;
+  }
+  .qc-next-up ul {
+    display: grid;
+    gap: var(--qc-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .qc-next-up button {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--qc-space-3);
+    width: 100%;
+    min-height: var(--qc-touch-target);
+    padding: var(--qc-space-2) var(--qc-space-3);
+    border: 1px solid var(--qc-line);
+    border-radius: 14px;
+    background: var(--qc-surface);
+    color: inherit;
+    text-align: start;
+  }
+  .qc-next-up__medal {
+    font-size: 1.5rem;
+  }
+  .qc-next-up__body {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+  .qc-next-up__pct {
+    font-weight: 700;
+  }
+
+  /* Colección: rejilla de medallas de 3 columnas, tocar abre el detalle. */
+  .qc-achievements-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--qc-space-2);
+  }
+  .qc-achievements-grid > .qc-achievement-card {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: var(--qc-space-1);
+    padding: var(--qc-space-3) var(--qc-space-2);
+    text-align: center;
+    min-height: 120px;
+  }
+  .qc-achievements-grid > .qc-achievement-card .qc-tier-badge,
+  .qc-achievements-grid > .qc-achievement-card .eyebrow,
+  .qc-achievements-grid > .qc-achievement-card p,
+  .qc-achievements-grid > .qc-achievement-card .caption {
+    display: none;
+  }
+  .qc-achievements-grid > .qc-achievement-card h3 {
+    margin: 0;
+    font-size: var(--qc-text-caption);
+    line-height: 1.25;
+  }
+  .qc-achievements-grid > .qc-achievement-card .qc-achievement-medal {
+    font-size: 1.75rem;
+  }
+  .qc-achievements-grid > .qc-achievement-card .row-between {
+    justify-content: center;
+  }
+  /* Bloqueado: medalla apagada y progreso visible; desbloqueado: color pleno. */
+  .qc-achievements-grid > .qc-achievement-card.is-locked .qc-achievement-medal {
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+  .qc-achievements-grid > .qc-achievement-card .progress {
+    width: 100%;
+  }
+  .qc-achievement-open {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: transparent;
+    font-size: 0;
+    overflow: hidden;
+  }
+  .qc-achievement-open:focus-visible {
+    outline: 2px solid var(--qc-focus);
+    outline-offset: 2px;
+  }
+
+  /* Filtros: estado en segmentos y búsqueda a ancho completo. */
+  .card > .toolbar .search {
+    width: 100%;
+  }
+}

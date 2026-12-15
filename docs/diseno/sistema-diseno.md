@@ -38,6 +38,44 @@ Propuesta para validar con pantallas reales, **pendiente de aprobación**:
 
 Las propuestas no autorizan librerías, fuentes ni dependencias externas. La selección final se registra junto con su versión y forma de distribución.
 
+## Fundamentos móviles
+
+Fase 1 de la optimización móvil de la PWA (rama `feature/pwa-movil-compartir-logros`). Los valores viven en [`packages/design-tokens/mobile.css`](../../packages/design-tokens/mobile.css); no redefinen la paleta.
+
+| Token | Valor | Regla de uso |
+|---|---|---|
+| `--qc-touch-target` | 44 px | Alto/ancho mínimo de controles que se pulsan en punteros gruesos (`pointer: coarse`). Un control denso conserva su tamaño visual y amplía la zona táctil con `::before` (interruptores). |
+| `--qc-space-1…8` | 4–32 px | Rejilla de 4 px para márgenes y separaciones nuevos. |
+| `--qc-text-caption` | 12 px | Mínimo para texto de apoyo (etiquetas, insignias, notas). No se usan tamaños menores en la app autenticada. |
+| `--qc-text-control` | 16 px | Tamaño de `input`, `select` y `textarea` en móvil/táctil: con menos, iOS amplía la página al enfocar. |
+| `--qc-safe-*` | `env(safe-area-inset-*)` | Áreas seguras del dispositivo; usar estos nombres en lugar de repetir `env()`. |
+| `--qc-shell-gutter`, `--qc-header-height` | 16 px, 56 px | Margen lateral y cabecera compacta de la app en ≤ 800 px. |
+| `--qc-sheet-*` | radio 28 px, 280 ms | Hoja inferior ([`BottomSheet`](../../apps/web/src/shared/ui/BottomSheet.tsx)). |
+
+**Cabecera compacta (≤ 800 px).** Muestra marca, nombre corto de la sección, avisos y menú. El `h1` largo sigue en el DOM, oculto visualmente, como nombre de la vista y destino del foco. El banner de demostración es una franja de una o dos líneas. Tema y apariencia pasan al menú.
+
+**Barra inferior móvil.** Hoy · Progreso · ＋ · Social · Perfil, en la isla flotante. El ＋ abre una hoja de acciones rápidas (registrar avance, nuevo hábito, asistente IA). Social conserva la ruta `/amigos` y la insignia de pendientes; IA hábitos queda en el ＋ y en el menú. Las rutas anidadas marcan su destino (p. ej. Logros → Progreso).
+
+**Pantalla Hoy (móvil).** Resumen del día con anillo y "X de Y hábitos" calculados con los hábitos mostrados, KPIs en rejilla 2×2 y tarjetas con estado (`data-status` pendiente / parcial / cumplido) que se leen también por texto, no solo por color. Cada tarjeta ofrece +paso y "Completar hoy" (48 px) y, en segunda fila, Evidencia y Gráficas. Al registrar: pulso en la tarjeta (solo con movimiento permitido), vibración y aviso `role="status"` oculto visualmente. Acceso al asistente IA bajo la lista; estados de carga (esqueletos), error y vacío con acciones. El aviso PWA informativo se cierra al desplazarse. Estilos en `features/dashboard/ui/today.css`, solo bajo 800 px.
+
+**Hábitos y formulario (móvil).** Cantidades con `formatQuantity` (`features/habits/data/units.ts`: "+1 vaso", "+5 min"). El formulario mantiene su pie (Cancelar / Previsualizar) fijo sobre la barra inferior, que se oculta mientras un campo tiene el foco; campos a 44 px+, `inputmode="decimal"` en la meta. La previsualización y la confirmación "¿Descartar los cambios?" usan `BottomSheet`; Cancelar sin cambios es un enlace, con cambios abre la confirmación, y `beforeunload` avisa al cerrar la pestaña. El borrador por sesión ya existente se conserva. Estilos en `features/habits/ui/habits-mobile.css`, solo bajo 800 px.
+
+**Perfil y gráficas (móvil).** Pestañas de ajustes en rejilla 2×2, selector de archivo apilado y etiquetas sin salto de línea (`profile-mobile.css`, `foundations.css`). Los `select` del editor usan apariencia propia con chevron para respetar los 44 px en WebKit. Validaciones pendientes y checklist de iPhone: [pwa-movil-validacion.md](pwa-movil-validacion.md).
+
+**Progreso (móvil).** La gráfica (`Chart`) se recorre con toque, arrastre horizontal o flechas/Inicio/Fin; el día elegido (por omisión hoy) se muestra en una línea `role="status"` bajo la gráfica, y el `title` del hover solo queda en escritorio. El mapa de calor usa botones con `aria-pressed` y muestra fecha y porcentaje al tocar. Periodo y hábito a ancho completo; el cumplimiento ocupa una fila y las otras métricas van a la par. Solo se usan los cálculos existentes. Estilos en `features/analytics/ui/analytics-mobile.css`.
+
+**Historial y rachas (móvil).** El historial agrupa por día (encabezado solo en móvil), muestra un resumen "N registros · M metas cumplidas" derivado de los registros filtrados y filtros a ancho completo; incluye esqueleto de carga. La racha actual y la mejor tienen tarjeta propia en Progreso (solo móvil). Las celdas del mapa de calor miden ~36 px con zona táctil ampliada a ~43 px mediante `::after`: 44 px reales no caben en 7 columnas; cumple WCAG 2.2 AA (24 px) y no el objetivo de 44 px. Estilos en `features/history/ui/history-mobile.css`.
+
+**Logros (móvil).** Colección en rejilla de 3 columnas: medalla en color y borde de nivel si está desbloqueada, apagada si está bloqueada. Tocar una medalla abre un `BottomSheet` con descripción, progreso y regla (botón `.qc-achievement-open`, solo móvil). "Próximos logros" lista los 3 bloqueados con más progreso real. `AchievementMedal` (medalla + insignia de nivel/XP) es presentacional y está pensado para reutilizarse en tarjetas compartibles; todavía no se comparte nada. Estilos en `features/achievements/ui/achievements-mobile.css`.
+
+**PWA instalada.** El `theme-color` sigue el tema (claro `#275BC0`, oscuro `#0B0F17`, los mismos del manifest y los tokens). En modo standalone una banda de la altura de la zona segura superior, del color del tema, mantiene legible la barra de estado translúcida de iOS; además se desactiva el rebote de desplazamiento. El aviso PWA informativo en móvil no intercepta toques (solo su botón), dura 5 s y se cierra al desplazar. Manifest, iconos y Service Worker no cambian. Modo standalone real, notch y Dynamic Island solo se verifican en dispositivo: ver [pwa-movil-validacion.md](pwa-movil-validacion.md).
+
+**Conectividad (4B).** `ConnectionStatus` (`app/pwa/`) sustituye al aviso fijo: sin red indica cuántos avances esperan sincronizar y, al volver, muestra "Conexión restablecida" (con el número que se está sincronizando) 4 s. La cola, el Service Worker y la sincronización no cambian; `tests/checkin-retry.test.ts` verifica que los reintentos usan la misma clave idempotente, que reencolar no duplica y que dos vaciados simultáneos envían una sola vez.
+
+**BottomSheet.** `<dialog>` modal controlado (`open`/`onClose`): Escape, botón, pulsación fuera y arrastre de la cabecera cierran; el foco entra al título y vuelve al disparador (quien abre debe enfocarlo al pulsar, porque Safari no enfoca botones); el contenido se desplaza dentro de la hoja; respeta áreas seguras, teclado virtual (`visualViewport`) y movimiento reducido (la duración sale del CSS). No debe mostrar acciones que aún no funcionen.
+
+**Pruebas.** Emulación (Chromium y WebKit de Playwright) y unitarias; no sustituyen a Safari de iOS ni a Chrome de Android en dispositivo físico. Informe de la fase: `apps/web/qa/fase-1-movil/`.
+
 ## Catálogo de componentes
 
 ### Revisión documental de islas · 16/11/2026
@@ -125,3 +163,22 @@ Un componente se incorpora con descripción, variantes, estados, permisos, ejemp
 Pendientes: biblioteca de componentes, tipografía, radios, escalas finales, iconografía, temas aprobados, breakpoints y proceso de revisión visual. Registrar la decisión y la evidencia en [arquitectura](../arquitectura/decisiones-pendientes.md).
 
 [Índice de diseño](README.md) · [Recorridos](recorridos.md) · [Recursos gráficos](../../assets/images/README.md)
+
+### Tarjetas para compartir (Fase 5 y 6)
+
+Quantify genera imágenes PNG de logros y estadísticas directamente en el dispositivo, con Canvas 2D, sin dependencias nuevas y sin enviar datos a ningún servicio externo.
+
+**Arquitectura** (`apps/web/src/features/share/`):
+
+- `cardModel.ts`: tipos de tarjeta (medalla, racha, semana, mes, constancia, récords), formatos (1080×1920, 1080×1080, 1080×1350), texto anónimo para compartir y nombre de archivo.
+- `renderCard.ts`: dibujo puro sobre un canvas, con paletas clara y oscura y ajuste de textos largos (`fitLines`) para evitar recortes.
+- `shareFile.ts`: Web Share API con archivos (verifica `navigator.canShare`), descarga como alternativa y manejo de cancelación.
+- `ShareSheet.tsx`: hoja inferior con vista previa, selector de formato y estilo, y botones Compartir, Descargar imagen y Copiar texto, con estados de generación, éxito y error y bloqueo de pulsaciones dobles.
+
+**Puntos de entrada**: detalle de un logro desbloqueado (Logros), sección «Compartir» en Progreso y la acción «Compartir tarjeta» del botón ＋.
+
+**Privacidad**: la tarjeta es anónima por omisión. No incluye correo, nombre, identificadores internos ni datos sociales. Las tarjetas de semana y mes tienen la opción «Mostrar solo porcentajes». Nada se publica automáticamente; la persona decide si comparte o descarga.
+
+**Limitaciones**: compartir archivos requiere HTTPS y un navegador compatible; si no, se descarga la imagen. No hay integración directa con Instagram ni WhatsApp: se usa el menú nativo del sistema. No se implementó la tarjeta de «desafíos completados» porque no hay datos reales de desafíos terminados disponibles en el cliente. Los ejemplos exportados se guardan localmente en `apps/web/qa/fase-5-tarjetas/` (sin versionar).
+
+**Verificación en dispositivo (pendiente)**: en iPhone y Android, abrir una tarjeta, pulsar Compartir y confirmar que aparece el menú nativo con la imagen; cancelar el menú sin error; descargar y revisar la imagen en la galería.

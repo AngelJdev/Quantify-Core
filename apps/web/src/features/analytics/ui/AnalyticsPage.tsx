@@ -1,7 +1,10 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useDemo, type DemoEntry } from "@/app/DemoProvider";
 import { Chart } from "./Chart";
+import { ShareSheet } from "@/features/share/ShareSheet";
+import type { ShareCardData } from "@/features/share/cardModel";
+import { evaluateAllAchievements } from "@/features/achievements/data/achievements";
 import {
   FIXTURE_DATE,
   fixtureMetrics,
@@ -36,22 +39,31 @@ export function computeDailySeriesForDates(
   dates: string[],
   habits: HabitView[],
   entries: DemoEntry[],
-): { series: number[]; detailsByDay: string[] } {
+  referenceDate?: string,
+): { series: number[]; detailsByDay: string[]; missedByDay: boolean[] } {
   const activeHabits = habits.filter((h) => h.status !== "archived");
   const sourceHabits = activeHabits.length ? activeHabits : habits;
 
   const series: number[] = [];
   const detailsByDay: string[] = [];
+  const missedByDay: boolean[] = [];
 
   dates.forEach((dateStr, idx) => {
     const dt = new Date(`${dateStr}T12:00:00Z`);
     const weekday = dt.getUTCDay() === 0 ? 7 : dt.getUTCDay();
-    const scheduled = sourceHabits.filter((h) =>
-      h.schedule.weekdays.includes(weekday || (idx % 7) + 1),
-    );
+    const scheduled = sourceHabits.filter((h) => {
+      if (!h.schedule.weekdays.includes(weekday || (idx % 7) + 1)) return false;
+      const startCandidates = [
+        h.schedule.effectiveFrom,
+        ...entries.filter((e) => e.habitId === h.id).map((e) => e.date),
+      ].filter(Boolean);
+      const earliestForHabit = startCandidates.sort()[0];
+      return !earliestForHabit || dateStr >= earliestForHabit || dateStr === referenceDate;
+    });
     if (!scheduled.length) {
       series.push(0);
       detailsByDay.push("Sin hábitos programados");
+      missedByDay.push(false);
       return;
     }
 
@@ -67,13 +79,19 @@ export function computeDailySeriesForDates(
       if (pct >= 100) completedCount += 1;
     }
 
-    series.push(Math.round(totalPct / scheduled.length));
+    const avgPct = Math.round(totalPct / scheduled.length);
+    const isPast = Boolean(referenceDate && dateStr < referenceDate);
+    const isMissed = isPast && avgPct === 0;
+    series.push(avgPct);
+    missedByDay.push(isMissed);
     detailsByDay.push(
-      `${completedCount}/${scheduled.length} hábitos cumplidos`,
+      isMissed
+        ? `0/${scheduled.length} · Sin registro`
+        : `${completedCount}/${scheduled.length} hábitos cumplidos`,
     );
   });
 
-  return { series, detailsByDay };
+  return { series, detailsByDay, missedByDay };
 }
 
 export function computeMonthlySeries(
@@ -85,7 +103,7 @@ export function computeMonthlySeries(
   weekLabels: string[];
   weekRanges: string[];
   weekDetails: string[];
-  heatmapDays: Array<{ date: string; pct: number; isToday: boolean }>;
+  heatmapDays: Array<{ date: string; pct: number; isToday: boolean; isMissed: boolean }>;
 } {
   const { dates: currentWeekDates } =
     getCurrentWeekBusinessDates(referenceDate);
@@ -95,11 +113,8 @@ export function computeMonthlySeries(
   const all28Dates = Array.from({ length: 28 }, (_, i) =>
     addDaysToBusinessDate(start28, i),
   );
-  const { series: all28Pct } = computeDailySeriesForDates(
-    all28Dates,
-    habits,
-    entries,
-  );
+  const { series: all28Pct, missedByDay: all28Missed } =
+    computeDailySeriesForDates(all28Dates, habits, entries, referenceDate);
 
   const weekSeries: number[] = [];
   const weekLabels = ["Sem 1", "Sem 2", "Sem 3", "Actual"];
@@ -132,6 +147,7 @@ export function computeMonthlySeries(
     date: d,
     pct: all28Pct[i],
     isToday: d === referenceDate,
+    isMissed: all28Missed[i] ?? false,
   }));
 
   return {
@@ -219,6 +235,11 @@ export function DonutRing({
 export function AnalyticsPage() {
   const [period, setPeriod] = useState<"Semana" | "Mes">("Semana");
   const [selectedHabitId, setSelectedHabitId] = useState<string>("all");
+  const [heatDate, setHeatDate] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [shareKind, setShareKind] = useState<"period" | "streak" | "heatmap" | "records" | null>(
+    searchParams.get("compartir") ? "period" : null,
+  );
   const { habits, state } = useDemo();
 
   const filteredHabits = useMemo(
@@ -267,14 +288,19 @@ export function AnalyticsPage() {
         heatmapDays: monthly.heatmapDays.map((d, idx) => ({
           ...d,
           pct: weeklyValues[idx % 7],
+          isMissed: false,
         })),
+        missedByDay: [false, false, false, false, false, false, false],
         currentStreak: 3,
         longestStreak: 5,
       };
     }
 
-    const { series: weeklySeries, detailsByDay: weeklyDetails } =
-      computeDailySeriesForDates(dates, filteredHabits, state.entries);
+    const {
+      series: weeklySeries,
+      detailsByDay: weeklyDetails,
+      missedByDay: weeklyMissed,
+    } = computeDailySeriesForDates(dates, filteredHabits, state.entries, referenceDate);
 
     const activeHabits = filteredHabits.filter((h) => h.status !== "archived");
     const sourceHabits = activeHabits.length ? activeHabits : filteredHabits;
@@ -356,6 +382,10 @@ export function AnalyticsPage() {
       todayIndex: period === "Semana" ? todayIndex : 3,
       detailsByDay:
         period === "Semana" ? weeklyDetails : monthly.weekDetails,
+      missedByDay:
+        period === "Semana"
+          ? weeklyMissed
+          : [false, false, false, false],
       heatmapDays: monthly.heatmapDays,
       currentStreak,
       longestStreak,
@@ -371,8 +401,61 @@ export function AnalyticsPage() {
     referenceDate,
   ]);
 
+  // Tarjetas compartibles: solo reutilizan lo calculado en esta pantalla (nada nuevo ni personal).
+  const achievementSummary = useMemo(() => evaluateAllAchievements(state, habits), [state, habits]);
+  const shareCard: ShareCardData | null = (() => {
+    switch (shareKind) {
+      case "period":
+        return period === "Semana"
+          ? {
+              kind: "week",
+              periodLabel: computed.periodLabel,
+              labels: computed.labels,
+              series: computed.series,
+              completionRate: computed.completionRate,
+              completed: computed.completed,
+              eligible: computed.eligible,
+              streak: computed.currentStreak,
+            }
+          : {
+              kind: "month",
+              periodLabel: computed.periodLabel,
+              labels: computed.labels,
+              series: computed.series,
+              completionRate: computed.completionRate,
+              completed: computed.completed,
+              eligible: computed.eligible,
+            };
+      case "streak":
+        return { kind: "streak", current: computed.currentStreak, longest: computed.longestStreak };
+      case "heatmap":
+        return {
+          kind: "heatmap",
+          periodLabel: "Últimos 28 días",
+          cells: computed.heatmapDays.map((d) => ({ pct: d.pct, missed: d.isMissed })),
+          completionRate: computed.completionRate,
+        };
+      case "records":
+        return {
+          kind: "records",
+          items: [
+            { label: "Mejor racha", value: `${computed.longestStreak} ${computed.longestStreak === 1 ? "día" : "días"}` },
+            { label: "Logros", value: `${achievementSummary.unlockedCount}/${achievementSummary.totalCount}` },
+            { label: "Experiencia", value: `${achievementSummary.totalPoints.toLocaleString("es-MX")} XP` },
+            { label: "Mejor día", value: `${Math.max(0, ...computed.series)}%` },
+          ],
+        };
+      default:
+        return null;
+    }
+  })();
+  const closeShare = () => {
+    setShareKind(null);
+    if (searchParams.get("compartir")) setSearchParams({}, { replace: true });
+  };
+
   return (
-    <>
+    <div className="analytics">
       <div className="toolbar">
         <div className="tabs" role="group" aria-label="Periodo">
           {(["Semana", "Mes"] as const).map((p) => (
@@ -387,7 +470,7 @@ export function AnalyticsPage() {
             </button>
           ))}
         </div>
-        <label style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+        <label className="analytics-habit-filter">
           <span className="caption">Hábito:</span>
           <select
             aria-label="Filtrar gráficas por hábito"
@@ -405,7 +488,22 @@ export function AnalyticsPage() {
         <span className="period-label">{computed.periodLabel}</span>
       </div>
 
-      <section className="stats-grid">
+      <section className="analytics-share" aria-label="Compartir tarjeta">
+        <button type="button" className="button secondary" onClick={() => setShareKind("period")}>
+          Compartir {period === "Semana" ? "mi semana" : "mi mes"}
+        </button>
+        <button type="button" className="button secondary" onClick={() => setShareKind("streak")}>
+          Compartir mi racha
+        </button>
+        <button type="button" className="button secondary" onClick={() => setShareKind("heatmap")}>
+          Compartir mi constancia
+        </button>
+        <button type="button" className="button secondary" onClick={() => setShareKind("records")}>
+          Compartir mis récords
+        </button>
+      </section>
+
+      <section className="stats-grid analytics-kpis">
         <div className="card metric">
           <p>
             {period === "Semana"
@@ -418,13 +516,21 @@ export function AnalyticsPage() {
           </strong>
           <span>Promedio de metas alcanzadas en el periodo</span>
         </div>
+        <div className="card metric analytics-streak">
+          <p>Racha</p>
+          <strong>
+            {computed.currentStreak}
+            <small> {computed.currentStreak === 1 ? "día" : "días"}</small>
+          </strong>
+          <span>Mejor racha: {computed.longestStreak}</span>
+        </div>
         <div className="card metric">
           <p>Metas cumplidas</p>
           <strong>
             {computed.completed}
             <small> / {computed.eligible}</small>
           </strong>
-          <span>
+          <span className="analytics-streak-text">
             Racha actual: {computed.currentStreak} día(s) · Mejor racha:{" "}
             {computed.longestStreak}
           </span>
@@ -432,7 +538,7 @@ export function AnalyticsPage() {
         <div className="card metric">
           <p>Hábitos evaluados</p>
           <strong>{filteredHabits.length}</strong>
-          <span>Haz clic en un hábito para ver su análisis individual</span>
+          <span className="analytics-kpi-hint">Haz clic en un hábito para ver su análisis individual</span>
         </div>
       </section>
 
@@ -467,6 +573,7 @@ export function AnalyticsPage() {
             dates={computed.dates}
             todayIndex={computed.todayIndex}
             detailsByDay={computed.detailsByDay}
+            missedByDay={computed.missedByDay}
           />
           <details style={{ marginTop: "1rem" }}>
             <summary>Consultar tabla de valores del periodo</summary>
@@ -491,9 +598,13 @@ export function AnalyticsPage() {
                     </th>
                     <td>{computed.dates[i]}</td>
                     <td>
-                      <strong>{v}%</strong>
+                      <strong className={computed.missedByDay[i] ? "qc-missed-badge" : undefined}>
+                        {v}%
+                      </strong>
                     </td>
-                    <td>{computed.detailsByDay[i]}</td>
+                    <td className={computed.missedByDay[i] ? "qc-missed-badge" : undefined}>
+                      {computed.detailsByDay[i]}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -523,8 +634,9 @@ export function AnalyticsPage() {
                 </p>
                 <div className="qc-heatmap-grid" aria-label="Mapa de calor de 28 días">
                   {computed.heatmapDays.map((day) => {
-                    const level =
-                      day.pct >= 100
+                    const level = day.isMissed
+                      ? "lv-missed"
+                      : day.pct >= 100
                         ? "lv-3"
                         : day.pct >= 50
                           ? "lv-2"
@@ -532,16 +644,37 @@ export function AnalyticsPage() {
                             ? "lv-1"
                             : "lv-0";
                     return (
-                      <span
+                      <button
+                        type="button"
                         key={day.date}
                         className={`qc-heatmap-cell ${level} ${day.isToday ? "is-today" : ""}`}
-                        title={`${day.date}: ${day.pct}%`}
+                        aria-pressed={heatDate === day.date}
+                        aria-label={
+                          day.isMissed
+                            ? `${day.date}: 0% · Sin registro (no completado)`
+                            : `${day.date}: ${day.pct}%`
+                        }
+                        title={
+                          day.isMissed
+                            ? `${day.date}: 0% · Sin registro (no completado)`
+                            : `${day.date}: ${day.pct}%`
+                        }
+                        onClick={() => setHeatDate(day.date)}
                       />
                     );
                   })}
                 </div>
+                <p className="qc-chart-detail" role="status">
+                  {(() => {
+                    const d = computed.heatmapDays.find((x) => x.date === heatDate);
+                    return d
+                      ? `${d.date}: ${d.isMissed ? "0% · Sin registro (no completado)" : `${d.pct}%`}`
+                      : "Toca un cuadro para ver su fecha y porcentaje.";
+                  })()}
+                </p>
                 <p className="caption" style={{ marginTop: "8px" }}>
-                  El cuadro resaltado indica el día de hoy.
+                  El cuadro resaltado es hoy; los cuadros rojos con × indican días
+                  programados sin registro.
                 </p>
               </div>
             </div>
@@ -579,6 +712,7 @@ export function AnalyticsPage() {
           </section>
         </div>
       </div>
-    </>
+      <ShareSheet card={shareCard} open={shareCard !== null} onClose={closeShare} />
+    </div>
   );
 }

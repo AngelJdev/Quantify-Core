@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { formatQuantity } from "../data/units";
 import { Link, useParams } from "react-router-dom";
 import { useDemo } from "@/app/DemoProvider";
 import { Icon } from "@/shared/ui/Icon";
@@ -21,7 +22,14 @@ import {
 
 export function HabitDetailPage() {
   const { habitId } = useParams(),
-    { habits, state, changeHabitStatus, recordHabitProgress } = useDemo(),
+    {
+      habits,
+      state,
+      changeHabitStatus,
+      recordHabitProgress,
+      sharedHabitIds,
+      setHabitShared,
+    } = useDemo(),
     confirm = useRef<HTMLDialogElement>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [chartPeriod, setChartPeriod] = useState<"Semana" | "Mes">("Semana");
@@ -38,7 +46,12 @@ export function HabitDetailPage() {
     if (!habit) return null;
     const { dates, todayIndex } = getCurrentWeekBusinessDates(referenceDate);
     const habitEntries = state.entries.filter((e) => e.habitId === habit.id);
-    const weekly = computeDailySeriesForDates(dates, [habit], habitEntries);
+    const weekly = computeDailySeriesForDates(
+      dates,
+      [habit],
+      habitEntries,
+      referenceDate,
+    );
     const monthly = computeMonthlySeries(referenceDate, [habit], habitEntries);
     const completedDays = habitEntries.filter(
       (e) => habit.target > 0 && e.value >= habit.target,
@@ -151,7 +164,7 @@ export function HabitDetailPage() {
                     void handleQuickStep(habit.value + stepIncrement)
                   }
                 >
-                  +{stepIncrement} {habit.unit}
+                  +{formatQuantity(stepIncrement, habit.unit)}
                 </button>
                 <button
                   type="button"
@@ -177,6 +190,25 @@ export function HabitDetailPage() {
           )}
           {habit.status !== "archived" && (
             <>
+              <button
+                type="button"
+                className={`button secondary full ${sharedHabitIds.includes(habit.id) ? "qc-share-pill-active" : ""}`}
+                aria-pressed={sharedHabitIds.includes(habit.id)}
+                onClick={async () => {
+                  const next = !sharedHabitIds.includes(habit.id);
+                  await setHabitShared(habit.id, next);
+                  setQuickToast(
+                    next
+                      ? "🔓 Hábito compartido con tus amigos."
+                      : "🔒 Hábito configurado como privado.",
+                  );
+                  setTimeout(() => setQuickToast(null), 2500);
+                }}
+              >
+                {sharedHabitIds.includes(habit.id)
+                  ? "🔓 Compartido con amigos (clic para hacer privado)"
+                  : "🔒 Privado · Compartir con amigos"}
+              </button>
               <Link
                 className="button secondary full"
                 to={`/editar/${slug}`}
@@ -283,6 +315,11 @@ export function HabitDetailPage() {
                 chartPeriod === "Semana"
                   ? habitAnalytics.weekly.detailsByDay
                   : habitAnalytics.monthly.weekDetails
+              }
+              missedByDay={
+                chartPeriod === "Semana"
+                  ? habitAnalytics.weekly.missedByDay
+                  : undefined
               }
             />
           </section>

@@ -1,0 +1,134 @@
+/* BottomSheet: <dialog> modal anclado abajo. Tokens en packages/design-tokens/mobile.css. */
+.qc-sheet {
+  position: fixed;
+  inset: 0 0 var(--qc-keyboard-inset, 0px);
+  width: 100%;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--qc-text);
+  overflow: hidden;
+  /* `clip` impide también el desplazamiento programático: showModal() enfoca un control aún fuera de pantalla
+     (el panel entra desde abajo) y WebKit desplazaba el contenedor para mostrarlo. */
+  overflow: clip;
+}
+.qc-sheet[open] {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.qc-sheet::backdrop {
+  background: color-mix(in srgb, var(--qc-canvas) 38%, #000);
+  opacity: 0;
+  transition: opacity var(--qc-sheet-duration) var(--qc-sheet-ease);
+}
+.qc-sheet[data-state="open"]::backdrop {
+  opacity: 0.72;
+}
+/* Con la página inmóvil detrás, sin desplazamiento por encadenamiento (iOS Safari incluido). */
+:root:has(.qc-sheet[open]) {
+  overflow: hidden;
+}
+
+.qc-sheet__panel {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 560px);
+  max-height: calc(100dvh - var(--qc-keyboard-inset, 0px) - var(--qc-safe-top) - var(--qc-space-4));
+  border: 1px solid var(--qc-line);
+  border-bottom: 0;
+  border-radius: var(--qc-sheet-radius) var(--qc-sheet-radius) 0 0;
+  background: var(--qc-surface);
+  box-shadow: 0 -12px 40px color-mix(in srgb, var(--qc-text) 16%, transparent);
+  /* La entrada/salida (transform) y el arrastre (translate) son propiedades distintas: mezclar % y px en una
+     sola transición de transform se interpola mal en WebKit. */
+  transform: translateY(100%);
+  translate: 0 var(--qc-sheet-drag, 0px);
+  transition:
+    transform var(--qc-sheet-duration) var(--qc-sheet-ease),
+    translate var(--qc-sheet-duration) var(--qc-sheet-ease);
+  overscroll-behavior: contain;
+}
+.qc-sheet[data-state="open"] .qc-sheet__panel {
+  transform: translateY(0);
+}
+.qc-sheet[data-state="closing"] .qc-sheet__panel {
+  transform: translateY(100%);
+}
+.qc-sheet__panel[data-dragging] {
+  transition: none;
+}
+
+.qc-sheet__top {
+  flex: none;
+  padding: var(--qc-space-2) var(--qc-space-5) var(--qc-space-2);
+  /* El gesto de arrastre se captura aquí; el cuerpo conserva su desplazamiento vertical. */
+  touch-action: none;
+  cursor: grab;
+}
+.qc-sheet__grabber {
+  display: block;
+  width: 40px;
+  height: 5px;
+  margin: 0 auto var(--qc-space-2);
+  border-radius: 999px;
+  background: var(--qc-line);
+}
+.qc-sheet__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--qc-space-3);
+}
+.qc-sheet__heading h2 {
+  min-width: 0;
+  font-size: var(--qc-text-title);
+  line-height: var(--qc-leading-title);
+}
+.qc-sheet__heading h2:focus {
+  outline: none;
+}
+.qc-sheet__close {
+  flex: none;
+  min-width: var(--qc-touch-target);
+  min-height: var(--qc-touch-target);
+}
+.qc-sheet__description {
+  margin-top: var(--qc-space-1);
+  color: var(--qc-muted);
+  font-size: var(--qc-text-small);
+  line-height: var(--qc-leading-small);
+}
+
+.qc-sheet__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--qc-space-2) var(--qc-space-5) var(--qc-space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.qc-sheet__footer {
+  flex: none;
+  padding: var(--qc-space-3) var(--qc-space-5);
+  border-top: 1px solid var(--qc-line);
+  background: var(--qc-surface);
+}
+/* Sin teclado, el borde inferior respeta el indicador de inicio; con teclado ya no hay área segura debajo. */
+.qc-sheet__panel > :last-child {
+  padding-bottom: max(var(--qc-space-4), var(--qc-safe-bottom));
+}
+.qc-sheet[data-keyboard] .qc-sheet__panel > :last-child {
+  padding-bottom: var(--qc-space-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qc-sheet__panel,
+  .qc-sheet::backdrop {
+    transition-duration: 0s;
+  }
+}

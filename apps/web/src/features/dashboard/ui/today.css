@@ -1,0 +1,210 @@
+/* Pantalla Hoy (móvil). Escritorio no cambia: lo nuevo solo existe bajo 800px. */
+.today-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
+}
+.today-summary,
+.today-ai,
+.today-status {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .today .today-summary {
+    display: flex;
+    align-items: center;
+    gap: var(--qc-space-4);
+    padding: var(--qc-space-4);
+    border: 1px solid var(--qc-line);
+    border-radius: 20px;
+    background: var(--qc-surface);
+  }
+  .today .today-ring {
+    position: relative;
+    flex: none;
+    width: 84px;
+    height: 84px;
+  }
+  .today .today-ring svg {
+    width: 100%;
+    height: 100%;
+  }
+  .today .today-ring circle {
+    fill: none;
+    stroke-width: 8;
+    stroke: rgb(127 127 127 / 0.2);
+  }
+  .today .today-ring circle + circle {
+    stroke: var(--qc-action);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.5s ease;
+  }
+  .today .today-ring span {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 1.125rem;
+  }
+  .today .today-summary__copy {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+  }
+  .today .today-summary__label {
+    margin: 0;
+    font-size: var(--qc-text-caption);
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    color: var(--qc-muted);
+  }
+  .today .today-summary__copy strong {
+    font-size: 1.25rem;
+  }
+  .today .today-summary__copy .progress {
+    margin-top: var(--qc-space-2);
+    height: 6px;
+  }
+  .today .today-summary[data-complete="true"] .today-ring circle + circle {
+    stroke: var(--qc-success, #22c55e);
+  }
+
+  /* KPIs: rejilla 2×2 compacta en vez de 4 tarjetas altas (sin scroll interno, accesible). */
+  .today .dashboard-kpis {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--qc-space-2);
+  }
+  .today .dashboard-kpis > * {
+    min-width: 0;
+    padding: var(--qc-space-3);
+  }
+
+  /* Tarjeta de hábito con estado. */
+  .today .qc-habit-card-wrapper {
+    border-left: 4px solid transparent;
+    transition: border-color 0.2s, background-color 0.2s;
+  }
+  .today .qc-habit-card-wrapper[data-status="partial"] {
+    border-left-color: var(--qc-warning, #f59e0b);
+  }
+  .today .qc-habit-card-wrapper[data-status="done"] {
+    border-left-color: var(--qc-success, #22c55e);
+    background-color: rgb(34 197 94 / 0.08);
+  }
+  .today .today-status {
+    display: block;
+    margin: var(--qc-space-1) 0 var(--qc-space-2);
+    font-size: var(--qc-text-caption);
+    font-weight: 600;
+    opacity: 0.8;
+  }
+  .today .qc-habit-card-wrapper .qc-quick-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--qc-space-2);
+  }
+  .today .qc-habit-card-wrapper .qc-quick-actions > .qc-quick-btn {
+    min-height: 48px;
+    justify-content: center;
+  }
+  .today .qc-habit-card-wrapper .qc-quick-actions > .qc-quick-btn:only-of-type,
+  .today .qc-habit-card-wrapper .qc-quick-actions > .qc-quick-btn:last-of-type:nth-of-type(odd) {
+    grid-column: 1 / -1;
+  }
+  .today .today-secondary {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--qc-space-2);
+  }
+
+  .today .today-secondary .qc-quick-btn,
+  .today .today-secondary .text-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--qc-touch-target);
+  }
+
+  /* Asistente IA. */
+  .today .today-ai {
+    display: flex;
+    align-items: center;
+    gap: var(--qc-space-3);
+    min-height: 64px;
+    padding: var(--qc-space-3) var(--qc-space-4);
+    border: 1px dashed var(--qc-action);
+    border-radius: 16px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .today .today-ai > span:nth-child(2) {
+    flex: 1;
+    display: grid;
+  }
+  .today .today-ai small {
+    opacity: 0.75;
+  }
+  .today .today-ai__icon {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+  }
+  .today .today-empty-actions {
+    display: grid;
+    gap: var(--qc-space-2);
+    margin-top: var(--qc-space-3);
+  }
+
+  /* Cargando. */
+  .today .today-skeleton {
+    display: grid;
+    gap: var(--qc-space-3);
+  }
+  .today .today-skeleton i {
+    display: block;
+    height: 132px;
+    border-radius: 16px;
+    background: rgb(127 127 127 / 0.15);
+  }
+
+  /* Tarjetas de funciones: filas compactas. */
+  .today .dashboard-bottom p {
+    display: none;
+  }
+
+  /* Aviso PWA compacto: no tapa acciones. */
+  .pwa-panel.pwa-panel-info {
+    padding: var(--qc-space-2) var(--qc-space-3);
+  }
+}
+
+@media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
+  .today .qc-habit-card-wrapper[data-pulse] {
+    animation: today-pulse 0.5s ease-out;
+  }
+  .today .qc-habit-card-wrapper[data-pulse="done"] {
+    animation-name: today-pop;
+  }
+  .today .today-skeleton i {
+    animation: today-shimmer 1.2s ease-in-out infinite alternate;
+  }
+}
+@keyframes today-pulse {
+  40% { transform: scale(1.015); }
+}
+@keyframes today-pop {
+  30% { transform: scale(1.03); box-shadow: 0 0 0 6px rgb(34 197 94 / 0.25); }
+}
+@keyframes today-shimmer {
+  to { opacity: 0.45; }
+}

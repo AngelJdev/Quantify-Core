@@ -2,8 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useDemo } from "@/app/DemoProvider";
 import { FIXTURE_DATE } from "@/shared/fixtures/demo";
+import { BottomSheet } from "@/shared/ui/BottomSheet";
+import { formatQuantity } from "../data/units";
 import { StatePanel } from "@/shared/ui/StatePanel";
 import { Icon } from "@/shared/ui/Icon";
+import "./habits-mobile.css";
 import {
   findHabitByParam,
   getHabitSlug,
@@ -128,7 +131,9 @@ function Editor({
   onSave: (draft: HabitDraft, idempotencyKey: string) => Promise<boolean>;
 }) {
   const { state } = useDemo();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const navigate = useNavigate();
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
   const defaultDate = state.session
     ? getBusinessDateInZone(state.profile.timeZone || "America/Mexico_City")
     : FIXTURE_DATE;
@@ -152,7 +157,9 @@ function Editor({
     color: habit?.color ?? "blue",
     icon: habit?.icon ?? "habitos",
   });
+  const initialDraft = useRef<string | null>(null);
   const draftStorageKey = `qc:habit-draft:${sessionSubject}:${habit?.id || "new"}`;
+  const { sharedHabitIds: editorSharedHabitIds, setHabitShared } = useDemo();
   const [saveAttempt, setSaveAttempt] = useState<StoredHabitDraft["attempt"]>(null);
   const [restoredDraftKey, setRestoredDraftKey] = useState<string | null>(null);
   const [draftSaved, setDraftSaved] = useState(false);
@@ -191,6 +198,25 @@ function Editor({
     }
   }, [draft, draftSaved, draftStorageKey, restoredDraftKey, saveAttempt]);
 
+  // Cambios sin guardar respecto a lo que se abrió (o al borrador restaurado).
+  const serialized = JSON.stringify(draft);
+  if (restoredDraftKey === draftStorageKey && initialDraft.current === null) initialDraft.current = serialized;
+  const dirty = !draftSaved && initialDraft.current !== null && initialDraft.current !== serialized;
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+  const leave = () => {
+    try {
+      clearDraft(draftStorageKey);
+    } catch (cause) {
+      setDraftStorageError(cause instanceof Error ? cause.message : "No se pudo descartar el borrador.");
+    }
+    navigate(habit ? `/detalle/${getHabitSlug(habit)}` : "/habitos");
+  };
+
   const updateDraft = (next: HabitDraft) => {
     setDraftSaved(false);
     setDraft(next);
@@ -209,13 +235,15 @@ function Editor({
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    // Safari no enfoca un botón al pulsarlo; sin esto la hoja no devuelve el foco al abrirla desde aquí.
+    (e.nativeEvent as SubmitEvent).submitter?.focus();
     const next = validateDraft(draft);
     setErrors(next);
     if (Object.keys(next).length) {
       requestAnimationFrame(() => summary.current?.focus());
       return;
     }
-    dialog.current?.showModal();
+    setPreviewOpen(true);
   }
 
   const selectedDaysCount = draft.dto.schedule.weekdays.length;
@@ -285,6 +313,8 @@ function Editor({
               id="habit-name"
               required
               maxLength={80}
+              autoComplete="off"
+              enterKeyHint="next"
               placeholder="Ej. Lectura enfocada, Hidratación, Caminata..."
               value={draft.dto.name}
               aria-invalid={!!errors.name}
@@ -304,6 +334,7 @@ function Editor({
               <input
                 id="habit-target"
                 type="number"
+                inputMode="decimal"
                 min="0"
                 step="any"
                 required
@@ -322,7 +353,7 @@ function Editor({
             </div>
             <div className="qc-field-group">
               <label htmlFor="habit-unit">Unidad</label>
-              <select
+              <span className="qc-select"><select
                 id="habit-unit"
                 value={draft.dto.unit}
                 onChange={(e) => update({ unit: e.target.value })}
@@ -334,9 +365,37 @@ function Editor({
                 <option value="páginas">páginas</option>
                 <option value="km">kilómetros</option>
                 <option value="horas">horas</option>
-              </select>
+              </select></span>
             </div>
           </div>
+
+          <label className="habit-share-card" htmlFor="habit-share-friends">
+            <input
+              id="habit-share-friends"
+              type="checkbox"
+              checked={
+                draft.sharedWithFriends ??
+                (habit ? editorSharedHabitIds.includes(habit.id) : false)
+              }
+              onChange={(e) => {
+                const checked = e.target.checked;
+                updateDraft({
+                  ...draft,
+                  sharedWithFriends: checked,
+                });
+                if (habit?.id) {
+                  void setHabitShared(habit.id, checked);
+                }
+              }}
+            />
+            <span>
+              <strong>Compartir avance con amigos</strong>
+              <span className="field-hint" style={{ display: "block", marginTop: "2px" }}>
+                Desactivado por defecto. Si lo activas, tus amigos aceptados
+                podrán ver este hábito y su progreso diario en tu perfil social.
+              </span>
+            </span>
+          </label>
 
           <fieldset
             className="qc-days-fieldset"
@@ -422,7 +481,7 @@ function Editor({
           <div className="qc-form-row-2">
             <div className="qc-field-group">
               <label htmlFor="habit-moment">Momento del día</label>
-              <select
+              <span className="qc-select"><select
                 id="habit-moment"
                 value={draft.detail}
                 onChange={(e) => updateDraft({ ...draft, detail: e.target.value })}
@@ -438,11 +497,11 @@ function Editor({
                 ].map((m) => (
                   <option key={m}>{m}</option>
                 ))}
-              </select>
+              </select></span>
             </div>
             <div className="qc-field-group">
               <label htmlFor="habit-color">Color del hábito</label>
-              <select
+              <span className="qc-select"><select
                 id="habit-color"
                 value={draft.color}
                 onChange={(e) =>
@@ -455,7 +514,7 @@ function Editor({
                 <option value="blue">Laser Blue</option>
                 <option value="cyan">Electric Cyan</option>
                 <option value="emerald">Emerald</option>
-              </select>
+              </select></span>
             </div>
           </div>
 
@@ -479,75 +538,98 @@ function Editor({
             {draft.dto.schedule.effectiveFrom}.
           </p>
           <div className="form-actions">
-            <Link
-              className="button secondary"
-              to={habit ? `/detalle/${getHabitSlug(habit)}` : "/habitos"}
-              onClick={() => {
-                try {
-                  clearDraft(draftStorageKey);
-                } catch (cause) {
-                  setDraftStorageError(cause instanceof Error ? cause.message : "No se pudo descartar el borrador.");
-                }
-              }}
-            >
-              Cancelar
-            </Link>
+            {dirty ? (
+              <button type="button" className="button secondary" onClick={() => setDiscardOpen(true)}>
+                Cancelar
+              </button>
+            ) : (
+              // Sin cambios es una navegación simple: se conserva como enlace.
+              <Link
+                className="button secondary"
+                to={habit ? `/detalle/${getHabitSlug(habit)}` : "/habitos"}
+                onClick={() => {
+                  try {
+                    clearDraft(draftStorageKey);
+                  } catch (cause) {
+                    setDraftStorageError(cause instanceof Error ? cause.message : "No se pudo descartar el borrador.");
+                  }
+                }}
+              >
+                Cancelar
+              </Link>
+            )}
             <button className="button primary">Previsualizar hábito</button>
           </div>
         </div>
       </form>
-      <dialog ref={dialog} aria-labelledby="habit-preview-title">
-        <h2 id="habit-preview-title">Así se verá tu hábito</h2>
+      <BottomSheet
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        title="Así se verá tu hábito"
+        footer={
+          <div className="form-actions">
+            <button type="button" className="button secondary" onClick={() => setPreviewOpen(false)}>
+              Seguir editando
+            </button>
+            <button
+              type="button"
+              className="button primary"
+              disabled={saving}
+              onClick={async () => {
+                setPreviewOpen(false);
+                setSaving(true);
+                try {
+                  const fingerprint = JSON.stringify(draft);
+                  const idempotencyKey = saveAttempt?.fingerprint === fingerprint
+                    ? saveAttempt.key
+                    : crypto.randomUUID();
+                  setSaveAttempt({ fingerprint, key: idempotencyKey });
+                  const saved = await onSave({
+                    ...draft,
+                    dto: { ...draft.dto, name: draft.dto.name.trim() },
+                  }, idempotencyKey);
+                  if (saved) setDraftSaved(true);
+                } finally {
+                  setSaving(false);
+                }
+              }}
+            >
+              {saving ? "Guardando..." : "Ver en mi rutina"}
+            </button>
+          </div>
+        }
+      >
         <div className="habit-preview">
           <h3>{draft.dto.name}</h3>
           <p>
-            {draft.dto.targetValue} {draft.dto.unit} · {draft.detail}
+            {formatQuantity(draft.dto.targetValue, draft.dto.unit)} · {draft.detail}
           </p>
           <p>
             {draft.dto.schedule.weekdays
               .map((d) => weekdayLabels[d - 1])
               .join(" · ")}
           </p>
-          <p>{draft.intention}</p>
+          {draft.intention && <p>{draft.intention}</p>}
         </div>
-        <p className="caption">
-          Se guardará de forma permanente en tu cuenta.
-        </p>
-        <div className="form-actions">
-          <button
-            type="button"
-            className="button secondary"
-            onClick={() => dialog.current?.close()}
-          >
-            Seguir editando
-          </button>
-          <button
-            type="button"
-            className="button primary"
-            disabled={saving}
-            onClick={async () => {
-              dialog.current?.close();
-              setSaving(true);
-              try {
-                const fingerprint = JSON.stringify(draft);
-                const idempotencyKey = saveAttempt?.fingerprint === fingerprint
-                  ? saveAttempt.key
-                  : crypto.randomUUID();
-                setSaveAttempt({ fingerprint, key: idempotencyKey });
-                const saved = await onSave({
-                  ...draft,
-                  dto: { ...draft.dto, name: draft.dto.name.trim() },
-                }, idempotencyKey);
-                if (saved) setDraftSaved(true);
-              } finally {
-                setSaving(false);
-              }
-            }}
-          >
-            {saving ? "Guardando..." : "Ver en mi rutina"}
-          </button>
-        </div>
-      </dialog>
+        <p className="caption">Se guardará de forma permanente en tu cuenta.</p>
+      </BottomSheet>
+      <BottomSheet
+        open={discardOpen}
+        onClose={() => setDiscardOpen(false)}
+        title="¿Descartar los cambios?"
+        footer={
+          <div className="form-actions">
+            <button type="button" className="button secondary" onClick={() => setDiscardOpen(false)}>
+              Seguir editando
+            </button>
+            <button type="button" className="button primary" onClick={leave}>
+              Descartar
+            </button>
+          </div>
+        }
+      >
+        <p>Lo que escribiste en este hábito no se guardará.</p>
+      </BottomSheet>
     </>
   );
 }

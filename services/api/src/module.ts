@@ -7,9 +7,10 @@ import { CheckInsModule } from './modules/checkins/module';
 import { MetricsModule } from './modules/metrics/module';
 import { AssistantModule } from './modules/assistant/module';
 import { WorkspaceModule } from './modules/workspace/module';
+import { SocialModule } from './modules/social/module';
 @Module({})
 export class CoreModule {
   static register(config: CoreConfig): DynamicModule {
-    return { module: CoreModule, imports:[PlatformModule.register(config),ProfilesModule,HabitsModule,CheckInsModule,MetricsModule,AssistantModule,WorkspaceModule] };
+    return { module: CoreModule, imports:[PlatformModule.register(config),ProfilesModule,HabitsModule,CheckInsModule,MetricsModule,AssistantModule,WorkspaceModule,SocialModule] };
   }
 }

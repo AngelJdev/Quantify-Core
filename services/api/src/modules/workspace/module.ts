@@ -1178,6 +1178,9 @@ export class WorkspaceService implements OnModuleDestroy {
       'timeZone',
       'avatarDataUrl',
       'bannerColor',
+      'bannerPreset',
+      'bannerCustomUrl',
+      'showcaseBadges',
       'accentColor',
       'density',
       'fontSize',
@@ -1245,7 +1248,9 @@ export class WorkspaceService implements OnModuleDestroy {
       mood: String(input.mood || 'enfocado'),
       energyLevel: Number(input.energyLevel ?? 8),
       imageDataUrl:
-        typeof input.imageDataUrl === 'string' ? input.imageDataUrl : undefined,
+        typeof input.imageDataUrl === 'string' && input.imageDataUrl.trim()
+          ? input.imageDataUrl
+          : null,
       createdAt: new Date().toISOString(),
     };
 
@@ -1287,7 +1292,13 @@ export class WorkspaceService implements OnModuleDestroy {
           .sort({ createdAt: -1 })
           .limit(50)
           .toArray();
-        if (docs.length > 0) return docs;
+        if (docs.length > 0) {
+          return docs.map((d) => ({
+            ...d,
+            imageDataUrl:
+              typeof d.imageDataUrl === 'string' ? d.imageDataUrl : null,
+          }));
+        }
       } catch {
         // fallback to memory
       }
@@ -1999,6 +2010,62 @@ Da un diagnóstico breve de equilibrio/constancia y 3 recomendaciones concretas 
     const now = new Date().toISOString();
 
     const items: NoticeRecord[] = [];
+
+    try {
+      const nudgesRes = await this.db.query<{
+        id: string;
+        message: string;
+        created_at: Date;
+        sender_name: string;
+      }>(
+        `SELECT n.id::text, n.message, n.created_at, sp.display_name AS sender_name
+         FROM public.social_nudges n
+         INNER JOIN public.social_profiles sp ON sp.profile_id = n.sender_id
+         WHERE n.recipient_id = $1
+         ORDER BY n.created_at DESC
+         LIMIT 15`,
+        [ownerId],
+      );
+      for (const row of nudgesRes.rows) {
+        const noticeId = `nudge-${row.id}`;
+        items.push({
+          id: noticeId,
+          kind: 'achievement',
+          title: `💪 ¡${row.sender_name || 'Un amigo'} te envió ánimo!`,
+          body: row.message,
+          createdAt: new Date(row.created_at).toISOString(),
+          read: reads.has(noticeId),
+        });
+      }
+
+      const reqsRes = await this.db.query<{
+        id: string;
+        created_at: Date;
+        sender_name: string;
+        friend_code: string;
+      }>(
+        `SELECT f.id::text, f.created_at, sp.display_name AS sender_name, sp.friend_code
+         FROM public.friendships f
+         INNER JOIN public.social_profiles sp ON sp.profile_id = f.requester_id
+         WHERE f.addressee_id = $1 AND f.status = 'pending'
+         ORDER BY f.created_at DESC
+         LIMIT 10`,
+        [ownerId],
+      );
+      for (const row of reqsRes.rows) {
+        const noticeId = `friend-req-${row.id}`;
+        items.push({
+          id: noticeId,
+          kind: 'system',
+          title: `🤝 Solicitud de amistad de ${row.sender_name || 'Usuario'}`,
+          body: `${row.sender_name || 'Un usuario'} (${row.friend_code}) quiere conectar contigo en Amigos.`,
+          createdAt: new Date(row.created_at).toISOString(),
+          read: reads.has(noticeId),
+        });
+      }
+    } catch {
+      // social tables optional in degraded mode
+    }
 
     const { items: rules } = await this.getReminderRules(ownerId);
     const activeRules = rules.filter(

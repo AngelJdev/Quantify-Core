@@ -16,6 +16,10 @@ async function provisionRuntime(pool, password) {
     await client.query(`GRANT SELECT,INSERT ON profiles,habits,habit_revisions,
       check_ins,check_in_revisions,api_receipts,audit_outbox,assistant_consents TO quantify_api`);
     await client.query('GRANT UPDATE ON habits,check_ins,assistant_consents TO quantify_api');
+    // Social, friendships, challenges, and public profile tables
+    await client.query(`GRANT SELECT,INSERT,UPDATE,DELETE ON social_profiles,friendships,
+      habit_sharing_prefs,habit_challenges,challenge_participants,challenge_daily_logs,
+      social_feed_posts,social_post_reactions,social_post_comments,social_nudges TO quantify_api`);
     // FOR UPDATE on the actor requires UPDATE privilege; no history is rewritten.
     await client.query('GRANT UPDATE(status) ON profiles TO quantify_api');
     await client.query('REVOKE UPDATE,DELETE ON habit_revisions,check_in_revisions,api_receipts,audit_outbox FROM quantify_api');

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { formatQuantity } from "@/features/habits/data/units";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useDemo } from "@/app/DemoProvider";
 import {
@@ -439,14 +440,14 @@ function CheckInForm({
               className="button secondary qc-quick-btn"
               onClick={() => addDelta(1)}
             >
-              +1 {habit.unit}
+              +{formatQuantity(1, habit.unit)}
             </button>
             <button
               type="button"
               className="button secondary qc-quick-btn"
               onClick={() => addDelta(5)}
             >
-              +5 {habit.unit}
+              +{formatQuantity(5, habit.unit)}
             </button>
             <button
               type="button"

@@ -21,7 +21,8 @@
     "test:e2e:dev": "playwright test --config playwright.dev.config.ts",
     "test:e2e:push-real": "playwright test --config playwright.push.config.ts",
     "contracts:generate": "node scripts/generate-contracts.mjs",
-    "contracts:check": "node scripts/generate-contracts.mjs --check"
+    "contracts:check": "node scripts/generate-contracts.mjs --check",
+    "test:e2e:webkit": "playwright test --config playwright.webkit.config.ts"
   },
   "dependencies": {
     "ajv": "8.20.0",

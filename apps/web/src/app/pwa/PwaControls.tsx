@@ -11,8 +11,19 @@ export function PwaControls() {
   const { noticeOpen, dismissNotice } = pwa;
   useEffect(() => {
     if (!informative || !noticeOpen) return;
-    const timer = window.setTimeout(dismissNotice, 8000);
+    const timer = window.setTimeout(
+      dismissNotice,
+      // En móvil el aviso se superpone al contenido: dura menos que en escritorio.
+      window.matchMedia?.("(max-width: 800px)").matches ? 5000 : 8000,
+    );
     return () => window.clearTimeout(timer);
+  }, [informative, noticeOpen, dismissNotice]);
+  // Un aviso solo informativo no debe tapar contenido: desaparece en cuanto la persona empieza a desplazarse.
+  useEffect(() => {
+    if (!informative || !noticeOpen) return;
+    const dismiss = () => dismissNotice();
+    window.addEventListener("scroll", dismiss, { passive: true, once: true });
+    return () => window.removeEventListener("scroll", dismiss);
   }, [informative, noticeOpen, dismissNotice]);
   if (!pwa.noticeOpen || (!ready && !refresh && !canInstall && !error)) return null;
   return (

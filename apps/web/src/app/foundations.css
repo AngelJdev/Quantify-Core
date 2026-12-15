@@ -1,0 +1,60 @@
+/* Fundamentos táctiles y de formularios. Las escalas salen de packages/design-tokens/mobile.css;
+   el piso tipográfico de 12 px está aplicado en origen, en cada regla de texto de apoyo. */
+
+/* Objetivo táctil: los controles que se pulsan alcanzan 44 px en punteros gruesos. Escritorio con ratón no cambia. */
+@media (pointer: coarse) {
+  .button,
+  .tabs button,
+  .tabs a,
+  .qc-quick-btn,
+  .profile-badge-toggle,
+  .qc-preset-chip,
+  .text-link,
+  .island-mobile-nav a,
+  .page-footer a,
+  .card > a:not(.button) {
+    min-height: var(--qc-touch-target);
+  }
+  .text-link,
+  .card > a:not(.button),
+  .tabs button,
+  .tabs a,
+  .qc-quick-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .icon-button {
+    min-width: var(--qc-touch-target);
+    min-height: var(--qc-touch-target);
+  }
+  /* El interruptor mantiene su tamaño visual; su zona táctil se amplía sin mover el diseño. */
+  .switch {
+    position: relative;
+  }
+  .switch::before {
+    position: absolute;
+    inset: -9px -4px;
+    content: "";
+  }
+}
+
+/* iOS amplía la página al enfocar un campo con menos de 16 px; en móvil y táctil los controles de texto usan 16 px. */
+@media (pointer: coarse), (max-width: 800px) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]),
+  select,
+  textarea {
+    font-size: var(--qc-text-control);
+  }
+}
+
+/* Etiquetas que no deben partirse: "100 %" en barras y "Hábito:" junto a su selector (auditoría de Fase 0). */
+@media (max-width: 800px) {
+  .qc-bar-fill > i {
+    white-space: nowrap;
+  }
+  .island-content label:has(> select) > .caption {
+    flex: none;
+    white-space: nowrap;
+  }
+}

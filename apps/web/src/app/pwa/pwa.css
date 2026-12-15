@@ -96,3 +96,17 @@
     max-height: 50dvh;
   }
 }
+
+/* Móvil: el aviso informativo no intercepta toques (solo su botón) y es más compacto. */
+@media (max-width: 800px) {
+  .pwa-panel.pwa-panel-info {
+    pointer-events: none;
+    right: max(1rem, var(--qc-safe-right));
+    left: max(1rem, var(--qc-safe-left));
+    max-width: none;
+    width: auto;
+  }
+  .pwa-panel.pwa-panel-info .button {
+    pointer-events: auto;
+  }
+}
