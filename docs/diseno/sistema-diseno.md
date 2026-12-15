@@ -62,6 +62,8 @@ Fase 1 de la optimización móvil de la PWA (rama `feature/pwa-movil-compartir-l
 
 **Perfil y gráficas (móvil).** Pestañas de ajustes en rejilla 2×2, selector de archivo apilado y etiquetas sin salto de línea (`profile-mobile.css`, `foundations.css`). Los `select` del editor usan apariencia propia con chevron para respetar los 44 px en WebKit. Validaciones pendientes y checklist de iPhone: [pwa-movil-validacion.md](pwa-movil-validacion.md).
 
+**Progreso (móvil).** La gráfica (`Chart`) se recorre con toque, arrastre horizontal o flechas/Inicio/Fin; el día elegido (por omisión hoy) se muestra en una línea `role="status"` bajo la gráfica, y el `title` del hover solo queda en escritorio. El mapa de calor usa botones con `aria-pressed` y muestra fecha y porcentaje al tocar. Periodo y hábito a ancho completo; el cumplimiento ocupa una fila y las otras métricas van a la par. Solo se usan los cálculos existentes. Estilos en `features/analytics/ui/analytics-mobile.css`.
+
 **BottomSheet.** `<dialog>` modal controlado (`open`/`onClose`): Escape, botón, pulsación fuera y arrastre de la cabecera cierran; el foco entra al título y vuelve al disparador (quien abre debe enfocarlo al pulsar, porque Safari no enfoca botones); el contenido se desplaza dentro de la hoja; respeta áreas seguras, teclado virtual (`visualViewport`) y movimiento reducido (la duración sale del CSS). No debe mostrar acciones que aún no funcionen.
 
 **Pruebas.** Emulación (Chromium y WebKit de Playwright) y unitarias; no sustituyen a Safari de iOS ni a Chrome de Android en dispositivo físico. Informe de la fase: `apps/web/qa/fase-1-movil/`.

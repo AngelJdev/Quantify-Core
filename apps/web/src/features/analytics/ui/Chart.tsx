@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent, type PointerEvent } from "react";
+import "./analytics-mobile.css";
 import { weeklyValues } from "@/shared/fixtures/demo";
 import { weekdayLabels } from "@/features/habits/data/model";
 
@@ -20,8 +21,39 @@ export function Chart({
   missedByDay?: boolean[];
 }) {
   const [hovered, setHovered] = useState<number | null>(null);
+  // Selección fijada por toque, arrastre horizontal o teclado; el hover de escritorio no la sustituye.
+  const [pinned, setPinned] = useState<number | null>(null);
   const [chartType, setChartType] = useState<"bars" | "area">("bars");
   const safeValues = values.length ? values : weeklyValues;
+  const active = hovered ?? pinned ?? todayIndex ?? null;
+  const count = safeValues.length;
+
+  // Índice según la posición horizontal del puntero dentro del contenedor (toque, lápiz o ratón).
+  const indexAt = (e: PointerEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return Math.min(count - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * count)));
+  };
+  const scrub = (e: PointerEvent<HTMLElement>) => {
+    if (e.pointerType === "mouse" && e.type === "pointermove" && e.buttons === 0) return;
+    setPinned(indexAt(e));
+  };
+  const onKey = (e: KeyboardEvent<HTMLElement>) => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      setPinned(e.key === "Home" ? 0 : count - 1);
+    } else if (step) {
+      e.preventDefault();
+      setPinned(Math.min(count - 1, Math.max(0, (pinned ?? todayIndex ?? 0) + step)));
+    }
+  };
+  const interactive = expanded
+    ? { onPointerDown: scrub, onPointerMove: scrub, onKeyDown: onKey, tabIndex: 0 }
+    : {};
+  const detail =
+    active !== null && active < count
+      ? `${weekdayLabels[active] || labels[active]}${dates?.[active] ? ` (${dates[active]})` : ""}: ${Math.round(safeValues[active])}%${detailsByDay?.[active] ? ` · ${detailsByDay[active]}` : ""}`
+      : "";
 
   const ariaSummary = safeValues
     .map(
@@ -82,7 +114,7 @@ export function Chart({
             </button>
           </div>
           {hovered !== null && (
-            <span className="ai-badge" role="status">
+            <span className="ai-badge qc-chart-hover-badge" role="status">
               {weekdayLabels[hovered] || labels[hovered]}
               {dates?.[hovered] ? ` (${dates[hovered]})` : ""}:{" "}
               <strong>{Math.round(safeValues[hovered])}%</strong>
@@ -95,8 +127,9 @@ export function Chart({
       {chartType === "bars" ? (
         <div
           className={`chart qc-chart-enhanced ${expanded ? "expanded" : ""}`}
-          role="img"
-          aria-label={`Gráfica de cumplimiento: ${ariaSummary}`}
+          role={expanded ? "group" : "img"}
+          aria-label={`Gráfica de cumplimiento: ${ariaSummary}${expanded ? ". Usa las flechas para revisar cada día." : ""}`}
+          {...interactive}
         >
           <div className="chart-grid" aria-hidden="true">
             <span>100%</span>
@@ -119,7 +152,7 @@ export function Chart({
                       : "tier-zero";
               return (
                 <div
-                  className={`bar-column ${isToday ? "is-today" : ""}`}
+                  className={`bar-column ${isToday ? "is-today" : ""} ${active === i ? "is-active" : ""}`}
                   key={i}
                   onMouseEnter={() => setHovered(i)}
                   onMouseLeave={() => setHovered(null)}
@@ -147,8 +180,9 @@ export function Chart({
       ) : (
         <div
           className="qc-svg-chart-container"
-          role="img"
-          aria-label={`Gráfica de tendencia: ${ariaSummary}`}
+          role={expanded ? "group" : "img"}
+          aria-label={`Gráfica de tendencia: ${ariaSummary}${expanded ? ". Usa las flechas para revisar cada día." : ""}`}
+          {...interactive}
         >
           <svg
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
@@ -253,6 +287,11 @@ export function Chart({
             })}
           </svg>
         </div>
+      )}
+      {expanded && (
+        <p className="qc-chart-detail" role="status">
+          {detail || "Toca una barra para ver el detalle del día."}
+        </p>
       )}
     </div>
   );

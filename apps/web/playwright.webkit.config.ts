@@ -4,7 +4,7 @@ import { defineConfig } from "@playwright/test";
 // Uso: npm run test:e2e:webkit
 export default defineConfig({
   testDir: "./tests/e2e",
-  testMatch: process.env.QC_WEBKIT_ALL ? /.*\.spec\.ts/ : /mobile-(foundations|navigation|today|habits)\.spec\.ts/,
+  testMatch: process.env.QC_WEBKIT_ALL ? /.*\.spec\.ts/ : /mobile-(foundations|navigation|today|habits|progress)\.spec\.ts/,
   outputDir: "./test-results/webkit",
   workers: 1,
   timeout: 120000,

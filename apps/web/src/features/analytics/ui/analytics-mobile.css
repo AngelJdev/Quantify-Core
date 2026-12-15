@@ -1,0 +1,107 @@
+/* Progreso (móvil). Escritorio no cambia: lo nuevo vive bajo 800 px, salvo la línea de detalle, que se oculta allí. */
+.qc-chart-detail {
+  display: none;
+}
+.qc-chart-detail:empty {
+  display: none;
+}
+.analytics .analytics-habit-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.analytics .qc-heatmap-cell {
+  appearance: none;
+  background-clip: padding-box;
+}
+.qc-chart-enhanced .bar-column.is-active .qc-bar-fill {
+  filter: brightness(1.08);
+}
+
+@media (max-width: 800px) {
+  /* Selectores: periodo en segmentos de ancho completo y hábito en su propia fila. */
+  .analytics .toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--qc-space-3);
+  }
+  .analytics .toolbar .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .analytics .analytics-habit-filter {
+    display: grid;
+    gap: var(--qc-space-1);
+  }
+  .analytics .toolbar > * {
+    width: 100%;
+    max-width: none;
+    justify-self: stretch;
+  }
+  .analytics .toolbar .analytics-habit-filter select {
+    width: 100%;
+    max-width: none;
+  }
+
+  /* KPIs: el cumplimiento domina; las otras dos métricas van a la par y sin texto de ayuda. */
+  .analytics .analytics-kpis {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--qc-space-2);
+  }
+  .analytics .analytics-kpis > .card:first-child {
+    grid-column: 1 / -1;
+  }
+  .analytics .analytics-kpis > .card:first-child strong {
+    font-size: 2.5rem;
+  }
+  .analytics .analytics-kpis > .card {
+    min-width: 0;
+    padding: var(--qc-space-3);
+  }
+  .analytics .analytics-kpis > .card:last-child > .analytics-kpi-hint {
+    display: none;
+  }
+
+  /* Gráfica: el arrastre horizontal recorre los días y el vertical sigue desplazando la página. */
+  .analytics .qc-chart-enhanced,
+  .analytics .qc-svg-chart-container {
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .analytics .qc-chart-enhanced:focus-visible,
+  .analytics .qc-svg-chart-container:focus-visible {
+    outline: 2px solid var(--qc-focus);
+    outline-offset: 4px;
+    border-radius: 12px;
+  }
+  .analytics .qc-chart-enhanced .bar-column.is-active {
+    background: color-mix(in srgb, var(--qc-action) 12%, transparent);
+    border-radius: 10px;
+  }
+  .analytics .qc-chart-hover-badge {
+    display: none;
+  }
+  .analytics .qc-chart-detail {
+    display: block;
+    min-height: 2.75rem;
+    margin: var(--qc-space-3) 0 0;
+    padding: var(--qc-space-2) var(--qc-space-3);
+    border-radius: 12px;
+    border: 1px solid var(--qc-line);
+    background: var(--qc-surface);
+    font-weight: 600;
+  }
+
+  /* Mapa de calor: casillas táctiles que no desbordan la rejilla de 7 columnas. */
+  .analytics .qc-heatmap-cell {
+    min-height: 0;
+    min-width: 0;
+    padding: 0;
+  }
+  .analytics .qc-heatmap-cell[aria-pressed="true"] {
+    outline: 2px solid var(--qc-action);
+    outline-offset: 1px;
+  }
+}

@@ -232,6 +232,7 @@ export function DonutRing({
 export function AnalyticsPage() {
   const [period, setPeriod] = useState<"Semana" | "Mes">("Semana");
   const [selectedHabitId, setSelectedHabitId] = useState<string>("all");
+  const [heatDate, setHeatDate] = useState<string | null>(null);
   const { habits, state } = useDemo();
 
   const filteredHabits = useMemo(
@@ -394,7 +395,7 @@ export function AnalyticsPage() {
   ]);
 
   return (
-    <>
+    <div className="analytics">
       <div className="toolbar">
         <div className="tabs" role="group" aria-label="Periodo">
           {(["Semana", "Mes"] as const).map((p) => (
@@ -409,7 +410,7 @@ export function AnalyticsPage() {
             </button>
           ))}
         </div>
-        <label style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+        <label className="analytics-habit-filter">
           <span className="caption">Hábito:</span>
           <select
             aria-label="Filtrar gráficas por hábito"
@@ -427,7 +428,7 @@ export function AnalyticsPage() {
         <span className="period-label">{computed.periodLabel}</span>
       </div>
 
-      <section className="stats-grid">
+      <section className="stats-grid analytics-kpis">
         <div className="card metric">
           <p>
             {period === "Semana"
@@ -454,7 +455,7 @@ export function AnalyticsPage() {
         <div className="card metric">
           <p>Hábitos evaluados</p>
           <strong>{filteredHabits.length}</strong>
-          <span>Haz clic en un hábito para ver su análisis individual</span>
+          <span className="analytics-kpi-hint">Haz clic en un hábito para ver su análisis individual</span>
         </div>
       </section>
 
@@ -560,18 +561,34 @@ export function AnalyticsPage() {
                             ? "lv-1"
                             : "lv-0";
                     return (
-                      <span
+                      <button
+                        type="button"
                         key={day.date}
                         className={`qc-heatmap-cell ${level} ${day.isToday ? "is-today" : ""}`}
+                        aria-pressed={heatDate === day.date}
+                        aria-label={
+                          day.isMissed
+                            ? `${day.date}: 0% · Sin registro (no completado)`
+                            : `${day.date}: ${day.pct}%`
+                        }
                         title={
                           day.isMissed
                             ? `${day.date}: 0% · Sin registro (no completado)`
                             : `${day.date}: ${day.pct}%`
                         }
+                        onClick={() => setHeatDate(day.date)}
                       />
                     );
                   })}
                 </div>
+                <p className="qc-chart-detail" role="status">
+                  {(() => {
+                    const d = computed.heatmapDays.find((x) => x.date === heatDate);
+                    return d
+                      ? `${d.date}: ${d.isMissed ? "0% · Sin registro (no completado)" : `${d.pct}%`}`
+                      : "Toca un cuadro para ver su fecha y porcentaje.";
+                  })()}
+                </p>
                 <p className="caption" style={{ marginTop: "8px" }}>
                   El cuadro resaltado es hoy; los cuadros rojos con × indican días
                   programados sin registro.
@@ -612,6 +629,6 @@ export function AnalyticsPage() {
           </section>
         </div>
       </div>
-    </>
+    </div>
   );
 }
