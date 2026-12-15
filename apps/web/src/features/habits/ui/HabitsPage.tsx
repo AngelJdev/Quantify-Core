@@ -6,7 +6,8 @@ import { HabitRow } from "./HabitRow";
 import { getHabitSlug, type HabitView } from "../data/model";
 
 export function HabitsPage() {
-  const { habits, recordHabitProgress } = useDemo(),
+  const { habits, recordHabitProgress, sharedHabitIds, setHabitShared } =
+      useDemo(),
     [search, setSearch] = useState(""),
     [status, setStatus] = useState<HabitView["status"]>("active"),
     [quickToast, setQuickToast] = useState<string | null>(null);
@@ -21,6 +22,22 @@ export function HabitsPage() {
     await recordHabitProgress(h, targetVal);
     setQuickToast(`${h.name}: ${targetVal} / ${h.target} ${h.unit}`);
     setTimeout(() => setQuickToast(null), 2200);
+  }
+
+  async function handleToggleShare(h: HabitView) {
+    const nextShared = !sharedHabitIds.includes(h.id);
+    try {
+      await setHabitShared(h.id, nextShared);
+      setQuickToast(
+        nextShared
+          ? `${h.name}: ahora visible para tus amigos`
+          : `${h.name}: configurado como privado`,
+      );
+      setTimeout(() => setQuickToast(null), 2400);
+    } catch {
+      setQuickToast(`No se pudo actualizar la privacidad de ${h.name}`);
+      setTimeout(() => setQuickToast(null), 2400);
+    }
   }
 
   return (
@@ -87,6 +104,17 @@ export function HabitsPage() {
                       onClick={() => void handleQuickAdd(h, h.target)}
                     >
                       {h.value >= h.target ? "✓ Completado" : "✓ Completar hoy"}
+                    </button>
+                    <button
+                      type="button"
+                      className={`button secondary qc-quick-btn ${sharedHabitIds.includes(h.id) ? "qc-share-pill-active" : ""}`}
+                      aria-pressed={sharedHabitIds.includes(h.id)}
+                      onClick={() => void handleToggleShare(h)}
+                      title="Decide si tus amigos pueden ver el avance de este hábito"
+                    >
+                      {sharedHabitIds.includes(h.id)
+                        ? "🔓 Compartido con amigos"
+                        : "🔒 Privado"}
                     </button>
                     <Link className="text-link" to={`/detalle/${slug}`}>
                       Ver gráficas →

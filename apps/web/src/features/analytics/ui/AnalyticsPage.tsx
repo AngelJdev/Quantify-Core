@@ -36,22 +36,31 @@ export function computeDailySeriesForDates(
   dates: string[],
   habits: HabitView[],
   entries: DemoEntry[],
-): { series: number[]; detailsByDay: string[] } {
+  referenceDate?: string,
+): { series: number[]; detailsByDay: string[]; missedByDay: boolean[] } {
   const activeHabits = habits.filter((h) => h.status !== "archived");
   const sourceHabits = activeHabits.length ? activeHabits : habits;
 
   const series: number[] = [];
   const detailsByDay: string[] = [];
+  const missedByDay: boolean[] = [];
 
   dates.forEach((dateStr, idx) => {
     const dt = new Date(`${dateStr}T12:00:00Z`);
     const weekday = dt.getUTCDay() === 0 ? 7 : dt.getUTCDay();
-    const scheduled = sourceHabits.filter((h) =>
-      h.schedule.weekdays.includes(weekday || (idx % 7) + 1),
-    );
+    const scheduled = sourceHabits.filter((h) => {
+      if (!h.schedule.weekdays.includes(weekday || (idx % 7) + 1)) return false;
+      const startCandidates = [
+        h.schedule.effectiveFrom,
+        ...entries.filter((e) => e.habitId === h.id).map((e) => e.date),
+      ].filter(Boolean);
+      const earliestForHabit = startCandidates.sort()[0];
+      return !earliestForHabit || dateStr >= earliestForHabit || dateStr === referenceDate;
+    });
     if (!scheduled.length) {
       series.push(0);
       detailsByDay.push("Sin hábitos programados");
+      missedByDay.push(false);
       return;
     }
 
@@ -67,13 +76,19 @@ export function computeDailySeriesForDates(
       if (pct >= 100) completedCount += 1;
     }
 
-    series.push(Math.round(totalPct / scheduled.length));
+    const avgPct = Math.round(totalPct / scheduled.length);
+    const isPast = Boolean(referenceDate && dateStr < referenceDate);
+    const isMissed = isPast && avgPct === 0;
+    series.push(avgPct);
+    missedByDay.push(isMissed);
     detailsByDay.push(
-      `${completedCount}/${scheduled.length} hábitos cumplidos`,
+      isMissed
+        ? `0/${scheduled.length} · Sin registro`
+        : `${completedCount}/${scheduled.length} hábitos cumplidos`,
     );
   });
 
-  return { series, detailsByDay };
+  return { series, detailsByDay, missedByDay };
 }
 
 export function computeMonthlySeries(
@@ -85,7 +100,7 @@ export function computeMonthlySeries(
   weekLabels: string[];
   weekRanges: string[];
   weekDetails: string[];
-  heatmapDays: Array<{ date: string; pct: number; isToday: boolean }>;
+  heatmapDays: Array<{ date: string; pct: number; isToday: boolean; isMissed: boolean }>;
 } {
   const { dates: currentWeekDates } =
     getCurrentWeekBusinessDates(referenceDate);
@@ -95,11 +110,8 @@ export function computeMonthlySeries(
   const all28Dates = Array.from({ length: 28 }, (_, i) =>
     addDaysToBusinessDate(start28, i),
   );
-  const { series: all28Pct } = computeDailySeriesForDates(
-    all28Dates,
-    habits,
-    entries,
-  );
+  const { series: all28Pct, missedByDay: all28Missed } =
+    computeDailySeriesForDates(all28Dates, habits, entries, referenceDate);
 
   const weekSeries: number[] = [];
   const weekLabels = ["Sem 1", "Sem 2", "Sem 3", "Actual"];
@@ -132,6 +144,7 @@ export function computeMonthlySeries(
     date: d,
     pct: all28Pct[i],
     isToday: d === referenceDate,
+    isMissed: all28Missed[i] ?? false,
   }));
 
   return {
@@ -267,14 +280,19 @@ export function AnalyticsPage() {
         heatmapDays: monthly.heatmapDays.map((d, idx) => ({
           ...d,
           pct: weeklyValues[idx % 7],
+          isMissed: false,
         })),
+        missedByDay: [false, false, false, false, false, false, false],
         currentStreak: 3,
         longestStreak: 5,
       };
     }
 
-    const { series: weeklySeries, detailsByDay: weeklyDetails } =
-      computeDailySeriesForDates(dates, filteredHabits, state.entries);
+    const {
+      series: weeklySeries,
+      detailsByDay: weeklyDetails,
+      missedByDay: weeklyMissed,
+    } = computeDailySeriesForDates(dates, filteredHabits, state.entries, referenceDate);
 
     const activeHabits = filteredHabits.filter((h) => h.status !== "archived");
     const sourceHabits = activeHabits.length ? activeHabits : filteredHabits;
@@ -356,6 +374,10 @@ export function AnalyticsPage() {
       todayIndex: period === "Semana" ? todayIndex : 3,
       detailsByDay:
         period === "Semana" ? weeklyDetails : monthly.weekDetails,
+      missedByDay:
+        period === "Semana"
+          ? weeklyMissed
+          : [false, false, false, false],
       heatmapDays: monthly.heatmapDays,
       currentStreak,
       longestStreak,
@@ -467,6 +489,7 @@ export function AnalyticsPage() {
             dates={computed.dates}
             todayIndex={computed.todayIndex}
             detailsByDay={computed.detailsByDay}
+            missedByDay={computed.missedByDay}
           />
           <details style={{ marginTop: "1rem" }}>
             <summary>Consultar tabla de valores del periodo</summary>
@@ -491,9 +514,13 @@ export function AnalyticsPage() {
                     </th>
                     <td>{computed.dates[i]}</td>
                     <td>
-                      <strong>{v}%</strong>
+                      <strong className={computed.missedByDay[i] ? "qc-missed-badge" : undefined}>
+                        {v}%
+                      </strong>
                     </td>
-                    <td>{computed.detailsByDay[i]}</td>
+                    <td className={computed.missedByDay[i] ? "qc-missed-badge" : undefined}>
+                      {computed.detailsByDay[i]}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -523,8 +550,9 @@ export function AnalyticsPage() {
                 </p>
                 <div className="qc-heatmap-grid" aria-label="Mapa de calor de 28 días">
                   {computed.heatmapDays.map((day) => {
-                    const level =
-                      day.pct >= 100
+                    const level = day.isMissed
+                      ? "lv-missed"
+                      : day.pct >= 100
                         ? "lv-3"
                         : day.pct >= 50
                           ? "lv-2"
@@ -535,13 +563,18 @@ export function AnalyticsPage() {
                       <span
                         key={day.date}
                         className={`qc-heatmap-cell ${level} ${day.isToday ? "is-today" : ""}`}
-                        title={`${day.date}: ${day.pct}%`}
+                        title={
+                          day.isMissed
+                            ? `${day.date}: 0% · Sin registro (no completado)`
+                            : `${day.date}: ${day.pct}%`
+                        }
                       />
                     );
                   })}
                 </div>
                 <p className="caption" style={{ marginTop: "8px" }}>
-                  El cuadro resaltado indica el día de hoy.
+                  El cuadro resaltado es hoy; los cuadros rojos con × indican días
+                  programados sin registro.
                 </p>
               </div>
             </div>

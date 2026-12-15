@@ -26,6 +26,7 @@ const ProfilePage = lazy(() => import("@/features/profile/ui/ProfilePage").then(
 const ConnectedHabitsPage = lazy(() => import("@/features/habits/ui/ConnectedHabitsPage").then((m) => ({ default: m.ConnectedHabitsPage })));
 const InstallPage = lazy(() => import("./pwa/InstallPage").then((m) => ({ default: m.InstallPage })));
 const AchievementsPage = lazy(() => import("@/features/achievements/ui/AchievementsPage").then((m) => ({ default: m.AchievementsPage })));
+const AmigosPage = lazy(() => import("@/features/social/ui/AmigosPage").then((m) => ({ default: m.AmigosPage })));
 
 function RouteLoading() {
   return <p className="welcome-page" role="status">Cargando vista...</p>;
@@ -107,6 +108,7 @@ export const routes = [
       { path: "/historial", element: <HistoryPage /> },
       { path: "/analisis", element: <AnalyticsPage /> },
       { path: "/logros", element: <AchievementsPage /> },
+      { path: "/amigos", element: <AmigosPage /> },
       { path: "/sugerencias", element: <SuggestionsPage /> },
       { path: "/avisos", element: <NoticesPage /> },
       { path: "/ajustes", element: <ProfilePage /> },

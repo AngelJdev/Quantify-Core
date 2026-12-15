@@ -26,6 +26,7 @@ const paths = {
   informacion: "M12 11v7 M12 6v1 M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0",
   volver: "M15 4l-8 8 8 8",
   ver: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z M15 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0",
+  amigos: "M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2 M8.5 11a4 4 0 1 0 0-8 4 4 0 1 0 0 8 M20 8v6 M23 11h-6",
 };
 export type IconName = keyof typeof paths;
 export function Icon({ name }: { name: IconName }) {

@@ -26,8 +26,25 @@ export function createSession() {
     state = next;
     listeners.forEach((listener) => listener());
   }
+  const SESSION_HINT_KEY = "qc_oidc_active";
+  function setSessionHint(active: boolean) {
+    try {
+      if (active) sessionStorage.setItem(SESSION_HINT_KEY, "1");
+      else sessionStorage.removeItem(SESSION_HINT_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }
+  function hasSessionHint() {
+    try {
+      return sessionStorage.getItem(SESSION_HINT_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
   function expire() {
     generation++;
+    setSessionHint(false);
     client?.clearToken();
     publish("expired");
   }
@@ -42,17 +59,37 @@ export function createSession() {
           realm: "quantify", clientId: config.clientId });
         client = adapter;
         adapter.onAuthLogout = () => {
-          if (client === adapter && state === "authenticated") { generation++; publish("signedOut"); }
+          if (client === adapter && state === "authenticated") {
+            generation++;
+            setSessionHint(false);
+            publish("signedOut");
+          }
         };
         const expected = generation;
-        const pending = adapter.init({ flow: "standard", pkceMethod: "S256",
-          responseMode: "query", redirectUri: config.callback, checkLoginIframe: false,
-          enableLogging: false, messageReceiveTimeout: 5000 });
+        const shouldSilentCheck = hasSessionHint() && !location.search.includes("code=");
+        const pending = adapter.init({
+          flow: "standard",
+          pkceMethod: "S256",
+          responseMode: "query",
+          redirectUri: config.callback,
+          checkLoginIframe: false,
+          enableLogging: false,
+          messageReceiveTimeout: 5000,
+          ...(shouldSilentCheck
+            ? {
+                onLoad: "check-sso" as const,
+                silentCheckSsoRedirectUri: `${location.origin}/silent-check-sso.html`,
+                silentCheckSsoFallback: false,
+              }
+            : {}),
+        });
         void pending.then(() => { if (client !== adapter || generation !== expected) adapter.clearToken(); }, () => {});
         const authenticated = await abortable(pending, AbortSignal.timeout(10000));
+        setSessionHint(authenticated);
         publish(authenticated ? "authenticated" : "signedOut");
       } catch {
         generation++;
+        setSessionHint(false);
         client?.clearToken();
         client = undefined;
         publish("error");
@@ -107,7 +144,7 @@ export function createSession() {
       expiresAt: typeof claims.exp === "number" ? claims.exp * 1000 : 0,
     };
   }
-  async function redirectToIdentity(action?: string) {
+  async function redirectToIdentity(action?: string, idpHint?: string) {
     try {
       if (state === "error" || state === "expired") {
         initialization = undefined;
@@ -115,9 +152,19 @@ export function createSession() {
       }
       await initialize();
       if (!client || state === "error" || state === "unconfigured") return;
+      try {
+        sessionStorage.setItem(
+          "qc_auth_next",
+          location.pathname === "/conexion" ? "/conexion" : "/hoy",
+        );
+      } catch {
+        // ignore storage errors
+      }
       await client.login({
         redirectUri: connectionConfig()!.callback,
         ...(action ? { action } : {}),
+        ...(idpHint ? { idpHint } : {}),
+        ...(idpHint === "google" ? { prompt: "login" } : {}),
       });
     } catch {
       publish("error");
@@ -132,6 +179,7 @@ export function createSession() {
     identity,
     expire,
     login: () => redirectToIdentity(),
+    loginWithGoogle: () => redirectToIdentity(undefined, "google"),
     register: () => redirectToIdentity("register"),
     recover: () => redirectToIdentity("UPDATE_PASSWORD"),
     async logout() {
@@ -140,6 +188,7 @@ export function createSession() {
         try { url = client?.createLogoutUrl({ redirectUri: `${location.origin}/` }); }
         finally {
           generation++;
+          setSessionHint(false);
           client?.clearToken();
           publish("signedOut");
         }

@@ -24,7 +24,8 @@ import {
   fixtureProfile,
 } from "@/shared/fixtures/demo";
 import type { IconName } from "@/shared/ui/Icon";
-import type { Metrics } from "@/shared/api/schema";
+import type { Metrics, SocialNudgeRecord } from "@/shared/api/schema";
+import { evaluateAllAchievements } from "@/features/achievements/data/achievements";
 import {
   addDaysToBusinessDate,
   apiCreateHabit,
@@ -32,13 +33,17 @@ import {
   apiGetHabit,
   apiGetHabitMetrics,
   apiGetProfile,
+  apiGetSocialOverview,
   apiListCheckIns,
   apiListEvidence,
   apiListHabits,
   apiPatchHabit,
+  apiProvisionProfile,
   apiRecordCheckIn,
   apiSaveEvidence,
   apiSaveExtendedProfile,
+  apiSetHabitSharing,
+  apiUpdateSocialProfile,
   getBusinessDateInZone,
   nextValidRevisionDate,
   type EvidenceRecord,
@@ -86,6 +91,11 @@ export type ProfileState = {
   density?: "comfortable" | "compact";
   fontSize?: "normal" | "large";
   geminiApiKey?: string;
+  bannerPreset?: string;
+  bannerCustomUrl?: string;
+  showcaseBadges?: Array<{ id: string; title: string; icon: string }>;
+  friendCode?: string;
+  bestStreak?: number;
 };
 
 export type DemoState = {
@@ -422,6 +432,13 @@ type DemoContextValue = {
   reloadHabit: (habitId: string, businessDate?: string) => Promise<void>;
   updateProfilePreferences: (nextProfile: Partial<ProfileState>) => Promise<void>;
   endSession: () => Promise<void>;
+  sharedHabitIds: string[];
+  socialPendingCount: number;
+  unreadNudgesCount: number;
+  activeNudgeAlert: SocialNudgeRecord | null;
+  dismissNudgeAlert: (markAllSeen?: boolean) => void;
+  setHabitShared: (habitId: string, shared: boolean) => Promise<void>;
+  refreshSocialBadge: () => Promise<void>;
 };
 
 const DemoContext = createContext<DemoContextValue | null>(null);
@@ -451,6 +468,91 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   );
   const syncedGeneration = useRef(-1);
   const hadAuthenticatedSession = useRef(false);
+  const [sharedHabitIds, setSharedHabitIds] = useState<string[]>([]);
+  const [socialPendingCount, setSocialPendingCount] = useState(0);
+  const [unreadNudgesCount, setUnreadNudgesCount] = useState(0);
+  const [activeNudgeAlert, setActiveNudgeAlert] =
+    useState<SocialNudgeRecord | null>(null);
+  const latestIncomingNudgesRef = useRef<SocialNudgeRecord[]>([]);
+
+  const readSeenNudgeIds = useCallback((profileId?: string): Set<string> => {
+    if (!profileId) return new Set();
+    try {
+      const raw = localStorage.getItem(`qc_seen_nudges_${profileId}`);
+      return raw ? new Set(JSON.parse(raw) as string[]) : new Set();
+    } catch {
+      return new Set();
+    }
+  }, []);
+
+  const writeSeenNudgeIds = useCallback((profileId: string, ids: Set<string>) => {
+    try {
+      localStorage.setItem(
+        `qc_seen_nudges_${profileId}`,
+        JSON.stringify(Array.from(ids).slice(-100)),
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const processOverviewAlerts = useCallback(
+    (
+      profileId: string,
+      incomingRequestsLen: number,
+      invitedChallengesLen: number,
+      nudges: SocialNudgeRecord[],
+    ) => {
+      const incomingNudges = nudges.filter((n) => n.recipientId === profileId);
+      latestIncomingNudgesRef.current = incomingNudges;
+      const seen = readSeenNudgeIds(profileId);
+      const unseen = incomingNudges.filter((n) => !seen.has(n.id));
+      setUnreadNudgesCount(unseen.length);
+      if (unseen.length > 0) {
+        setActiveNudgeAlert((prev) =>
+          prev && unseen.some((u) => u.id === prev.id) ? prev : unseen[0],
+        );
+      } else {
+        setActiveNudgeAlert(null);
+      }
+      setSocialPendingCount(
+        incomingRequestsLen + invitedChallengesLen + unseen.length,
+      );
+    },
+    [readSeenNudgeIds],
+  );
+
+  const dismissNudgeAlert = useCallback(
+    (markAllSeen = false) => {
+      const profileId = state.profile.id;
+      if (!profileId) {
+        setActiveNudgeAlert(null);
+        return;
+      }
+      const seen = readSeenNudgeIds(profileId);
+      if (markAllSeen) {
+        for (const n of latestIncomingNudgesRef.current) seen.add(n.id);
+      } else if (activeNudgeAlert) {
+        seen.add(activeNudgeAlert.id);
+      }
+      writeSeenNudgeIds(profileId, seen);
+      const remaining = latestIncomingNudgesRef.current.filter(
+        (n) => !seen.has(n.id),
+      );
+      setUnreadNudgesCount(remaining.length);
+      setActiveNudgeAlert(remaining[0] ?? null);
+      setSocialPendingCount((prev) =>
+        Math.max(0, prev - (markAllSeen ? unreadNudgesCount : 1)),
+      );
+    },
+    [
+      state.profile.id,
+      activeNudgeAlert,
+      unreadNudgesCount,
+      readSeenNudgeIds,
+      writeSeenNudgeIds,
+    ],
+  );
 
   useEffect(() => {
     const root = document.documentElement;
@@ -473,13 +575,36 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const syncWithBackend = useCallback(async (session: OidcUserSession) => {
     dispatch({ type: "sync-state", syncing: true, error: null });
     try {
-      const [apiProfile, initialHabits, extProfile, evidenceList] =
+      let apiProfile;
+      try {
+        apiProfile = await apiGetProfile();
+      } catch (err) {
+        if (err instanceof ApiClientError && err.status === 403) {
+          apiProfile = await apiProvisionProfile();
+        } else {
+          throw err;
+        }
+      }
+
+      const [initialHabits, extProfile, evidenceList, initialSocialOverview] =
         await Promise.all([
-          apiGetProfile(),
           apiListHabits(),
           apiGetExtendedProfile(),
           apiListEvidence(),
+          apiGetSocialOverview().catch(() => null),
         ]);
+
+      const rawExtName =
+        typeof extProfile.displayName === "string"
+          ? extProfile.displayName.trim()
+          : "";
+      const resolvedDisplayName =
+        rawExtName && rawExtName !== "Usuario Quantify"
+          ? rawExtName
+          : session.displayName || rawExtName || "Usuario Quantify";
+      const resolvedEmail = String(extProfile.email || session.email || "").trim();
+
+      let socialOverview = initialSocialOverview;
 
       const apiHabits = initialHabits;
 
@@ -518,13 +643,12 @@ export function DemoProvider({ children }: { children: ReactNode }) {
                     note: ev?.note,
                     mood: ev?.mood,
                     energyLevel: ev?.energyLevel,
-                    imageDataUrl: ev?.imageDataUrl,
+                    imageDataUrl: ev?.imageDataUrl ?? undefined,
                   });
                 }
                 const todayCheckIn = habitCheckIns.find(
                   (c) => c.businessDate === today,
                 );
-                const latestCheckIn = habitCheckIns.at(-1);
                 const meta = uiMeta[resource.id];
                 return {
                   resource,
@@ -535,7 +659,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
                   color: meta?.color || COLORS[idx % COLORS.length],
                   icon:
                     meta?.icon || inferHabitIcon(resource.unit, resource.name),
-                  value: todayCheckIn?.value ?? latestCheckIn?.value ?? 0,
+                  value: todayCheckIn?.value ?? 0,
                 };
               }),
             )
@@ -543,43 +667,133 @@ export function DemoProvider({ children }: { children: ReactNode }) {
 
       entries.sort((a, b) => b.date.localeCompare(a.date));
 
+      const computedBestStreak = Object.values(metricsByHabit).reduce(
+        (max, m) => Math.max(max, m.longestStreak ?? 0),
+        0,
+      );
+
+      const baseHydratedProfile: ProfileState = {
+        id: apiProfile.id,
+        displayName: resolvedDisplayName,
+        email: resolvedEmail,
+        timeZone: apiProfile.timeZone || "America/Mexico_City",
+        roles: apiProfile.roles,
+        status: apiProfile.status,
+        avatarDataUrl:
+          typeof extProfile.avatarDataUrl === "string" && extProfile.avatarDataUrl
+            ? extProfile.avatarDataUrl
+            : socialOverview?.profile.avatarDataUrl || undefined,
+        bio:
+          typeof extProfile.bio === "string" && extProfile.bio
+            ? extProfile.bio
+            : socialOverview?.profile.bio ||
+              "Construyendo hábitos sostenibles con evidencia e IA.",
+        occupation:
+          typeof extProfile.occupation === "string"
+            ? extProfile.occupation
+            : socialOverview?.profile.occupation ||
+              "Ingeniería en Desarrollo y Gestión de Software",
+        institution:
+          typeof extProfile.institution === "string"
+            ? extProfile.institution
+            : socialOverview?.profile.institution ||
+              "Universidad Tecnológica de Xicotepec de Juárez",
+        phone: typeof extProfile.phone === "string" ? extProfile.phone : "",
+        accentColor:
+          (extProfile.accentColor as ProfileState["accentColor"]) || "blue",
+        density:
+          (extProfile.density as ProfileState["density"]) || "comfortable",
+        fontSize:
+          (extProfile.fontSize as ProfileState["fontSize"]) || "normal",
+        bannerPreset:
+          typeof extProfile.bannerPreset === "string" && extProfile.bannerPreset
+            ? extProfile.bannerPreset
+            : socialOverview?.profile.bannerPreset || "aurora-obsidian",
+        bannerCustomUrl:
+          typeof extProfile.bannerCustomUrl === "string" &&
+          extProfile.bannerCustomUrl
+            ? extProfile.bannerCustomUrl
+            : socialOverview?.profile.bannerCustomUrl || undefined,
+        showcaseBadges:
+          Array.isArray(extProfile.showcaseBadges) &&
+          extProfile.showcaseBadges.length > 0
+            ? (extProfile.showcaseBadges as ProfileState["showcaseBadges"])
+            : socialOverview?.profile.showcaseBadges || [],
+        friendCode: socialOverview?.profile.friendCode,
+        bestStreak: Math.max(
+          computedBestStreak,
+          socialOverview?.profile.bestStreak ?? 0,
+        ),
+      };
+
+      const hydratedStatePreview: DemoState = {
+        ...initialDemoState(),
+        session,
+        profile: baseHydratedProfile,
+        habits: demoHabits,
+        entries,
+        evidenceList,
+        metricsByHabit,
+      };
+      const achSummary = evaluateAllAchievements(
+        hydratedStatePreview,
+        demoHabits.map(toHabitView),
+      );
+      const unlockedBadges = achSummary.items
+        .filter((a) => a.unlocked)
+        .map((a) => ({ id: a.id, title: a.title, icon: a.iconSymbol }));
+      const effectiveShowcase =
+        baseHydratedProfile.showcaseBadges &&
+        baseHydratedProfile.showcaseBadges.length > 0
+          ? baseHydratedProfile.showcaseBadges
+          : unlockedBadges.slice(0, 4);
+      baseHydratedProfile.showcaseBadges = effectiveShowcase;
+
+      await apiUpdateSocialProfile({
+        displayName: baseHydratedProfile.displayName,
+        emailLookup: resolvedEmail,
+        occupation: baseHydratedProfile.occupation,
+        institution: baseHydratedProfile.institution,
+        avatarDataUrl: baseHydratedProfile.avatarDataUrl ?? null,
+        bio: baseHydratedProfile.bio,
+        bannerPreset: baseHydratedProfile.bannerPreset,
+        bannerCustomUrl: baseHydratedProfile.bannerCustomUrl ?? null,
+        showcaseBadges: effectiveShowcase,
+        unlockedBadges,
+        level: achSummary.level,
+        xp: achSummary.totalPoints,
+        achievementsCount: achSummary.unlockedCount,
+        bestStreak: baseHydratedProfile.bestStreak ?? 0,
+      })
+        .then((updatedCard) => {
+          baseHydratedProfile.friendCode = updatedCard.friendCode;
+          baseHydratedProfile.bestStreak = updatedCard.bestStreak;
+          if (socialOverview) {
+            socialOverview = { ...socialOverview, profile: updatedCard };
+          }
+        })
+        .catch(() => {});
+
+      if (socialOverview) {
+        setSharedHabitIds(socialOverview.sharedHabitIds);
+        processOverviewAlerts(
+          apiProfile.id,
+          socialOverview.incomingRequests.length,
+          socialOverview.challenges.filter((c) => c.myStatus === "invited")
+            .length,
+          socialOverview.nudges,
+        );
+      } else {
+        setSharedHabitIds([]);
+        setSocialPendingCount(0);
+        setUnreadNudgesCount(0);
+        setActiveNudgeAlert(null);
+      }
+
       dispatch({
         type: "hydrate-backend",
         session,
-        profile: {
-          id: apiProfile.id,
-          displayName: String(
-            extProfile.displayName || session.displayName || "Usuario Quantify",
-          ),
-          email: String(extProfile.email || session.email),
-          timeZone: apiProfile.timeZone || "America/Mexico_City",
-          roles: apiProfile.roles,
-          status: apiProfile.status,
-          avatarDataUrl:
-            typeof extProfile.avatarDataUrl === "string"
-              ? extProfile.avatarDataUrl
-              : undefined,
-          bio:
-            typeof extProfile.bio === "string"
-              ? extProfile.bio
-              : "Construyendo hábitos sostenibles con evidencia e IA.",
-          occupation:
-            typeof extProfile.occupation === "string"
-              ? extProfile.occupation
-              : "Ingeniería en Desarrollo y Gestión de Software",
-          institution:
-            typeof extProfile.institution === "string"
-              ? extProfile.institution
-              : "Universidad Tecnológica de Xicotepec de Juárez",
-          phone:
-            typeof extProfile.phone === "string" ? extProfile.phone : "",
-          accentColor:
-            (extProfile.accentColor as ProfileState["accentColor"]) || "blue",
-          density:
-            (extProfile.density as ProfileState["density"]) || "comfortable",
-          fontSize:
-            (extProfile.fontSize as ProfileState["fontSize"]) || "normal",
-        },
+        profile: baseHydratedProfile,
         habits: demoHabits,
         entries,
         evidenceList,
@@ -595,7 +809,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
             : "No se pudo sincronizar con el backend.",
       });
     }
-  }, []);
+  }, [processOverviewAlerts]);
 
   useEffect(() => {
     const synchronizeIdentity = () => {
@@ -612,6 +826,10 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       } else if (hadAuthenticatedSession.current) {
         hadAuthenticatedSession.current = false;
         syncedGeneration.current = -1;
+        setSharedHabitIds([]);
+        setSocialPendingCount(0);
+        setUnreadNudgesCount(0);
+        setActiveNudgeAlert(null);
         dispatch({ type: "logout" });
       }
     };
@@ -634,6 +852,13 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       if (!state.session) {
         const localId = existingId ?? crypto.randomUUID();
         dispatch({ type: "save", id: localId, draft: normalizedDraft });
+        if (normalizedDraft.sharedWithFriends !== undefined) {
+          setSharedHabitIds((prev) =>
+            normalizedDraft.sharedWithFriends
+              ? Array.from(new Set([...prev, localId]))
+              : prev.filter((id) => id !== localId),
+          );
+        }
         return getHabitSlug({
           id: localId,
           name: normalizedDraft.dto.name,
@@ -673,6 +898,14 @@ export function DemoProvider({ children }: { children: ReactNode }) {
             value: 0,
           },
         });
+        if (normalizedDraft.sharedWithFriends === true) {
+          try {
+            const sharing = await apiSetHabitSharing(created.id, true);
+            setSharedHabitIds(sharing.sharedHabitIds);
+          } catch {
+            // privacy preference remains non-blocking
+          }
+        }
         return getHabitSlug({
           id: created.id,
           name: normalizedDraft.dto.name,
@@ -715,13 +948,28 @@ export function DemoProvider({ children }: { children: ReactNode }) {
             value: existing.value,
           },
         });
+        if (
+          normalizedDraft.sharedWithFriends !== undefined &&
+          normalizedDraft.sharedWithFriends !==
+            sharedHabitIds.includes(updated.id)
+        ) {
+          try {
+            const sharing = await apiSetHabitSharing(
+              updated.id,
+              normalizedDraft.sharedWithFriends,
+            );
+            setSharedHabitIds(sharing.sharedHabitIds);
+          } catch {
+            // privacy preference remains non-blocking
+          }
+        }
         return getHabitSlug({
           id: updated.id,
           name: normalizedDraft.dto.name,
         });
       }
     },
-    [state.session, state.habits],
+    [state.session, state.habits, sharedHabitIds],
   );
 
   const changeHabitStatus = useCallback(
@@ -945,10 +1193,33 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       const merged = { ...state.profile, ...nextProfile };
       if (state.session) {
         await apiSaveExtendedProfile(merged);
+        const achSummary = evaluateAllAchievements(
+          { ...state, profile: merged },
+          state.habits.map(toHabitView),
+        );
+        const unlockedBadges = achSummary.items
+          .filter((a) => a.unlocked)
+          .map((a) => ({ id: a.id, title: a.title, icon: a.iconSymbol }));
+        await apiUpdateSocialProfile({
+          displayName: merged.displayName,
+          emailLookup: merged.email || state.session.email,
+          occupation: merged.occupation,
+          institution: merged.institution,
+          avatarDataUrl: merged.avatarDataUrl ?? null,
+          bio: merged.bio,
+          bannerPreset: merged.bannerPreset,
+          bannerCustomUrl: merged.bannerCustomUrl || null,
+          showcaseBadges: merged.showcaseBadges,
+          unlockedBadges,
+          level: achSummary.level,
+          xp: achSummary.totalPoints,
+          achievementsCount: achSummary.unlockedCount,
+          bestStreak: merged.bestStreak ?? 0,
+        }).catch(() => {});
       }
       dispatch({ type: "profile", profile: merged });
     },
-    [state.profile, state.session],
+    [state],
   );
 
   const endSession = useCallback(async () => {
@@ -966,21 +1237,103 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     dispatch({ type: "logout" });
   }, []);
 
+  const setHabitShared = useCallback(
+    async (habitId: string, shared: boolean) => {
+      setSharedHabitIds((prev) =>
+        shared
+          ? Array.from(new Set([...prev, habitId]))
+          : prev.filter((id) => id !== habitId),
+      );
+      if (!state.session) return;
+      const result = await apiSetHabitSharing(habitId, shared);
+      setSharedHabitIds(result.sharedHabitIds);
+    },
+    [state.session],
+  );
+
+  const refreshSocialBadge = useCallback(async () => {
+    if (!state.session) return;
+    try {
+      const overview = await apiGetSocialOverview();
+      setSharedHabitIds((prev) =>
+        prev.length === overview.sharedHabitIds.length &&
+        prev.every((id, idx) => id === overview.sharedHabitIds[idx])
+          ? prev
+          : overview.sharedHabitIds,
+      );
+      processOverviewAlerts(
+        overview.profile.id,
+        overview.incomingRequests.length,
+        overview.challenges.filter((c) => c.myStatus === "invited").length,
+        overview.nudges,
+      );
+    } catch {
+      // keep previous badge count
+    }
+  }, [state.session, processOverviewAlerts]);
+
+  useEffect(() => {
+    if (!state.session) return;
+    const onFocus = () => {
+      void refreshSocialBadge();
+    };
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void refreshSocialBadge();
+      }
+    }, 15_000);
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [state.session, refreshSocialBadge]);
+
+  useEffect(() => {
+    if (!state.session || !state.profile.id) return;
+    const achSummary = evaluateAllAchievements(
+      state,
+      state.habits.map(toHabitView),
+    );
+    const unlockedBadges = achSummary.items
+      .filter((a) => a.unlocked)
+      .map((a) => ({ id: a.id, title: a.title, icon: a.iconSymbol }));
+    const computedBestStreak = Object.values(state.metricsByHabit ?? {}).reduce(
+      (max, m) => Math.max(max, m.longestStreak ?? 0),
+      state.profile.bestStreak ?? 0,
+    );
+    void apiUpdateSocialProfile({
+      level: achSummary.level,
+      xp: achSummary.totalPoints,
+      achievementsCount: achSummary.unlockedCount,
+      unlockedBadges,
+      bestStreak: computedBestStreak,
+    }).catch(() => {});
+  }, [state.session, state.profile.id, state.entries.length, state.habits.length]);
+
+  const contextValue = {
+    demonstration,
+    beginDemonstration,
+    state,
+    dispatch,
+    syncWithBackend,
+    saveHabit,
+    changeHabitStatus,
+    recordHabitProgress,
+    reloadHabit,
+    updateProfilePreferences,
+    endSession,
+    sharedHabitIds,
+    socialPendingCount,
+    unreadNudgesCount,
+    activeNudgeAlert,
+    dismissNudgeAlert,
+    setHabitShared,
+    refreshSocialBadge,
+  };
   return (
     <DemoContext.Provider
-      value={{
-        demonstration,
-        beginDemonstration,
-        state,
-        dispatch,
-        syncWithBackend,
-        saveHabit,
-        changeHabitStatus,
-        recordHabitProgress,
-        reloadHabit,
-        updateProfilePreferences,
-        endSession,
-      }}
+      value={contextValue}
     >
       {children}
     </DemoContext.Provider>

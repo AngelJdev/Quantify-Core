@@ -10,8 +10,9 @@ export async function createApi(config: CoreConfig) {
   if (config.observability) app.use(app.get(OperationalSignals).middleware);
   app.use((_req: Request, res: Response, next: NextFunction) => { res.setHeader('Cache-Control', 'no-store'); next(); });
   app.enableCors({ origin: config.corsOrigins, credentials: false,
-    methods: ['GET','POST','PATCH','OPTIONS'],
+    methods: ['GET','POST','PUT','PATCH','DELETE','OPTIONS'],
     allowedHeaders: ['Authorization','Content-Type','Idempotency-Key','If-Match'], exposedHeaders: ['ETag','X-Request-ID'] });
+  app.use(['/api/v1/workspace', '/api/v1/social'], json({ limit: '1mb', strict: true }));
   app.use(json({ limit: '64kb', strict: true }));
   app.setGlobalPrefix('api/v1');
   app.useGlobalFilters(new SafeErrors());
