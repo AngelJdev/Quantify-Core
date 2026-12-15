@@ -7,6 +7,7 @@ import 'appearance_sheet.dart';
 import 'auth_animations.dart';
 import 'design.dart';
 import 'generated_tokens.dart';
+import 'social_page.dart';
 import 'state.dart';
 
 class PageContent extends StatelessWidget {
@@ -478,6 +479,31 @@ class HabitDetail extends StatelessWidget {
             label: const Text('Registrar avance'),
           ),
           const SizedBox(height: 10),
+          if (model.isConnected) ...[
+            LiquidSurface(
+              padding: EdgeInsets.zero,
+              child: SwitchListTile.adaptive(
+                value: model.isHabitShared(id),
+                onChanged: model.socialBusy
+                    ? null
+                    : (value) async {
+                        final ok = await model.toggleHabitSharing(id, value);
+                        if (!ok &&
+                            context.mounted &&
+                            model.socialError != null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(model.socialError!)),
+                          );
+                        }
+                      },
+                title: const Text('Compartir avance con amigos'),
+                subtitle: const Text(
+                  'Privado por defecto. Si lo activas, tus amigos aceptados verán este hábito en tu tarjeta social.',
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           OutlinedButton(
             onPressed: model.saving
                 ? null
@@ -565,6 +591,7 @@ class _HabitEditorState extends State<HabitEditor> {
       _target = TextEditingController(),
       _unit = TextEditingController();
   Set<int> _days = {1, 2, 3, 4, 5};
+  bool _shareWithFriends = false;
   bool _initialized = false;
   @override
   void didChangeDependencies() {
@@ -574,6 +601,8 @@ class _HabitEditorState extends State<HabitEditor> {
     final model = PrototypeScope.of(context);
     final habit = widget.id == null ? null : model.habitOrNull(widget.id!);
     final draft = widget.id == null ? widget.initialDraft : null;
+    _shareWithFriends =
+        widget.id != null && model.isConnected && model.isHabitShared(widget.id!);
     if (draft != null) {
       _name.text = draft.name;
       _target.text = amount(draft.targetValue);
@@ -680,7 +709,23 @@ class _HabitEditorState extends State<HabitEditor> {
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 12),
+              if (model.isConnected) ...[
+                LiquidSurface(
+                  padding: EdgeInsets.zero,
+                  child: SwitchListTile.adaptive(
+                    dense: true,
+                    value: _shareWithFriends,
+                    onChanged: (val) =>
+                        setState(() => _shareWithFriends = val),
+                    title: const Text('Compartir avance con amigos'),
+                    subtitle: const Text(
+                      'Privado por defecto; visible para amigos solo si lo activas.',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               Text(
                 model.isConnected
                     ? (widget.id == null
@@ -689,7 +734,7 @@ class _HabitEditorState extends State<HabitEditor> {
                     : 'Zona de ejemplo: America/Mexico_City',
                 style: const TextStyle(fontSize: 12, height: 1.5),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
               if (model.saving)
                 const Padding(
                   padding: EdgeInsets.only(bottom: 12),
@@ -716,6 +761,9 @@ class _HabitEditorState extends State<HabitEditor> {
                           ),
                           unit: _unit.text,
                           days: _days.toList()..sort(),
+                          shareWithFriends: model.isConnected
+                              ? _shareWithFriends
+                              : null,
                         );
                         if (!context.mounted) return;
                         if (ok) {
@@ -1708,6 +1756,16 @@ class ProfilePage extends StatelessWidget {
             title: 'Cerrar sesión',
             onTap: session.signOut,
           ),
+        if (model.isConnected && model.socialOverview != null)
+          _ProfileAction(
+            icon: Icons.badge_outlined,
+            title:
+                'Tarjeta social y banner (${model.socialOverview!.profile.friendCode})',
+            onTap: () => showPrototypePage(
+              context,
+              SocialProfileEditorPage(profile: model.socialOverview!.profile),
+            ),
+          ),
         _ProfileAction(
           icon: Icons.public_rounded,
           title: 'Zona horaria (${model.newHabitTimeZone})',
@@ -1739,7 +1797,7 @@ class ProfilePage extends StatelessWidget {
                 LiquidSurface(
                   child: Text(
                     model.isConnected
-                        ? 'Keycloak gestiona las credenciales y el acceso federado con Google y Facebook mediante Authorization Code + PKCE. La sesión se guarda cifrada en el almacén seguro del dispositivo sin respaldo en la nube; tus hábitos y check-ins se almacenan en PostgreSQL vía Quantify API.\n\nEl asistente conversacional Gemini requiere consentimiento explícito revocable desde IA hábitos y no retiene el historial de mensajes en el servidor. Consentimiento biométrico y dispositivos siguen pendientes.'
+                        ? 'Keycloak gestiona las credenciales y el acceso federado con Google y Facebook mediante Authorization Code + PKCE. La sesión se guarda cifrada en el almacén seguro del dispositivo sin respaldo en la nube; tus hábitos y check-ins se almacenan en PostgreSQL vía Quantify API.\n\nTus hábitos son privados por defecto ante otros usuarios: solo los hábitos que marques como compartidos se muestran a amigos aceptados. El asistente conversacional Gemini requiere consentimiento explícito revocable desde IA hábitos y no retiene el historial de mensajes en el servidor. Consentimiento biométrico y dispositivos siguen pendientes.'
                         : 'Los hábitos y métricas son datos sintéticos en memoria. Cuando conectes la app con Keycloak, la sesión se guardará de forma segura en el dispositivo.\n\nConsentimiento, dispositivos y datos de negocio conectados siguen pendientes.',
                     style: const TextStyle(height: 1.8),
                   ),

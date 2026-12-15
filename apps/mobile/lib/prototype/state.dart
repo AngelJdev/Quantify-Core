@@ -216,11 +216,44 @@ class PrototypeModel extends ChangeNotifier {
   bool includeHabitContext = true;
   final _assistantMessages = <AssistantMessageItem>[];
 
+  ApiSocialOverview? socialOverview;
+  bool socialLoading = false;
+  bool socialBusy = false;
+  String? socialError;
+  List<ApiSocialProfileCard> socialSearchResults = const [];
+  bool socialSearching = false;
+  String? _syncedIdentityKey;
+
   List<AssistantMessageItem> get assistantMessages =>
       List.unmodifiable(_assistantMessages);
 
   bool get isConnected => _api != null;
   bool get isConnectedOrConfigured => isConnected || apiConfigured;
+  String? get connectedProviderLabel {
+    final provider = _api?.session.userIdentity?.provider;
+    switch (provider) {
+      case 'google':
+        return 'Google';
+      case 'facebook':
+        return 'Facebook';
+      case 'keycloak':
+        return 'Keycloak';
+      default:
+        return isConnected ? 'Keycloak' : null;
+    }
+  }
+
+  int get socialPendingCount {
+    final overview = socialOverview;
+    if (!isConnected || overview == null) return 0;
+    final invites = overview.challenges
+        .where((c) => c.status == 'active' && c.myStatus == 'invited')
+        .length;
+    return overview.incomingRequests.length + invites;
+  }
+
+  bool isHabitShared(String habitId) =>
+      socialOverview?.sharedHabitIds.contains(habitId) ?? false;
   String get activeTimeZone => profile?.timeZone ?? preferredTimeZone;
   String get newHabitTimeZone => _overrideNewHabitTimeZone ?? activeTimeZone;
   DateTime get _now => (_clock ?? DateTime.now)();
@@ -433,6 +466,8 @@ class PrototypeModel extends ChangeNotifier {
           _habitMetrics[remoteHabits[i].id] = metrics;
         }
       }
+
+      await _refreshSocialInternal(api, reportError: false);
     } on MobileApiException catch (error) {
       if (!_disposed) errorMessage = error.userMessage;
     } on Exception {
@@ -454,6 +489,7 @@ class PrototypeModel extends ChangeNotifier {
     required String unit,
     required List<int> days,
     String? idempotencyKey,
+    bool? shareWithFriends,
   }) async {
     final api = _api;
     if (api == null) {
@@ -465,8 +501,9 @@ class PrototypeModel extends ChangeNotifier {
     errorMessage = null;
     _safeNotify();
     try {
+      String targetHabitId;
       if (id == null) {
-        await api.createHabit(
+        final created = await api.createHabit(
           name: name,
           targetValue: target,
           unit: unit,
@@ -475,18 +512,27 @@ class PrototypeModel extends ChangeNotifier {
           effectiveFrom: businessDateForZone(_now, newHabitTimeZone),
           idempotencyKey: idempotencyKey,
         );
+        targetHabitId = created.id;
       } else {
         final current = _apiHabits[id];
         if (current == null) {
           throw const MobileApiException(kind: 'http', status: 404);
         }
-        await api.patchHabit(
+        final patched = await api.patchHabit(
           current: current,
           todayBusinessDate: businessDateForZone(_now, current.timeZone),
           name: name,
           targetValue: target,
           unit: unit,
           weekdays: days,
+        );
+        targetHabitId = patched.id;
+      }
+      if (shareWithFriends != null &&
+          shareWithFriends != isHabitShared(targetHabitId)) {
+        await api.setHabitSharing(
+          habitId: targetHabitId,
+          shared: shareWithFriends,
         );
       }
       saving = false;
@@ -821,6 +867,305 @@ class PrototypeModel extends ChangeNotifier {
     }
     return ok;
   }
+
+  Future<void> _refreshSocialInternal(
+    MobileApiClient api, {
+    required bool reportError,
+  }) async {
+    try {
+      var overview = await api.getSocialOverview();
+      if (_disposed) return;
+
+      final identity = api.session.userIdentity;
+      var bestStreak = 0;
+      for (final m in _habitMetrics.values) {
+        if (m.longestStreak > bestStreak) bestStreak = m.longestStreak;
+      }
+      final completedCount = _connectedEntries
+          .where((e) => e.value > 0)
+          .length;
+      final derivedXp = completedCount * 25 + bestStreak * 15;
+      final derivedLevel = 1 + (derivedXp ~/ 100);
+
+      final needsName =
+          identity != null &&
+          overview.profile.displayName == 'Usuario Quantify' &&
+          identity.displayName.trim().isNotEmpty &&
+          identity.displayName != 'Usuario Quantify';
+      final needsAvatar =
+          identity != null &&
+          overview.profile.avatarDataUrl == null &&
+          identity.pictureUrl != null;
+      final email = identity?.email?.trim();
+      final identityKey =
+          '${identity?.displayName ?? ''}|${email ?? ''}|${identity?.pictureUrl ?? ''}|$bestStreak|$derivedLevel|$derivedXp';
+      final needsEmailSync =
+          email != null &&
+          email.isNotEmpty &&
+          _syncedIdentityKey != identityKey;
+      final needsStatsSync =
+          bestStreak > overview.profile.bestStreak ||
+          derivedLevel > overview.profile.level ||
+          derivedXp > overview.profile.xp;
+
+      if (needsName || needsAvatar || needsEmailSync || needsStatsSync) {
+        try {
+          final updatedCard = await api.updateSocialProfile(
+            displayName: needsName ? identity.displayName : null,
+            emailLookup: email != null && email.isNotEmpty ? email : null,
+            avatarDataUrl: needsAvatar ? identity.pictureUrl : null,
+            bestStreak: bestStreak > overview.profile.bestStreak
+                ? bestStreak
+                : null,
+            level: derivedLevel > overview.profile.level ? derivedLevel : null,
+            xp: derivedXp > overview.profile.xp ? derivedXp : null,
+          );
+          if (_disposed) return;
+          _syncedIdentityKey = identityKey;
+          overview = ApiSocialOverview(
+            profile: updatedCard,
+            friends: overview.friends,
+            incomingRequests: overview.incomingRequests,
+            outgoingRequests: overview.outgoingRequests,
+            leaderboard: overview.leaderboard,
+            challenges: overview.challenges,
+            feed: overview.feed,
+            nudges: overview.nudges,
+            sharedHabitIds: overview.sharedHabitIds,
+          );
+        } on MobileApiException catch (error) {
+          if (error.kind == 'session') rethrow;
+        }
+      }
+
+      socialOverview = overview;
+      if (reportError) socialError = null;
+    } on MobileApiException catch (error) {
+      if (error.kind == 'session') rethrow;
+      if (reportError && !_disposed) socialError = error.userMessage;
+    } on Exception {
+      if (reportError && !_disposed) {
+        socialError = 'No se pudo cargar la red social en este momento.';
+      }
+    }
+  }
+
+  Future<void> refreshSocial() async {
+    final api = _api;
+    if (api == null || socialLoading) return;
+    socialLoading = true;
+    socialError = null;
+    _safeNotify();
+    try {
+      await _refreshSocialInternal(api, reportError: true);
+    } finally {
+      if (!_disposed) {
+        socialLoading = false;
+        _safeNotify();
+      }
+    }
+  }
+
+  Future<bool> _runSocialMutation(
+    Future<void> Function(MobileApiClient api) action, {
+    bool reloadAfter = true,
+  }) async {
+    final api = _api;
+    if (api == null || socialBusy) return false;
+    socialBusy = true;
+    socialError = null;
+    _safeNotify();
+    try {
+      await action(api);
+      if (reloadAfter) {
+        await _refreshSocialInternal(api, reportError: true);
+      }
+      return true;
+    } on MobileApiException catch (error) {
+      if (!_disposed) socialError = error.userMessage;
+      return false;
+    } on Exception {
+      if (!_disposed) {
+        socialError = 'No se pudo completar la operación social.';
+      }
+      return false;
+    } finally {
+      if (!_disposed) {
+        socialBusy = false;
+        _safeNotify();
+      }
+    }
+  }
+
+  Future<bool> updateMySocialProfile({
+    String? displayName,
+    String? bio,
+    String? occupation,
+    String? institution,
+    String? bannerPreset,
+    List<ApiSocialBadge>? showcaseBadges,
+  }) => _runSocialMutation((api) async {
+    await api.updateSocialProfile(
+      displayName: displayName,
+      bio: bio,
+      occupation: occupation,
+      institution: institution,
+      bannerPreset: bannerPreset,
+      showcaseBadges: showcaseBadges,
+    );
+  });
+
+  Future<void> searchUsers(String query) async {
+    final api = _api;
+    final trimmed = query.trim();
+    if (api == null || trimmed.length < 2) {
+      socialSearchResults = const [];
+      socialSearching = false;
+      _safeNotify();
+      return;
+    }
+    socialSearching = true;
+    socialError = null;
+    _safeNotify();
+    try {
+      socialSearchResults = await api.searchSocialUsers(trimmed);
+    } on MobileApiException catch (error) {
+      if (!_disposed) socialError = error.userMessage;
+    } on Exception {
+      if (!_disposed) socialError = 'No se pudo buscar usuarios.';
+    } finally {
+      if (!_disposed) {
+        socialSearching = false;
+        _safeNotify();
+      }
+    }
+  }
+
+  Future<ApiSocialProfileCard?> loadUserProfile(String userId) async {
+    final api = _api;
+    if (api == null) return null;
+    try {
+      return await api.getSocialUserProfile(userId);
+    } on MobileApiException catch (error) {
+      if (!_disposed) {
+        socialError = error.userMessage;
+        _safeNotify();
+      }
+      return null;
+    }
+  }
+
+  Future<bool> sendFriendRequestByCodeOrId({
+    String? friendCode,
+    String? targetId,
+  }) => _runSocialMutation((api) async {
+    await api.sendFriendRequest(friendCode: friendCode, targetId: targetId);
+    socialSearchResults = const [];
+  });
+
+  Future<bool> respondToFriendRequest(String requestId, String action) =>
+      _runSocialMutation((api) async {
+        await api.respondFriendRequest(requestId: requestId, action: action);
+      });
+
+  Future<bool> removeFriendById(String friendId) =>
+      _runSocialMutation((api) async {
+        await api.removeFriend(friendId);
+      });
+
+  Future<bool> toggleHabitSharing(String habitId, bool shared) =>
+      _runSocialMutation((api) async {
+        final ids = await api.setHabitSharing(habitId: habitId, shared: shared);
+        final current = socialOverview;
+        if (current != null) {
+          socialOverview = ApiSocialOverview(
+            profile: current.profile,
+            friends: current.friends,
+            incomingRequests: current.incomingRequests,
+            outgoingRequests: current.outgoingRequests,
+            leaderboard: current.leaderboard,
+            challenges: current.challenges,
+            feed: current.feed,
+            nudges: current.nudges,
+            sharedHabitIds: ids,
+          );
+        }
+      }, reloadAfter: false);
+
+  Future<bool> createChallenge({
+    required String title,
+    String description = '',
+    required String habitName,
+    required double targetValue,
+    required String unit,
+    required int durationDays,
+    required List<String> inviteeIds,
+  }) => _runSocialMutation((api) async {
+    await api.createSocialChallenge(
+      title: title,
+      description: description,
+      habitName: habitName,
+      targetValue: targetValue,
+      unit: unit,
+      durationDays: durationDays,
+      inviteeIds: inviteeIds,
+    );
+  });
+
+  Future<bool> respondToChallenge(String challengeId, String action) =>
+      _runSocialMutation((api) async {
+        await api.respondSocialChallenge(
+          challengeId: challengeId,
+          action: action,
+        );
+      });
+
+  Future<bool> logChallengeProgress(String challengeId, double value) =>
+      _runSocialMutation((api) async {
+        await api.recordSocialChallengeProgress(
+          challengeId: challengeId,
+          value: value,
+          businessDate: todayBusinessDate,
+        );
+      });
+
+  Future<bool> publishPost({
+    String kind = 'checkin',
+    required String title,
+    String body = '',
+    String? habitName,
+    String? metricLabel,
+  }) => _runSocialMutation((api) async {
+    await api.publishSocialFeedPost(
+      kind: kind,
+      title: title,
+      body: body,
+      habitName: habitName,
+      metricLabel: metricLabel,
+    );
+  });
+
+  Future<bool> toggleReaction(String postId, String emoji) =>
+      _runSocialMutation((api) async {
+        await api.toggleSocialReaction(postId: postId, emoji: emoji);
+      });
+
+  Future<bool> commentOnPost(String postId, String body) =>
+      _runSocialMutation((api) async {
+        await api.addSocialComment(postId: postId, body: body);
+      });
+
+  Future<bool> sendNudgeToFriend({
+    required String recipientId,
+    String? challengeId,
+    String? message,
+  }) => _runSocialMutation((api) async {
+    await api.sendSocialNudge(
+      recipientId: recipientId,
+      challengeId: challengeId,
+      message: message,
+    );
+  });
 
   @override
   void dispose() {

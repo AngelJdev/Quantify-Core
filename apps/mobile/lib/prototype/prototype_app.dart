@@ -12,6 +12,7 @@ import 'design.dart';
 import 'generated_tokens.dart';
 import 'pages.dart';
 import 'appearance_sheet.dart';
+import 'social_page.dart';
 import 'state.dart';
 
 class MobilePrototypeApp extends StatefulWidget {
@@ -880,10 +881,12 @@ class _PrototypeShellState extends State<PrototypeShell> {
   int _selected = 0;
   @override
   Widget build(BuildContext context) {
+    final model = PrototypeScope.of(context);
     final page = switch (_selected) {
       0 => const TodayPage(),
       1 => const ProgressPage(),
-      2 => const AssistantPage(),
+      2 => const FriendsPage(),
+      3 => const AssistantPage(),
       _ => const ProfilePage(),
     };
     return Scaffold(
@@ -916,9 +919,15 @@ class _PrototypeShellState extends State<PrototypeShell> {
                     Align(
                       alignment: Alignment.bottomCenter,
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
+                        padding: EdgeInsets.fromLTRB(
+                          MediaQuery.sizeOf(context).width < 360 ? 12 : 24,
+                          12,
+                          MediaQuery.sizeOf(context).width < 360 ? 12 : 24,
+                          12,
+                        ),
                         child: _PrototypeDock(
                           selected: _selected,
+                          socialBadgeCount: model.socialPendingCount,
                           onSelected: (value) =>
                               setState(() => _selected = value),
                         ),
@@ -971,78 +980,123 @@ class _PrototypeHeader extends StatelessWidget {
 }
 
 class _PrototypeDock extends StatelessWidget {
-  const _PrototypeDock({required this.selected, required this.onSelected});
+  const _PrototypeDock({
+    required this.selected,
+    required this.onSelected,
+    this.socialBadgeCount = 0,
+  });
   final int selected;
   final ValueChanged<int> onSelected;
+  final int socialBadgeCount;
   static const destinations = [
     (Icons.home_outlined, 'Hoy'),
     (Icons.insights_outlined, 'Progreso'),
+    (Icons.people_outline_rounded, 'Amigos'),
     (Icons.auto_awesome_outlined, 'IA hábitos'),
     (Icons.person_outline_rounded, 'Perfil'),
   ];
   @override
-  Widget build(BuildContext context) => LiquidSurface(
-    blur: true,
-    radius: MobileTokens.navigationRadius,
-    padding: const EdgeInsets.all(8),
-    child: LayoutBuilder(
-      builder: (context, box) {
-        final width = box.maxWidth / destinations.length;
-        return Stack(
-          children: [
-            AnimatedPositioned(
-              duration: context.motion(MobileTokens.navigationMs),
-              curve: Curves.easeOutCubic,
-              left: width * selected,
-              top: 0,
-              bottom: 0,
-              width: width,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: MobileTokens.laserBlue,
-                  borderRadius: BorderRadius.circular(28),
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 360;
+    return LiquidSurface(
+      blur: true,
+      radius: MobileTokens.navigationRadius,
+      padding: EdgeInsets.all(compact ? 6 : 8),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final width = box.maxWidth / destinations.length;
+          return Stack(
+            children: [
+              AnimatedPositioned(
+                duration: context.motion(MobileTokens.navigationMs),
+                curve: Curves.easeOutCubic,
+                left: width * selected,
+                top: 0,
+                bottom: 0,
+                width: width,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: MobileTokens.laserBlue,
+                    borderRadius: BorderRadius.circular(28),
+                  ),
                 ),
               ),
-            ),
-            Row(
-              children: List.generate(
-                destinations.length,
-                (index) => Expanded(
-                  child: Semantics(
-                    selected: selected == index,
-                    child: TextButton(
-                      style: TextButton.styleFrom(
-                        foregroundColor: selected == index
-                            ? MobileTokens.white
-                            : context.color('muted'),
-                        minimumSize: const Size(48, 56),
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                      ),
-                      onPressed: () => onSelected(index),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(destinations[index].$1, size: 22),
-                          const SizedBox(height: 4),
-                          Text(
-                            destinations[index].$2,
-                            maxLines: 2,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                            ),
+              Row(
+                children: List.generate(
+                  destinations.length,
+                  (index) => Expanded(
+                    child: Semantics(
+                      selected: selected == index,
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          foregroundColor: selected == index
+                              ? MobileTokens.white
+                              : context.color('muted'),
+                          minimumSize: const Size(40, 56),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: compact ? 2 : 4,
+                            vertical: 8,
                           ),
-                        ],
+                        ),
+                        onPressed: () => onSelected(index),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Icon(destinations[index].$1, size: 22),
+                                if (index == 2 && socialBadgeCount > 0)
+                                  Positioned(
+                                    right: -8,
+                                    top: -4,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 5,
+                                        vertical: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: MobileTokens.crimson,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Text(
+                                        socialBadgeCount > 9
+                                            ? '9+'
+                                            : '$socialBadgeCount',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                destinations[index].$2,
+                                maxLines: 1,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
-        );
-      },
-    ),
-  );
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
