@@ -16,6 +16,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
   useEffect(() => {
     document.documentElement.dataset.qcTheme = dark ? "dark" : "light";
+    // La barra del navegador/sistema sigue el tema elegido (los mismos colores del manifest y de los tokens).
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0B0F17" : "#275BC0");
   }, [dark]);
   return (
     <ThemeContext.Provider value={{ dark, setDark }}>

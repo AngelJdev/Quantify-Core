@@ -2,6 +2,8 @@
 
 La revisión móvil del 23/11/2026 centraliza en `mobile-effects.json` v4 las opacidades clara/oscura, reflejos, intensidad del fondo y duración de entrada. `apps/mobile/tool/generate_prototype_assets.py` genera el adaptador Dart, la fuente y los recursos de icono/splash Android desde la paleta y el símbolo canónicos; `--check` comprueba su correspondencia. Estos efectos son del prototipo Flutter y mantienen alto contraste sólido y movimiento reducido.
 
+**Fundamentos móviles (Fase 1 PWA móvil):** [mobile.css](mobile.css) añade escalas de objetivo táctil (44 px), espaciado, tipografía mínima (12 px de apoyo, 16 px en controles), áreas seguras y medidas de cabecera y hoja inferior. Reglas de uso en [docs/diseno/sistema-diseno.md](../../docs/diseno/sistema-diseno.md#fundamentos-móviles).
+
 **Estado: contrato visual documental con JSON y adaptador CSS; todavía no hay paquete distribuido a clientes.** La identidad del [README principal](../../README.md) es la referencia de color para Quantify Core V2.0. Este documento propone nombres semánticos y registra decisiones necesarias antes de distribuir valores a React o Flutter.
 
 ## Tokens materializados para los prototipos

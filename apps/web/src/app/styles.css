@@ -1,4 +1,5 @@
 @import "../../../../packages/design-tokens/themes.css";
+@import "../../../../packages/design-tokens/mobile.css";
 @import "./fonts/inter.css";
 :root {
   font-family: Inter, system-ui, sans-serif;
@@ -145,14 +146,14 @@ small {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 11px;
+  font-size: var(--qc-text-caption);
   letter-spacing: 1px;
   color: var(--qc-muted);
   padding: 0 12px;
   margin-bottom: 18px;
 }
 .workspace-label span {
-  font-size: 9px;
+  font-size: var(--qc-text-caption);
   letter-spacing: 0.6px;
   border: 1px solid var(--qc-line);
   border-radius: 4px;
@@ -183,7 +184,7 @@ small {
 .nav-count {
   margin-left: auto;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: var(--qc-text-caption);
   background: var(--tint);
   color: var(--qc-text);
   padding: 2px 6px;
@@ -198,7 +199,7 @@ small {
   color: var(--qc-muted);
 }
 .sidebar-bottom > small {
-  font-size: 11px;
+  font-size: var(--qc-text-caption);
   color: var(--qc-muted);
 }
 .local-label {
@@ -295,7 +296,7 @@ small {
 .profile-link small {
   display: block;
   font-weight: 400;
-  font-size: 11px;
+  font-size: var(--qc-text-caption);
   color: var(--qc-muted);
 }
 .avatar {
@@ -336,7 +337,7 @@ main {
   margin-top: 8px;
 }
 .eyebrow {
-  font-size: 11px;
+  font-size: var(--qc-text-caption);
   font-weight: 600;
   letter-spacing: 1.4px;
   color: var(--qc-muted);
@@ -395,7 +396,7 @@ main {
   align-items: center;
   gap: 7px;
   color: var(--qc-muted);
-  font-size: 11px;
+  font-size: var(--qc-text-caption);
   margin-bottom: 26px;
 }
 .preview-caption .icon {
@@ -443,7 +444,7 @@ main {
   padding: 5px 9px;
   background: var(--tint);
   color: var(--qc-muted);
-  font-size: 10px;
+  font-size: var(--qc-text-caption);
   letter-spacing: 0.8px;
   border-radius: 5px;
   white-space: nowrap;
@@ -451,7 +452,7 @@ main {
 .pill.light {
   background: color-mix(in srgb, #ffffff 12%, transparent);
   color: #ffffff;
-  font-size: 10px;
+  font-size: var(--qc-text-caption);
 }
 .pill .icon {
   width: 15px;
@@ -488,7 +489,7 @@ main {
 }
 .stat small {
   display: block;
-  font-size: 11px;
+  font-size: var(--qc-text-caption);
   font-weight: 400;
   color: var(--qc-muted);
   letter-spacing: 0;
@@ -587,7 +588,7 @@ main {
   min-width: 0;
 }
 .habit-copy p {
-  font-size: 11px;
+  font-size: var(--qc-text-caption);
   color: var(--qc-muted);
   margin-top: 3px;
 }
@@ -608,7 +609,7 @@ main {
   font-weight: 600;
 }
 .habit-value small {
-  font-size: 11px;
+  font-size: var(--qc-text-caption);
   font-weight: 400;
   color: var(--qc-muted);
 }
@@ -658,7 +659,7 @@ main {
   flex-direction: column;
   justify-content: space-between;
   color: var(--qc-muted);
-  font-size: 10px;
+  font-size: var(--qc-text-caption);
   padding-bottom: 25px;
 }
 .bars {
@@ -701,12 +702,12 @@ main {
   top: -23px;
   width: 100%;
   text-align: center;
-  font-size: 10px;
+  font-size: var(--qc-text-caption);
   font-style: normal;
   color: var(--qc-muted);
 }
 .bar-column small {
-  font-size: 11px;
+  font-size: var(--qc-text-caption);
   color: var(--qc-muted);
 }
 .toolbar {
@@ -738,7 +739,7 @@ main {
   font-weight: 600;
 }
 .tabs button > span {
-  font-size: 10px;
+  font-size: var(--qc-text-caption);
   margin-left: 4px;
   background: var(--tint);
   border-radius: 5px;
@@ -792,7 +793,7 @@ main {
   line-height: 32px;
 }
 .empty .eyebrow {
-  font-size: 10px;
+  font-size: var(--qc-text-caption);
   margin-bottom: 0;
 }
 .suggestion-empty {
@@ -809,7 +810,7 @@ form label {
   margin-bottom: 22px;
 }
 label small {
-  font-size: 11px;
+  font-size: var(--qc-text-caption);
   font-weight: 400;
   color: var(--qc-muted);
   margin-left: 8px;
@@ -968,7 +969,7 @@ legend {
   font-weight: 400;
 }
 .metric > span {
-  font-size: 11px;
+  font-size: var(--qc-text-caption);
   color: var(--qc-muted);
 }
 details {
@@ -1026,7 +1027,7 @@ summary {
   display: flex;
   gap: 5px;
   align-items: center;
-  font-size: 11px;
+  font-size: var(--qc-text-caption);
   background: var(--emerald);
   color: var(--qc-status-ink);
   border-radius: 5px;
@@ -1072,7 +1073,7 @@ summary {
   min-width: 0;
 }
 .notice-row small {
-  font-size: 11px;
+  font-size: var(--qc-text-caption);
   color: var(--qc-muted);
   white-space: nowrap;
 }
@@ -1189,7 +1190,7 @@ summary {
   border-top: 1px solid var(--qc-line);
   padding: 24px 0;
   color: var(--qc-muted);
-  font-size: 11px;
+  font-size: var(--qc-text-caption);
 }
 .page-footer a {
   display: flex;
@@ -1358,7 +1359,7 @@ dialog p {
     padding: 10px 12px;
   }
   .preview-caption {
-    font-size: 10px;
+    font-size: var(--qc-text-caption);
   }
   .toast {
     left: calc(50% + 100px);
@@ -1431,7 +1432,7 @@ dialog p {
     font-size: 13px;
   }
   .eyebrow {
-    font-size: 9px;
+    font-size: var(--qc-text-caption);
     letter-spacing: 1px;
   }
   .page-heading > .button {
@@ -1469,7 +1470,7 @@ dialog p {
     min-height: 250px;
   }
   .welcome-card .pill {
-    font-size: 8px;
+    font-size: var(--qc-text-caption);
     letter-spacing: 0.4px;
   }
   .welcome-card .pill .icon {
@@ -1483,13 +1484,13 @@ dialog p {
     padding: 15px 12px;
   }
   .stat p {
-    font-size: 11px;
+    font-size: var(--qc-text-caption);
   }
   .stat strong {
     font-size: 23px;
   }
   .stat small {
-    font-size: 9px;
+    font-size: var(--qc-text-caption);
     line-height: 15px;
   }
   .stat .symbol {
@@ -1536,7 +1537,7 @@ dialog p {
     gap: 5px;
     min-height: 48px;
     justify-content: center;
-    font-size: 10px;
+    font-size: var(--qc-text-caption);
     color: var(--qc-muted);
   }
   .mobile-nav a[aria-current="page"] {
@@ -1575,7 +1576,7 @@ dialog p {
     padding: 16px 12px;
   }
   .metric p {
-    font-size: 11px;
+    font-size: var(--qc-text-caption);
   }
   .metric > strong {
     font-size: 28px;
@@ -1584,7 +1585,7 @@ dialog p {
     font-size: 12px;
   }
   .metric > span {
-    font-size: 10px;
+    font-size: var(--qc-text-caption);
   }
   .history-row {
     gap: 12px;
@@ -1620,7 +1621,7 @@ dialog p {
     padding: 12px;
   }
   .page-footer {
-    font-size: 10px;
+    font-size: var(--qc-text-caption);
   }
   .form-actions {
     flex-wrap: wrap;

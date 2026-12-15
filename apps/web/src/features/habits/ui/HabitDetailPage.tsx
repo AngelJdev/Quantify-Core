@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { formatQuantity } from "../data/units";
 import { Link, useParams } from "react-router-dom";
 import { useDemo } from "@/app/DemoProvider";
 import { Icon } from "@/shared/ui/Icon";
@@ -163,7 +164,7 @@ export function HabitDetailPage() {
                     void handleQuickStep(habit.value + stepIncrement)
                   }
                 >
-                  +{stepIncrement} {habit.unit}
+                  +{formatQuantity(stepIncrement, habit.unit)}
                 </button>
                 <button
                   type="button"

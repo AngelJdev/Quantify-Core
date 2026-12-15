@@ -11,6 +11,8 @@ import "./consolidation.css";
 import "./islands.css";
 import "./appearance/experience.css";
 import "./presentation.css";
+import "./layout/app-shell.css";
+import "./foundations.css";
 
 // The adapter consumes/removes protocol parameters before constructing the router.
 if (location.pathname === "/auth/callback") await session.initialize();

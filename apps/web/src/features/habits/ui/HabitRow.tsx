@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { formatQuantity } from "../data/units";
 import { Icon } from "@/shared/ui/Icon";
 import {
   clampProgress,
@@ -31,7 +32,7 @@ export function HabitRow({ habit }: { habit: HabitView }) {
           <span>
             {habit.value.toLocaleString("es-MX")}{" "}
             <small>
-              / {habit.target.toLocaleString("es-MX")} {habit.unit}
+              / {formatQuantity(habit.target, habit.unit)}
             </small>
           </span>
           <small>{pct}%</small>

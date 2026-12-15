@@ -41,7 +41,7 @@ function openDemoAt(path: string) {
 }
 
 describe("Red social de amigos, retos y personalización", () => {
-  it("mantiene 4 destinos principales e incluye Amigos en el espacio secundario", async () => {
+  it("mantiene 4 destinos principales e incluye Social (/amigos) en el espacio secundario y en la barra móvil", async () => {
     openDemoAt("/amigos");
     expect(
       await screen.findByRole("heading", { name: "Amigos y retos" }),
@@ -51,9 +51,11 @@ describe("Red social de amigos, retos y personalización", () => {
       name: "Navegación principal",
     });
     expect(within(primaryNav).getAllByRole("link")).toHaveLength(4);
-    expect(
-      screen.getByRole("link", { name: /Amigos/i }),
-    ).toHaveAttribute("href", "/amigos");
+    // La etiqueta de navegación es «Social»; la ruta /amigos no cambia.
+    const secondaryNav = screen.getByRole("navigation", { name: "Accesos rápidos" });
+    expect(within(secondaryNav).getByRole("link", { name: /Social/i })).toHaveAttribute("href", "/amigos");
+    const mobileNav = screen.getByRole("navigation", { name: "Navegación móvil" });
+    expect(within(mobileNav).getByRole("link", { name: /Social/i })).toHaveAttribute("href", "/amigos");
   });
 
   it("permite publicar en muro, reaccionar, comentar, aceptar amigos y competir en retos en demo", async () => {

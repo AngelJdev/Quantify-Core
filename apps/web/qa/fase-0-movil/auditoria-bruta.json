@@ -1,0 +1,6456 @@
+[
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 2,
+  "smallSample": [
+   "Quantify Core · Inicio 28x44",
+   "Explorar dashboard de ejemplo 272x34"
+  ],
+  "interactive": 28,
+  "tiny": {
+   "6": 2,
+   "7": 5,
+   "8": 6,
+   "9": 1,
+   "10": 18,
+   "11": 13,
+   "11.2": 5,
+   "11.52": 1
+  },
+  "textNodes": 103,
+  "overflowEls": [
+   "span.welcome-closing-orbit"
+  ],
+  "docH": 5356,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/auth",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 7,
+  "smallSample": [
+   "Quantify Core · Inicio 28x44",
+   "← Inicio 76x34",
+   "Iniciar sesión 192x38",
+   "Crear cuenta 192x38",
+   "Recuperar acceso 192x38"
+  ],
+  "interactive": 23,
+  "tiny": {
+   "11.2": 1
+  },
+  "textNodes": 24,
+  "overflowEls": [],
+  "docH": 1417,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/hoy",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 17,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Ver todos ↗ 68x31",
+   "+1 vasos 82x36",
+   "✓ Completar hoy 134x36"
+  ],
+  "interactive": 73,
+  "tiny": {
+   "0": 1,
+   "10": 15,
+   "11": 36,
+   "11.2": 3
+  },
+  "textNodes": 126,
+  "overflowEls": [],
+  "docH": 3687,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/habitos",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 19,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Activos 79x36",
+   "Pausados 94x36",
+   "Archivados 104x36"
+  ],
+  "interactive": 67,
+  "tiny": {
+   "0": 1,
+   "11": 32,
+   "11.2": 1
+  },
+  "textNodes": 70,
+  "overflowEls": [],
+  "docH": 1901,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/nuevo",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 15,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "INPUT 13x48",
+   "Todos 60x25",
+   "Lun – Vie 77x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 62,
+  "overflowEls": [],
+  "docH": 2526,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/detalle/22222222-2222-4222-8222-222222222222",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Archivar hábito 103x34",
+   "Semana 82x36",
+   "Mes 58x36"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "10": 16,
+   "11": 18,
+   "11.2": 1
+  },
+  "textNodes": 82,
+  "overflowEls": [],
+  "docH": 2928,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/editar/22222222-2222-4222-8222-222222222222",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 15,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "INPUT 13x48",
+   "Todos 60x25",
+   "Lun – Vie 77x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 63,
+  "overflowEls": [],
+  "docH": 2487,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/check-ins/22222222-2222-4222-8222-222222222222",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 5,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Ver historial de avances → 198x34",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "11": 10,
+   "11.2": 2
+  },
+  "textNodes": 50,
+  "overflowEls": [],
+  "docH": 2346,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/historial",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 5,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Todos 70x36",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 52,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 24,
+  "overflowEls": [],
+  "docH": 1439,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/analisis",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 9,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Semana 82x36",
+   "Mes 58x36",
+   "Barras animadas 139x36"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 17,
+   "11": 19,
+   "11.2": 1
+  },
+  "textNodes": 133,
+  "overflowEls": [
+   "table.",
+   "caption.",
+   "thead.",
+   "tr."
+  ],
+  "docH": 2908,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/logros",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 14,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Todos (36) 101x36",
+   "Desbloqueados (7) 153x36",
+   "En progreso (29) 139x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "8": 4,
+   "9": 5,
+   "11": 11,
+   "11.2": 37,
+   "11.36": 144
+  },
+  "textNodes": 668,
+  "overflowEls": [],
+  "docH": 15286,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/sugerencias",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Revisar mis preferencias → 183x34",
+   "Consultar privacidad → 158x34",
+   "Logros 44x44"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 16,
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 54,
+  "overflowEls": [],
+  "docH": 3026,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/avisos",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 17,
+  "overflowEls": [],
+  "docH": 937,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/ajustes",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 17,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 79,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 82,
+  "overflowEls": [],
+  "docH": 4173,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/ajustes?seccion=Apariencia",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 60,
+  "tiny": {
+   "10": 3,
+   "11": 11,
+   "11.2": 1
+  },
+  "textNodes": 40,
+  "overflowEls": [],
+  "docH": 2426,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/ajustes?seccion=Privacidad",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 57,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 31,
+  "overflowEls": [],
+  "docH": 1799,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/ajustes?seccion=Dispositivos",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 13,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 37,
+  "overflowEls": [],
+  "docH": 2207,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/instalar",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Quantify Core · Inicio 28x44",
+   "Iniciar sesión en mi cuenta → 238x34",
+   "Ayuda oficial de Chrome 165x34",
+   "Ayuda oficial de Edge 146x34",
+   "Ayuda oficial de Safari 151x34"
+  ],
+  "interactive": 22,
+  "tiny": {
+   "10": 1,
+   "11.2": 1
+  },
+  "textNodes": 59,
+  "overflowEls": [],
+  "docH": 3476,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/conoce",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 1,
+  "smallSample": [
+   "Quantify Core · Inicio 28x44"
+  ],
+  "interactive": 20,
+  "tiny": {
+   "7": 1,
+   "11.2": 6,
+   "11.36": 3,
+   "11.52": 7
+  },
+  "textNodes": 62,
+  "overflowEls": [],
+  "docH": 4935,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "light",
+  "route": "/ruta-no-existe",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 17,
+  "overflowEls": [],
+  "docH": 984,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 2,
+  "smallSample": [
+   "Quantify Core · Inicio 28x44",
+   "Explorar dashboard de ejemplo 272x34"
+  ],
+  "interactive": 28,
+  "tiny": {
+   "6": 2,
+   "7": 5,
+   "8": 6,
+   "9": 1,
+   "10": 18,
+   "11": 13,
+   "11.2": 5,
+   "11.52": 1
+  },
+  "textNodes": 103,
+  "overflowEls": [
+   "span.welcome-closing-orbit"
+  ],
+  "docH": 5356,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/auth",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 7,
+  "smallSample": [
+   "Quantify Core · Inicio 28x44",
+   "← Inicio 76x34",
+   "Iniciar sesión 192x38",
+   "Crear cuenta 192x38",
+   "Recuperar acceso 192x38"
+  ],
+  "interactive": 23,
+  "tiny": {
+   "11.2": 1
+  },
+  "textNodes": 24,
+  "overflowEls": [],
+  "docH": 1417,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/hoy",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 17,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Ver todos ↗ 68x31",
+   "+1 vasos 82x36",
+   "✓ Completar hoy 134x36"
+  ],
+  "interactive": 73,
+  "tiny": {
+   "0": 1,
+   "10": 15,
+   "11": 36,
+   "11.2": 3
+  },
+  "textNodes": 126,
+  "overflowEls": [],
+  "docH": 3687,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/habitos",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 19,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Activos 79x36",
+   "Pausados 94x36",
+   "Archivados 104x36"
+  ],
+  "interactive": 67,
+  "tiny": {
+   "0": 1,
+   "11": 32,
+   "11.2": 1
+  },
+  "textNodes": 70,
+  "overflowEls": [],
+  "docH": 1901,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/nuevo",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 15,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "INPUT 13x48",
+   "Todos 60x25",
+   "Lun – Vie 77x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 62,
+  "overflowEls": [],
+  "docH": 2526,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/detalle/22222222-2222-4222-8222-222222222222",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Archivar hábito 103x34",
+   "Semana 82x36",
+   "Mes 58x36"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "10": 16,
+   "11": 18,
+   "11.2": 1
+  },
+  "textNodes": 82,
+  "overflowEls": [],
+  "docH": 2928,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/editar/22222222-2222-4222-8222-222222222222",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 15,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "INPUT 13x48",
+   "Todos 60x25",
+   "Lun – Vie 77x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 63,
+  "overflowEls": [],
+  "docH": 2487,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/check-ins/22222222-2222-4222-8222-222222222222",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 5,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Ver historial de avances → 198x34",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "11": 10,
+   "11.2": 2
+  },
+  "textNodes": 50,
+  "overflowEls": [],
+  "docH": 2346,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/historial",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 5,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Todos 70x36",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 52,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 24,
+  "overflowEls": [],
+  "docH": 1439,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/analisis",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 9,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Semana 82x36",
+   "Mes 58x36",
+   "Barras animadas 139x36"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 17,
+   "11": 19,
+   "11.2": 1
+  },
+  "textNodes": 133,
+  "overflowEls": [
+   "table.",
+   "caption.",
+   "thead.",
+   "tr."
+  ],
+  "docH": 2908,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/logros",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 14,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Todos (36) 101x36",
+   "Desbloqueados (7) 153x36",
+   "En progreso (29) 139x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "8": 4,
+   "9": 5,
+   "11": 11,
+   "11.2": 37,
+   "11.36": 144
+  },
+  "textNodes": 668,
+  "overflowEls": [],
+  "docH": 15286,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/sugerencias",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Revisar mis preferencias → 183x34",
+   "Consultar privacidad → 158x34",
+   "Logros 44x44"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 16,
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 54,
+  "overflowEls": [],
+  "docH": 3026,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/avisos",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 17,
+  "overflowEls": [],
+  "docH": 937,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/ajustes",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 17,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 79,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 82,
+  "overflowEls": [],
+  "docH": 4173,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/ajustes?seccion=Apariencia",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 60,
+  "tiny": {
+   "10": 3,
+   "11": 11,
+   "11.2": 1
+  },
+  "textNodes": 40,
+  "overflowEls": [],
+  "docH": 2426,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/ajustes?seccion=Privacidad",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 57,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 31,
+  "overflowEls": [],
+  "docH": 1799,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/ajustes?seccion=Dispositivos",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 13,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 37,
+  "overflowEls": [],
+  "docH": 2207,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/instalar",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Quantify Core · Inicio 28x44",
+   "Iniciar sesión en mi cuenta → 238x34",
+   "Ayuda oficial de Chrome 165x34",
+   "Ayuda oficial de Edge 146x34",
+   "Ayuda oficial de Safari 151x34"
+  ],
+  "interactive": 22,
+  "tiny": {
+   "10": 1,
+   "11.2": 1
+  },
+  "textNodes": 59,
+  "overflowEls": [],
+  "docH": 3476,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/conoce",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 1,
+  "smallSample": [
+   "Quantify Core · Inicio 28x44"
+  ],
+  "interactive": 20,
+  "tiny": {
+   "7": 1,
+   "11.2": 6,
+   "11.36": 3,
+   "11.52": 7
+  },
+  "textNodes": 62,
+  "overflowEls": [],
+  "docH": 4935,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 320,
+  "theme": "dark",
+  "route": "/ruta-no-existe",
+  "scrollW": 320,
+  "innerW": 320,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 227x40",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 17,
+  "overflowEls": [],
+  "docH": 984,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 3,
+  "smallSample": [
+   "Quantify Core · Inicio 28x44",
+   "Iniciar sesión 118x38",
+   "Explorar dashboard de ejemplo 312x34"
+  ],
+  "interactive": 28,
+  "tiny": {
+   "6": 2,
+   "7": 5,
+   "8": 6,
+   "9": 1,
+   "10": 18,
+   "11": 13,
+   "11.2": 5,
+   "11.52": 1
+  },
+  "textNodes": 103,
+  "overflowEls": [
+   "span.welcome-closing-orbit"
+  ],
+  "docH": 4939,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/auth",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 8,
+  "smallSample": [
+   "Quantify Core · Inicio 28x44",
+   "Iniciar sesión 118x38",
+   "← Inicio 76x34",
+   "Iniciar sesión 232x38",
+   "Crear cuenta 232x38"
+  ],
+  "interactive": 23,
+  "tiny": {
+   "11.2": 1
+  },
+  "textNodes": 24,
+  "overflowEls": [],
+  "docH": 1270,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/hoy",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 17,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Ver todos ↗ 68x31",
+   "+1 vasos 82x36",
+   "✓ Completar hoy 134x36"
+  ],
+  "interactive": 73,
+  "tiny": {
+   "0": 1,
+   "10": 15,
+   "11": 36,
+   "11.2": 3
+  },
+  "textNodes": 126,
+  "overflowEls": [],
+  "docH": 3399,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/habitos",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 19,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Activos 79x36",
+   "Pausados 94x36",
+   "Archivados 104x36"
+  ],
+  "interactive": 67,
+  "tiny": {
+   "0": 1,
+   "11": 32,
+   "11.2": 1
+  },
+  "textNodes": 70,
+  "overflowEls": [],
+  "docH": 1757,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/nuevo",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 15,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "INPUT 13x48",
+   "Todos 60x25",
+   "Lun – Vie 77x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 62,
+  "overflowEls": [],
+  "docH": 2350,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/detalle/22222222-2222-4222-8222-222222222222",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Archivar hábito 103x34",
+   "Semana 82x36",
+   "Mes 58x36"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "10": 16,
+   "11": 18,
+   "11.2": 1
+  },
+  "textNodes": 82,
+  "overflowEls": [],
+  "docH": 2800,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/editar/22222222-2222-4222-8222-222222222222",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 15,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "INPUT 13x48",
+   "Todos 60x25",
+   "Lun – Vie 77x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 63,
+  "overflowEls": [],
+  "docH": 2350,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/check-ins/22222222-2222-4222-8222-222222222222",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 5,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Ver historial de avances → 238x34",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "11": 10,
+   "11.2": 2
+  },
+  "textNodes": 50,
+  "overflowEls": [],
+  "docH": 2284,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/historial",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 5,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Todos 70x36",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 52,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 24,
+  "overflowEls": [],
+  "docH": 1291,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/analisis",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 9,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Semana 82x36",
+   "Mes 58x36",
+   "Barras animadas 139x36"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 17,
+   "11": 19,
+   "11.2": 1
+  },
+  "textNodes": 133,
+  "overflowEls": [
+   "table.",
+   "caption.",
+   "thead.",
+   "tr."
+  ],
+  "docH": 2781,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/logros",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 14,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Todos (36) 101x36",
+   "Desbloqueados (7) 153x36",
+   "En progreso (29) 139x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "8": 4,
+   "9": 5,
+   "11": 11,
+   "11.2": 37,
+   "11.36": 144
+  },
+  "textNodes": 668,
+  "overflowEls": [],
+  "docH": 14868,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/sugerencias",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Revisar mis preferencias → 183x34",
+   "Consultar privacidad → 158x34",
+   "Logros 44x44"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 16,
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 54,
+  "overflowEls": [],
+  "docH": 2829,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/avisos",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 17,
+  "overflowEls": [],
+  "docH": 882,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/ajustes",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 18,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 79,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 82,
+  "overflowEls": [],
+  "docH": 4016,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/ajustes?seccion=Apariencia",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 60,
+  "tiny": {
+   "10": 3,
+   "11": 11,
+   "11.2": 1
+  },
+  "textNodes": 40,
+  "overflowEls": [],
+  "docH": 2297,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/ajustes?seccion=Privacidad",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 57,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 31,
+  "overflowEls": [],
+  "docH": 1643,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/ajustes?seccion=Dispositivos",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 13,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 37,
+  "overflowEls": [],
+  "docH": 2133,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/instalar",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 7,
+  "smallSample": [
+   "Quantify Core · Inicio 28x44",
+   "Iniciar sesión 118x38",
+   "Iniciar sesión en mi cuenta → 278x34",
+   "Ayuda oficial de Chrome 165x34",
+   "Ayuda oficial de Edge 146x34"
+  ],
+  "interactive": 22,
+  "tiny": {
+   "10": 1,
+   "11.2": 1
+  },
+  "textNodes": 59,
+  "overflowEls": [],
+  "docH": 3310,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/conoce",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 2,
+  "smallSample": [
+   "Quantify Core · Inicio 28x44",
+   "Iniciar sesión 118x38"
+  ],
+  "interactive": 20,
+  "tiny": {
+   "7": 1,
+   "11.2": 6,
+   "11.36": 3,
+   "11.52": 7
+  },
+  "textNodes": 62,
+  "overflowEls": [],
+  "docH": 4651,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "light",
+  "route": "/ruta-no-existe",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 17,
+  "overflowEls": [],
+  "docH": 886,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 3,
+  "smallSample": [
+   "Quantify Core · Inicio 28x44",
+   "Iniciar sesión 118x38",
+   "Explorar dashboard de ejemplo 312x34"
+  ],
+  "interactive": 28,
+  "tiny": {
+   "6": 2,
+   "7": 5,
+   "8": 6,
+   "9": 1,
+   "10": 18,
+   "11": 13,
+   "11.2": 5,
+   "11.52": 1
+  },
+  "textNodes": 103,
+  "overflowEls": [
+   "span.welcome-closing-orbit"
+  ],
+  "docH": 4939,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/auth",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 8,
+  "smallSample": [
+   "Quantify Core · Inicio 28x44",
+   "Iniciar sesión 118x38",
+   "← Inicio 76x34",
+   "Iniciar sesión 232x38",
+   "Crear cuenta 232x38"
+  ],
+  "interactive": 23,
+  "tiny": {
+   "11.2": 1
+  },
+  "textNodes": 24,
+  "overflowEls": [],
+  "docH": 1270,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/hoy",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 17,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Ver todos ↗ 68x31",
+   "+1 vasos 82x36",
+   "✓ Completar hoy 134x36"
+  ],
+  "interactive": 73,
+  "tiny": {
+   "0": 1,
+   "10": 15,
+   "11": 36,
+   "11.2": 3
+  },
+  "textNodes": 126,
+  "overflowEls": [],
+  "docH": 3399,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/habitos",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 19,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Activos 79x36",
+   "Pausados 94x36",
+   "Archivados 104x36"
+  ],
+  "interactive": 67,
+  "tiny": {
+   "0": 1,
+   "11": 32,
+   "11.2": 1
+  },
+  "textNodes": 70,
+  "overflowEls": [],
+  "docH": 1757,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/nuevo",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 15,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "INPUT 13x48",
+   "Todos 60x25",
+   "Lun – Vie 77x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 62,
+  "overflowEls": [],
+  "docH": 2350,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/detalle/22222222-2222-4222-8222-222222222222",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Archivar hábito 103x34",
+   "Semana 82x36",
+   "Mes 58x36"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "10": 16,
+   "11": 18,
+   "11.2": 1
+  },
+  "textNodes": 82,
+  "overflowEls": [],
+  "docH": 2800,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/editar/22222222-2222-4222-8222-222222222222",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 15,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "INPUT 13x48",
+   "Todos 60x25",
+   "Lun – Vie 77x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 63,
+  "overflowEls": [],
+  "docH": 2350,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/check-ins/22222222-2222-4222-8222-222222222222",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 5,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Ver historial de avances → 238x34",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "11": 10,
+   "11.2": 2
+  },
+  "textNodes": 50,
+  "overflowEls": [],
+  "docH": 2284,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/historial",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 5,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Todos 70x36",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 52,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 24,
+  "overflowEls": [],
+  "docH": 1291,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/analisis",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 9,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Semana 82x36",
+   "Mes 58x36",
+   "Barras animadas 139x36"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 17,
+   "11": 19,
+   "11.2": 1
+  },
+  "textNodes": 133,
+  "overflowEls": [
+   "table.",
+   "caption.",
+   "thead.",
+   "tr."
+  ],
+  "docH": 2781,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/logros",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 14,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Todos (36) 101x36",
+   "Desbloqueados (7) 153x36",
+   "En progreso (29) 139x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "8": 4,
+   "9": 5,
+   "11": 11,
+   "11.2": 37,
+   "11.36": 144
+  },
+  "textNodes": 668,
+  "overflowEls": [],
+  "docH": 14868,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/sugerencias",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Revisar mis preferencias → 183x34",
+   "Consultar privacidad → 158x34",
+   "Logros 44x44"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 16,
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 54,
+  "overflowEls": [],
+  "docH": 2829,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/avisos",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 17,
+  "overflowEls": [],
+  "docH": 882,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/ajustes",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 18,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 79,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 82,
+  "overflowEls": [],
+  "docH": 4016,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/ajustes?seccion=Apariencia",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 60,
+  "tiny": {
+   "10": 3,
+   "11": 11,
+   "11.2": 1
+  },
+  "textNodes": 40,
+  "overflowEls": [],
+  "docH": 2297,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/ajustes?seccion=Privacidad",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 57,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 31,
+  "overflowEls": [],
+  "docH": 1643,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/ajustes?seccion=Dispositivos",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 13,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 37,
+  "overflowEls": [],
+  "docH": 2133,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/instalar",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 7,
+  "smallSample": [
+   "Quantify Core · Inicio 28x44",
+   "Iniciar sesión 118x38",
+   "Iniciar sesión en mi cuenta → 278x34",
+   "Ayuda oficial de Chrome 165x34",
+   "Ayuda oficial de Edge 146x34"
+  ],
+  "interactive": 22,
+  "tiny": {
+   "10": 1,
+   "11.2": 1
+  },
+  "textNodes": 59,
+  "overflowEls": [],
+  "docH": 3310,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/conoce",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 2,
+  "smallSample": [
+   "Quantify Core · Inicio 28x44",
+   "Iniciar sesión 118x38"
+  ],
+  "interactive": 20,
+  "tiny": {
+   "7": 1,
+   "11.2": 6,
+   "11.36": 3,
+   "11.52": 7
+  },
+  "textNodes": 62,
+  "overflowEls": [],
+  "docH": 4651,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 360,
+  "theme": "dark",
+  "route": "/ruta-no-existe",
+  "scrollW": 360,
+  "innerW": 360,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Tu espacio personal 28x44",
+   "Acceder a mi cuenta 154x20",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 17,
+  "overflowEls": [],
+  "docH": 886,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 2,
+  "smallSample": [
+   "Quantify Core · Inicio 32x44",
+   "Explorar dashboard de ejemplo 342x34"
+  ],
+  "interactive": 28,
+  "tiny": {
+   "6": 2,
+   "7": 3,
+   "8": 5,
+   "9": 4,
+   "10": 18,
+   "11": 13,
+   "11.2": 5,
+   "11.52": 1
+  },
+  "textNodes": 104,
+  "overflowEls": [
+   "span.welcome-closing-orbit"
+  ],
+  "docH": 4882,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/auth",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 7,
+  "smallSample": [
+   "Quantify Core · Inicio 32x44",
+   "← Inicio 76x34",
+   "Iniciar sesión 262x38",
+   "Crear cuenta 262x38",
+   "Recuperar acceso 262x38"
+  ],
+  "interactive": 23,
+  "tiny": {
+   "11.2": 1
+  },
+  "textNodes": 25,
+  "overflowEls": [],
+  "docH": 1257,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/hoy",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 17,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Ver todos ↗ 68x31",
+   "+1 vasos 82x36",
+   "✓ Completar hoy 134x36"
+  ],
+  "interactive": 73,
+  "tiny": {
+   "0": 1,
+   "10": 15,
+   "11": 36,
+   "11.2": 3
+  },
+  "textNodes": 126,
+  "overflowEls": [],
+  "docH": 3276,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/habitos",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 19,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Activos 79x36",
+   "Pausados 94x36",
+   "Archivados 104x36"
+  ],
+  "interactive": 67,
+  "tiny": {
+   "0": 1,
+   "11": 32,
+   "11.2": 1
+  },
+  "textNodes": 70,
+  "overflowEls": [],
+  "docH": 1678,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/nuevo",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 8,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "INPUT 13x48",
+   "Todos 60x25",
+   "Lun – Vie 77x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 62,
+  "overflowEls": [],
+  "docH": 2340,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/detalle/22222222-2222-4222-8222-222222222222",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Archivar hábito 103x34",
+   "Semana 82x36",
+   "Mes 58x36"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "10": 16,
+   "11": 18,
+   "11.2": 1
+  },
+  "textNodes": 82,
+  "overflowEls": [],
+  "docH": 2747,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/editar/22222222-2222-4222-8222-222222222222",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 8,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "INPUT 13x48",
+   "Todos 60x25",
+   "Lun – Vie 77x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 63,
+  "overflowEls": [],
+  "docH": 2340,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/check-ins/22222222-2222-4222-8222-222222222222",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 5,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Ver historial de avances → 268x34",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "11": 10,
+   "11.2": 2
+  },
+  "textNodes": 50,
+  "overflowEls": [],
+  "docH": 2236,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/historial",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 5,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Todos 70x36",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 52,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 24,
+  "overflowEls": [],
+  "docH": 1220,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/analisis",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 9,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Semana 82x36",
+   "Mes 58x36",
+   "Barras animadas 139x36"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 17,
+   "11": 19,
+   "11.2": 1
+  },
+  "textNodes": 133,
+  "overflowEls": [
+   "table.",
+   "caption.",
+   "thead.",
+   "tr."
+  ],
+  "docH": 2698,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/logros",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 14,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Todos (36) 101x36",
+   "Desbloqueados (7) 153x36",
+   "En progreso (29) 139x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "8": 4,
+   "9": 5,
+   "11": 11,
+   "11.2": 37,
+   "11.36": 144
+  },
+  "textNodes": 668,
+  "overflowEls": [],
+  "docH": 14400,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/sugerencias",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Revisar mis preferencias → 183x34",
+   "Consultar privacidad → 158x34",
+   "Logros 44x44"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 16,
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 54,
+  "overflowEls": [],
+  "docH": 2762,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/avisos",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 17,
+  "overflowEls": [],
+  "docH": 890,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/ajustes",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 18,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 79,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 82,
+  "overflowEls": [],
+  "docH": 3707,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/ajustes?seccion=Apariencia",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 60,
+  "tiny": {
+   "10": 3,
+   "11": 11,
+   "11.2": 1
+  },
+  "textNodes": 40,
+  "overflowEls": [],
+  "docH": 2245,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/ajustes?seccion=Privacidad",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 57,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 31,
+  "overflowEls": [],
+  "docH": 1619,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/ajustes?seccion=Dispositivos",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 13,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 37,
+  "overflowEls": [],
+  "docH": 2030,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/instalar",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Quantify Core · Inicio 32x44",
+   "Iniciar sesión en mi cuenta → 308x34",
+   "Ayuda oficial de Chrome 165x34",
+   "Ayuda oficial de Edge 146x34",
+   "Ayuda oficial de Safari 151x34"
+  ],
+  "interactive": 22,
+  "tiny": {
+   "10": 1,
+   "11.2": 1
+  },
+  "textNodes": 60,
+  "overflowEls": [],
+  "docH": 3222,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/conoce",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 1,
+  "smallSample": [
+   "Quantify Core · Inicio 32x44"
+  ],
+  "interactive": 20,
+  "tiny": {
+   "7": 1,
+   "11.2": 6,
+   "11.36": 3,
+   "11.52": 7
+  },
+  "textNodes": 63,
+  "overflowEls": [],
+  "docH": 4443,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "light",
+  "route": "/ruta-no-existe",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 17,
+  "overflowEls": [],
+  "docH": 874,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 2,
+  "smallSample": [
+   "Quantify Core · Inicio 32x44",
+   "Explorar dashboard de ejemplo 342x34"
+  ],
+  "interactive": 28,
+  "tiny": {
+   "6": 2,
+   "7": 3,
+   "8": 5,
+   "9": 4,
+   "10": 18,
+   "11": 13,
+   "11.2": 5,
+   "11.52": 1
+  },
+  "textNodes": 104,
+  "overflowEls": [
+   "span.welcome-closing-orbit"
+  ],
+  "docH": 4882,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/auth",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 7,
+  "smallSample": [
+   "Quantify Core · Inicio 32x44",
+   "← Inicio 76x34",
+   "Iniciar sesión 262x38",
+   "Crear cuenta 262x38",
+   "Recuperar acceso 262x38"
+  ],
+  "interactive": 23,
+  "tiny": {
+   "11.2": 1
+  },
+  "textNodes": 25,
+  "overflowEls": [],
+  "docH": 1257,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/hoy",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 17,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Ver todos ↗ 68x31",
+   "+1 vasos 82x36",
+   "✓ Completar hoy 134x36"
+  ],
+  "interactive": 73,
+  "tiny": {
+   "0": 1,
+   "10": 15,
+   "11": 36,
+   "11.2": 3
+  },
+  "textNodes": 126,
+  "overflowEls": [],
+  "docH": 3276,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/habitos",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 19,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Activos 79x36",
+   "Pausados 94x36",
+   "Archivados 104x36"
+  ],
+  "interactive": 67,
+  "tiny": {
+   "0": 1,
+   "11": 32,
+   "11.2": 1
+  },
+  "textNodes": 70,
+  "overflowEls": [],
+  "docH": 1678,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/nuevo",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 8,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "INPUT 13x48",
+   "Todos 60x25",
+   "Lun – Vie 77x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 62,
+  "overflowEls": [],
+  "docH": 2340,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/detalle/22222222-2222-4222-8222-222222222222",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Archivar hábito 103x34",
+   "Semana 82x36",
+   "Mes 58x36"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "10": 16,
+   "11": 18,
+   "11.2": 1
+  },
+  "textNodes": 82,
+  "overflowEls": [],
+  "docH": 2747,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/editar/22222222-2222-4222-8222-222222222222",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 8,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "INPUT 13x48",
+   "Todos 60x25",
+   "Lun – Vie 77x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 63,
+  "overflowEls": [],
+  "docH": 2340,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/check-ins/22222222-2222-4222-8222-222222222222",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 5,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Ver historial de avances → 268x34",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "11": 10,
+   "11.2": 2
+  },
+  "textNodes": 50,
+  "overflowEls": [],
+  "docH": 2236,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/historial",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 5,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Todos 70x36",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 52,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 24,
+  "overflowEls": [],
+  "docH": 1220,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/analisis",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 9,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Semana 82x36",
+   "Mes 58x36",
+   "Barras animadas 139x36"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 17,
+   "11": 19,
+   "11.2": 1
+  },
+  "textNodes": 133,
+  "overflowEls": [
+   "table.",
+   "caption.",
+   "thead.",
+   "tr."
+  ],
+  "docH": 2698,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/logros",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 14,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Todos (36) 101x36",
+   "Desbloqueados (7) 153x36",
+   "En progreso (29) 139x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "8": 4,
+   "9": 5,
+   "11": 11,
+   "11.2": 37,
+   "11.36": 144
+  },
+  "textNodes": 668,
+  "overflowEls": [],
+  "docH": 14400,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/sugerencias",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Revisar mis preferencias → 183x34",
+   "Consultar privacidad → 158x34",
+   "Logros 44x44"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 16,
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 54,
+  "overflowEls": [],
+  "docH": 2762,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/avisos",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 17,
+  "overflowEls": [],
+  "docH": 890,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/ajustes",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 18,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 79,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 82,
+  "overflowEls": [],
+  "docH": 3707,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/ajustes?seccion=Apariencia",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 60,
+  "tiny": {
+   "10": 3,
+   "11": 11,
+   "11.2": 1
+  },
+  "textNodes": 40,
+  "overflowEls": [],
+  "docH": 2245,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/ajustes?seccion=Privacidad",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 57,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 31,
+  "overflowEls": [],
+  "docH": 1619,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/ajustes?seccion=Dispositivos",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 13,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 37,
+  "overflowEls": [],
+  "docH": 2030,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/instalar",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Quantify Core · Inicio 32x44",
+   "Iniciar sesión en mi cuenta → 308x34",
+   "Ayuda oficial de Chrome 165x34",
+   "Ayuda oficial de Edge 146x34",
+   "Ayuda oficial de Safari 151x34"
+  ],
+  "interactive": 22,
+  "tiny": {
+   "10": 1,
+   "11.2": 1
+  },
+  "textNodes": 60,
+  "overflowEls": [],
+  "docH": 3222,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/conoce",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 1,
+  "smallSample": [
+   "Quantify Core · Inicio 32x44"
+  ],
+  "interactive": 20,
+  "tiny": {
+   "7": 1,
+   "11.2": 6,
+   "11.36": 3,
+   "11.52": 7
+  },
+  "textNodes": 63,
+  "overflowEls": [],
+  "docH": 4443,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 390,
+  "theme": "dark",
+  "route": "/ruta-no-existe",
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 154x20",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 17,
+  "overflowEls": [],
+  "docH": 874,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 2,
+  "smallSample": [
+   "Explorar dashboard de ejemplo 382x34",
+   "⚡ Simular 100% 117x33"
+  ],
+  "interactive": 28,
+  "tiny": {
+   "6": 2,
+   "7": 3,
+   "8": 5,
+   "9": 4,
+   "10": 18,
+   "11": 13,
+   "11.2": 5,
+   "11.52": 1
+  },
+  "textNodes": 105,
+  "overflowEls": [
+   "span.welcome-closing-orbit"
+  ],
+  "docH": 4754,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/auth",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "← Inicio 76x34",
+   "Iniciar sesión 302x38",
+   "Crear cuenta 302x38",
+   "Recuperar acceso 302x38",
+   "Conocer Quantify 115x34"
+  ],
+  "interactive": 23,
+  "tiny": {
+   "11.2": 1
+  },
+  "textNodes": 26,
+  "overflowEls": [],
+  "docH": 1153,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/hoy",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 17,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Ver todos ↗ 68x31",
+   "+1 vasos 82x36",
+   "✓ Completar hoy 134x36"
+  ],
+  "interactive": 73,
+  "tiny": {
+   "0": 1,
+   "10": 15,
+   "11": 36,
+   "11.2": 3
+  },
+  "textNodes": 126,
+  "overflowEls": [],
+  "docH": 3246,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/habitos",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 19,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Activos 79x36",
+   "Pausados 94x36",
+   "Archivados 104x36"
+  ],
+  "interactive": 67,
+  "tiny": {
+   "0": 1,
+   "11": 32,
+   "11.2": 1
+  },
+  "textNodes": 70,
+  "overflowEls": [],
+  "docH": 1694,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/nuevo",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 8,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "INPUT 13x48",
+   "Todos 60x25",
+   "Lun – Vie 77x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 62,
+  "overflowEls": [],
+  "docH": 2281,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/detalle/22222222-2222-4222-8222-222222222222",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Archivar hábito 103x34",
+   "Semana 82x36",
+   "Mes 58x36"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "10": 16,
+   "11": 18,
+   "11.2": 1
+  },
+  "textNodes": 82,
+  "overflowEls": [],
+  "docH": 2611,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/editar/22222222-2222-4222-8222-222222222222",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 8,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "INPUT 13x48",
+   "Todos 60x25",
+   "Lun – Vie 77x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 63,
+  "overflowEls": [],
+  "docH": 2281,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/check-ins/22222222-2222-4222-8222-222222222222",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 9,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "+1 min 148x36",
+   "+5 min 148x36",
+   "✓ Completar meta (30) 308x36"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "11": 10,
+   "11.2": 2
+  },
+  "textNodes": 50,
+  "overflowEls": [],
+  "docH": 2191,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/historial",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Todos 70x36",
+   "En progreso 108x36",
+   "Logros 44x44"
+  ],
+  "interactive": 52,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 24,
+  "overflowEls": [],
+  "docH": 1225,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/analisis",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 9,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Semana 82x36",
+   "Mes 58x36",
+   "Barras animadas 139x36"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 17,
+   "11": 19,
+   "11.2": 1
+  },
+  "textNodes": 133,
+  "overflowEls": [],
+  "docH": 2645,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/logros",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 14,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Todos (36) 101x36",
+   "Desbloqueados (7) 153x36",
+   "En progreso (29) 139x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "8": 4,
+   "9": 5,
+   "11": 11,
+   "11.2": 37,
+   "11.36": 144
+  },
+  "textNodes": 668,
+  "overflowEls": [],
+  "docH": 14169,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/sugerencias",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Revisar mis preferencias → 183x34",
+   "Consultar privacidad → 158x34",
+   "Logros 44x44"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 16,
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 54,
+  "overflowEls": [],
+  "docH": 2752,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/avisos",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 17,
+  "overflowEls": [],
+  "docH": 932,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/ajustes",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 18,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 79,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 82,
+  "overflowEls": [],
+  "docH": 3445,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/ajustes?seccion=Apariencia",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 60,
+  "tiny": {
+   "10": 3,
+   "11": 11,
+   "11.2": 1
+  },
+  "textNodes": 40,
+  "overflowEls": [],
+  "docH": 2121,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/ajustes?seccion=Privacidad",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 57,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 31,
+  "overflowEls": [],
+  "docH": 1620,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/ajustes?seccion=Dispositivos",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 13,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 37,
+  "overflowEls": [],
+  "docH": 1982,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/instalar",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 5,
+  "smallSample": [
+   "Iniciar sesión en mi cuenta → 340x34",
+   "Ayuda oficial de Chrome 165x34",
+   "Ayuda oficial de Edge 146x34",
+   "Ayuda oficial de Safari 151x34",
+   "Volver al inicio 382x34"
+  ],
+  "interactive": 22,
+  "tiny": {
+   "10": 1,
+   "11.2": 1
+  },
+  "textNodes": 61,
+  "overflowEls": [],
+  "docH": 3170,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/conoce",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 0,
+  "smallSample": [],
+  "interactive": 20,
+  "tiny": {
+   "7": 1,
+   "11.2": 6,
+   "11.36": 3,
+   "11.52": 7
+  },
+  "textNodes": 64,
+  "overflowEls": [],
+  "docH": 4255,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "light",
+  "route": "/ruta-no-existe",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 17,
+  "overflowEls": [],
+  "docH": 932,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 2,
+  "smallSample": [
+   "Explorar dashboard de ejemplo 382x34",
+   "⚡ Simular 100% 117x33"
+  ],
+  "interactive": 28,
+  "tiny": {
+   "6": 2,
+   "7": 3,
+   "8": 5,
+   "9": 4,
+   "10": 18,
+   "11": 13,
+   "11.2": 5,
+   "11.52": 1
+  },
+  "textNodes": 105,
+  "overflowEls": [
+   "span.welcome-closing-orbit"
+  ],
+  "docH": 4754,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/auth",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "← Inicio 76x34",
+   "Iniciar sesión 302x38",
+   "Crear cuenta 302x38",
+   "Recuperar acceso 302x38",
+   "Conocer Quantify 115x34"
+  ],
+  "interactive": 23,
+  "tiny": {
+   "11.2": 1
+  },
+  "textNodes": 26,
+  "overflowEls": [],
+  "docH": 1153,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/hoy",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 17,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Ver todos ↗ 68x31",
+   "+1 vasos 82x36",
+   "✓ Completar hoy 134x36"
+  ],
+  "interactive": 73,
+  "tiny": {
+   "0": 1,
+   "10": 15,
+   "11": 36,
+   "11.2": 3
+  },
+  "textNodes": 126,
+  "overflowEls": [],
+  "docH": 3246,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/habitos",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 19,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Activos 79x36",
+   "Pausados 94x36",
+   "Archivados 104x36"
+  ],
+  "interactive": 67,
+  "tiny": {
+   "0": 1,
+   "11": 32,
+   "11.2": 1
+  },
+  "textNodes": 70,
+  "overflowEls": [],
+  "docH": 1694,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/nuevo",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 8,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "INPUT 13x48",
+   "Todos 60x25",
+   "Lun – Vie 77x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 62,
+  "overflowEls": [],
+  "docH": 2281,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/detalle/22222222-2222-4222-8222-222222222222",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Archivar hábito 103x34",
+   "Semana 82x36",
+   "Mes 58x36"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "10": 16,
+   "11": 18,
+   "11.2": 1
+  },
+  "textNodes": 82,
+  "overflowEls": [],
+  "docH": 2611,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/editar/22222222-2222-4222-8222-222222222222",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 8,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "INPUT 13x48",
+   "Todos 60x25",
+   "Lun – Vie 77x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 63,
+  "overflowEls": [],
+  "docH": 2281,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/check-ins/22222222-2222-4222-8222-222222222222",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 9,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "+1 min 148x36",
+   "+5 min 148x36",
+   "✓ Completar meta (30) 308x36"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "11": 10,
+   "11.2": 2
+  },
+  "textNodes": 50,
+  "overflowEls": [],
+  "docH": 2191,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/historial",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Todos 70x36",
+   "En progreso 108x36",
+   "Logros 44x44"
+  ],
+  "interactive": 52,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 24,
+  "overflowEls": [],
+  "docH": 1225,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/analisis",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 9,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Semana 82x36",
+   "Mes 58x36",
+   "Barras animadas 139x36"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 17,
+   "11": 19,
+   "11.2": 1
+  },
+  "textNodes": 133,
+  "overflowEls": [],
+  "docH": 2645,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/logros",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 14,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Todos (36) 101x36",
+   "Desbloqueados (7) 153x36",
+   "En progreso (29) 139x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "8": 4,
+   "9": 5,
+   "11": 11,
+   "11.2": 37,
+   "11.36": 144
+  },
+  "textNodes": 668,
+  "overflowEls": [],
+  "docH": 14169,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/sugerencias",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Revisar mis preferencias → 183x34",
+   "Consultar privacidad → 158x34",
+   "Logros 44x44"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 16,
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 54,
+  "overflowEls": [],
+  "docH": 2752,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/avisos",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 17,
+  "overflowEls": [],
+  "docH": 932,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/ajustes",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 18,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 79,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 82,
+  "overflowEls": [],
+  "docH": 3445,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/ajustes?seccion=Apariencia",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 60,
+  "tiny": {
+   "10": 3,
+   "11": 11,
+   "11.2": 1
+  },
+  "textNodes": 40,
+  "overflowEls": [],
+  "docH": 2121,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/ajustes?seccion=Privacidad",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 57,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 31,
+  "overflowEls": [],
+  "docH": 1620,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/ajustes?seccion=Dispositivos",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 13,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Perfil 64x36",
+   "Apariencia 100x36",
+   "Privacidad 99x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 37,
+  "overflowEls": [],
+  "docH": 1982,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/instalar",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 5,
+  "smallSample": [
+   "Iniciar sesión en mi cuenta → 340x34",
+   "Ayuda oficial de Chrome 165x34",
+   "Ayuda oficial de Edge 146x34",
+   "Ayuda oficial de Safari 151x34",
+   "Volver al inicio 382x34"
+  ],
+  "interactive": 22,
+  "tiny": {
+   "10": 1,
+   "11.2": 1
+  },
+  "textNodes": 61,
+  "overflowEls": [],
+  "docH": 3170,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/conoce",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 0,
+  "smallSample": [],
+  "interactive": 20,
+  "tiny": {
+   "7": 1,
+   "11.2": 6,
+   "11.36": 3,
+   "11.52": 7
+  },
+  "textNodes": 64,
+  "overflowEls": [],
+  "docH": 4255,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 430,
+  "theme": "dark",
+  "route": "/ruta-no-existe",
+  "scrollW": 430,
+  "innerW": 430,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Acceder a mi cuenta 315x40",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 17,
+  "overflowEls": [],
+  "docH": 932,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 3,
+  "smallSample": [
+   "Iniciar sesión 118x38",
+   "Explorar dashboard de ejemplo 600x34",
+   "⚡ Simular 100% 117x33"
+  ],
+  "interactive": 28,
+  "tiny": {
+   "6": 2,
+   "7": 3,
+   "8": 5,
+   "9": 4,
+   "10": 18,
+   "11": 13,
+   "11.2": 5,
+   "11.52": 1
+  },
+  "textNodes": 106,
+  "overflowEls": [],
+  "docH": 4525,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/auth",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 7,
+  "smallSample": [
+   "Iniciar sesión 118x38",
+   "← Inicio 76x34",
+   "Iniciar sesión 107x38",
+   "Crear cuenta 105x38",
+   "Recuperar acceso 210x38"
+  ],
+  "interactive": 23,
+  "tiny": {
+   "11.2": 1
+  },
+  "textNodes": 27,
+  "overflowEls": [],
+  "docH": 1024,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/hoy",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 18,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Ver todos ↗ 79x34",
+   "+1 vasos 82x36"
+  ],
+  "interactive": 73,
+  "tiny": {
+   "10": 15,
+   "11": 36,
+   "11.2": 3
+  },
+  "textNodes": 130,
+  "overflowEls": [],
+  "docH": 2951,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/habitos",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 20,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Activos 79x36",
+   "Pausados 94x36"
+  ],
+  "interactive": 67,
+  "tiny": {
+   "11": 32,
+   "11.2": 1
+  },
+  "textNodes": 74,
+  "overflowEls": [],
+  "docH": 1402,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/nuevo",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 9,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "INPUT 14x48",
+   "Todos 60x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 66,
+  "overflowEls": [],
+  "docH": 2073,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/detalle/22222222-2222-4222-8222-222222222222",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 11,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Archivar hábito 103x34",
+   "Semana 82x36"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "10": 12,
+   "11": 20,
+   "11.2": 1
+  },
+  "textNodes": 86,
+  "overflowEls": [],
+  "docH": 2538,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/editar/22222222-2222-4222-8222-222222222222",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 9,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "INPUT 14x48",
+   "Todos 60x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 67,
+  "overflowEls": [],
+  "docH": 2073,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/check-ins/22222222-2222-4222-8222-222222222222",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 12,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "+1 min 68x36",
+   "+5 min 71x36"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "11": 10,
+   "11.2": 2
+  },
+  "textNodes": 54,
+  "overflowEls": [],
+  "docH": 1936,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/historial",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 8,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Todos 70x36",
+   "Metas cumplidas 141x36"
+  ],
+  "interactive": 52,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 28,
+  "overflowEls": [],
+  "docH": 1111,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/analisis",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Semana 82x36",
+   "Mes 58x36"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 11,
+   "11": 22,
+   "11.2": 1
+  },
+  "textNodes": 137,
+  "overflowEls": [],
+  "docH": 2227,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/logros",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 15,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Todos (36) 101x36",
+   "Desbloqueados (7) 153x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "10": 4,
+   "11": 13,
+   "11.2": 37,
+   "11.36": 144
+  },
+  "textNodes": 672,
+  "overflowEls": [],
+  "docH": 7730,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/sugerencias",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 7,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Revisar mis preferencias → 183x34",
+   "Consultar privacidad → 158x34"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 16,
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 58,
+  "overflowEls": [],
+  "docH": 2026,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/avisos",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 5,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 21,
+  "overflowEls": [],
+  "docH": 1024,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/ajustes",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 19,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Perfil 64x36",
+   "Apariencia 100x36"
+  ],
+  "interactive": 79,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 86,
+  "overflowEls": [],
+  "docH": 3010,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/ajustes?seccion=Apariencia",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 11,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Perfil 64x36",
+   "Apariencia 100x36"
+  ],
+  "interactive": 60,
+  "tiny": {
+   "10": 1,
+   "11": 13,
+   "11.2": 1
+  },
+  "textNodes": 44,
+  "overflowEls": [],
+  "docH": 1950,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/ajustes?seccion=Privacidad",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 11,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Perfil 64x36",
+   "Apariencia 100x36"
+  ],
+  "interactive": 57,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 35,
+  "overflowEls": [],
+  "docH": 1472,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/ajustes?seccion=Dispositivos",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 14,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Perfil 64x36",
+   "Apariencia 100x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 41,
+  "overflowEls": [],
+  "docH": 1549,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/instalar",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Iniciar sesión 118x38",
+   "Iniciar sesión en mi cuenta → 383x34",
+   "Ayuda oficial de Chrome 165x34",
+   "Ayuda oficial de Edge 146x34",
+   "Ayuda oficial de Safari 151x34"
+  ],
+  "interactive": 22,
+  "tiny": {
+   "10": 1,
+   "11.2": 1
+  },
+  "textNodes": 62,
+  "overflowEls": [],
+  "docH": 2176,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/conoce",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 1,
+  "smallSample": [
+   "Iniciar sesión 118x38"
+  ],
+  "interactive": 20,
+  "tiny": {
+   "7": 1,
+   "11.2": 6,
+   "11.36": 3,
+   "11.52": 7
+  },
+  "textNodes": 65,
+  "overflowEls": [],
+  "docH": 3315,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "light",
+  "route": "/ruta-no-existe",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 5,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 21,
+  "overflowEls": [],
+  "docH": 1024,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 3,
+  "smallSample": [
+   "Iniciar sesión 118x38",
+   "Explorar dashboard de ejemplo 600x34",
+   "⚡ Simular 100% 117x33"
+  ],
+  "interactive": 28,
+  "tiny": {
+   "6": 2,
+   "7": 3,
+   "8": 5,
+   "9": 4,
+   "10": 18,
+   "11": 13,
+   "11.2": 5,
+   "11.52": 1
+  },
+  "textNodes": 106,
+  "overflowEls": [],
+  "docH": 4525,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/auth",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 7,
+  "smallSample": [
+   "Iniciar sesión 118x38",
+   "← Inicio 76x34",
+   "Iniciar sesión 107x38",
+   "Crear cuenta 105x38",
+   "Recuperar acceso 210x38"
+  ],
+  "interactive": 23,
+  "tiny": {
+   "11.2": 1
+  },
+  "textNodes": 27,
+  "overflowEls": [],
+  "docH": 1024,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/hoy",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 18,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Ver todos ↗ 79x34",
+   "+1 vasos 82x36"
+  ],
+  "interactive": 73,
+  "tiny": {
+   "10": 15,
+   "11": 36,
+   "11.2": 3
+  },
+  "textNodes": 130,
+  "overflowEls": [],
+  "docH": 2951,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/habitos",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 20,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Activos 79x36",
+   "Pausados 94x36"
+  ],
+  "interactive": 67,
+  "tiny": {
+   "11": 32,
+   "11.2": 1
+  },
+  "textNodes": 74,
+  "overflowEls": [],
+  "docH": 1402,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/nuevo",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 9,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "INPUT 14x48",
+   "Todos 60x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 66,
+  "overflowEls": [],
+  "docH": 2073,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/detalle/22222222-2222-4222-8222-222222222222",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 11,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Archivar hábito 103x34",
+   "Semana 82x36"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "10": 12,
+   "11": 20,
+   "11.2": 1
+  },
+  "textNodes": 86,
+  "overflowEls": [],
+  "docH": 2538,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/editar/22222222-2222-4222-8222-222222222222",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 9,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "INPUT 14x48",
+   "Todos 60x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "11": 9,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 67,
+  "overflowEls": [],
+  "docH": 2073,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/check-ins/22222222-2222-4222-8222-222222222222",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 12,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "+1 min 68x36",
+   "+5 min 71x36"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "11": 10,
+   "11.2": 2
+  },
+  "textNodes": 54,
+  "overflowEls": [],
+  "docH": 1936,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/historial",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 8,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Todos 70x36",
+   "Metas cumplidas 141x36"
+  ],
+  "interactive": 52,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 28,
+  "overflowEls": [],
+  "docH": 1111,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/analisis",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Semana 82x36",
+   "Mes 58x36"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 11,
+   "11": 22,
+   "11.2": 1
+  },
+  "textNodes": 137,
+  "overflowEls": [],
+  "docH": 2227,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/logros",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 15,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Todos (36) 101x36",
+   "Desbloqueados (7) 153x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "10": 4,
+   "11": 13,
+   "11.2": 37,
+   "11.36": 144
+  },
+  "textNodes": 672,
+  "overflowEls": [],
+  "docH": 7730,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/sugerencias",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 7,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Revisar mis preferencias → 183x34",
+   "Consultar privacidad → 158x34"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "10": 16,
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 58,
+  "overflowEls": [],
+  "docH": 2026,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/avisos",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 5,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 21,
+  "overflowEls": [],
+  "docH": 1024,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/ajustes",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 19,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Perfil 64x36",
+   "Apariencia 100x36"
+  ],
+  "interactive": 79,
+  "tiny": {
+   "11": 8,
+   "11.2": 2
+  },
+  "textNodes": 86,
+  "overflowEls": [],
+  "docH": 3010,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/ajustes?seccion=Apariencia",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 11,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Perfil 64x36",
+   "Apariencia 100x36"
+  ],
+  "interactive": 60,
+  "tiny": {
+   "10": 1,
+   "11": 13,
+   "11.2": 1
+  },
+  "textNodes": 44,
+  "overflowEls": [],
+  "docH": 1950,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/ajustes?seccion=Privacidad",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 11,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Perfil 64x36",
+   "Apariencia 100x36"
+  ],
+  "interactive": 57,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 35,
+  "overflowEls": [],
+  "docH": 1472,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/ajustes?seccion=Dispositivos",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 14,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Perfil 64x36",
+   "Apariencia 100x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 41,
+  "overflowEls": [],
+  "docH": 1549,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/instalar",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Iniciar sesión 118x38",
+   "Iniciar sesión en mi cuenta → 383x34",
+   "Ayuda oficial de Chrome 165x34",
+   "Ayuda oficial de Edge 146x34",
+   "Ayuda oficial de Safari 151x34"
+  ],
+  "interactive": 22,
+  "tiny": {
+   "10": 1,
+   "11.2": 1
+  },
+  "textNodes": 62,
+  "overflowEls": [],
+  "docH": 2176,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/conoce",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 1,
+  "smallSample": [
+   "Iniciar sesión 118x38"
+  ],
+  "interactive": 20,
+  "tiny": {
+   "7": 1,
+   "11.2": 6,
+   "11.36": 3,
+   "11.52": 7
+  },
+  "textNodes": 65,
+  "overflowEls": [],
+  "docH": 3315,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 768,
+  "theme": "dark",
+  "route": "/ruta-no-existe",
+  "scrollW": 768,
+  "innerW": 768,
+  "h1": 1,
+  "small": 5,
+  "smallSample": [
+   "Tu espacio personal 32x44",
+   "Cerrar sesión 140x38",
+   "Acceder a mi cuenta 640x40",
+   "Logros 44x44",
+   "Inicio 36x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "11": 8,
+   "11.2": 1
+  },
+  "textNodes": 21,
+  "overflowEls": [],
+  "docH": 1024,
+  "nav": true,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 2,
+  "smallSample": [
+   "Iniciar sesión 118x38",
+   "⚡ Simular 100% 117x33"
+  ],
+  "interactive": 28,
+  "tiny": {
+   "7": 5,
+   "8": 5,
+   "9": 4,
+   "10": 14,
+   "11": 17,
+   "11.2": 5,
+   "11.52": 1
+  },
+  "textNodes": 108,
+  "overflowEls": [],
+  "docH": 2438,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/auth",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 7,
+  "smallSample": [
+   "Iniciar sesión 118x38",
+   "← Inicio 76x34",
+   "Iniciar sesión 107x38",
+   "Crear cuenta 105x38",
+   "Recuperar acceso 210x38"
+  ],
+  "interactive": 23,
+  "tiny": {
+   "11.2": 1
+  },
+  "textNodes": 29,
+  "overflowEls": [],
+  "docH": 968,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/hoy",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 17,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Ver todos ↗ 79x34",
+   "+1 vasos 82x36"
+  ],
+  "interactive": 73,
+  "tiny": {
+   "9": 1,
+   "10": 8,
+   "11": 29,
+   "11.2": 3
+  },
+  "textNodes": 143,
+  "overflowEls": [],
+  "docH": 1826,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/habitos",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 19,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Activos 79x36",
+   "Pausados 94x36"
+  ],
+  "interactive": 67,
+  "tiny": {
+   "9": 1,
+   "11": 26,
+   "11.2": 1
+  },
+  "textNodes": 87,
+  "overflowEls": [],
+  "docH": 1170,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/nuevo",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 8,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "INPUT 16x48",
+   "Todos 60x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "9": 1,
+   "11": 3,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 79,
+  "overflowEls": [],
+  "docH": 1628,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/detalle/22222222-2222-4222-8222-222222222222",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Archivar hábito 103x34",
+   "Semana 82x36"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "9": 1,
+   "10": 12,
+   "11": 14,
+   "11.2": 1
+  },
+  "textNodes": 99,
+  "overflowEls": [],
+  "docH": 1792,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/editar/22222222-2222-4222-8222-222222222222",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 8,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "INPUT 16x48",
+   "Todos 60x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "9": 1,
+   "11": 3,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 80,
+  "overflowEls": [],
+  "docH": 1628,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/check-ins/22222222-2222-4222-8222-222222222222",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 11,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "+1 min 68x36",
+   "+5 min 71x36"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "9": 1,
+   "11": 4,
+   "11.2": 2
+  },
+  "textNodes": 67,
+  "overflowEls": [],
+  "docH": 1723,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/historial",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 7,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Todos 70x36",
+   "Metas cumplidas 141x36"
+  ],
+  "interactive": 52,
+  "tiny": {
+   "9": 1,
+   "11": 2,
+   "11.2": 2
+  },
+  "textNodes": 41,
+  "overflowEls": [],
+  "docH": 1083,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/analisis",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 9,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Semana 82x36",
+   "Mes 58x36"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "9": 1,
+   "10": 11,
+   "11": 16,
+   "11.2": 1
+  },
+  "textNodes": 150,
+  "overflowEls": [],
+  "docH": 1866,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/logros",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 14,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Todos (36) 101x36",
+   "Desbloqueados (7) 153x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "9": 1,
+   "10": 4,
+   "11": 7,
+   "11.2": 37,
+   "11.36": 144
+  },
+  "textNodes": 685,
+  "overflowEls": [],
+  "docH": 5539,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/sugerencias",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Revisar mis preferencias → 183x34",
+   "Consultar privacidad → 158x34"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "9": 1,
+   "10": 16,
+   "11": 2,
+   "11.2": 2
+  },
+  "textNodes": 71,
+  "overflowEls": [],
+  "docH": 1474,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/avisos",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Inicio 38x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "9": 1,
+   "11": 2,
+   "11.2": 1
+  },
+  "textNodes": 34,
+  "overflowEls": [],
+  "docH": 800,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/ajustes",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 18,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36"
+  ],
+  "interactive": 79,
+  "tiny": {
+   "9": 1,
+   "11": 2,
+   "11.2": 2
+  },
+  "textNodes": 99,
+  "overflowEls": [],
+  "docH": 2446,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/ajustes?seccion=Apariencia",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36"
+  ],
+  "interactive": 60,
+  "tiny": {
+   "9": 1,
+   "10": 1,
+   "11": 7,
+   "11.2": 1
+  },
+  "textNodes": 57,
+  "overflowEls": [],
+  "docH": 1860,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/ajustes?seccion=Privacidad",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36"
+  ],
+  "interactive": 57,
+  "tiny": {
+   "9": 1,
+   "11": 2,
+   "11.2": 1
+  },
+  "textNodes": 48,
+  "overflowEls": [],
+  "docH": 1376,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/ajustes?seccion=Dispositivos",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 13,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "9": 1,
+   "11": 2,
+   "11.2": 1
+  },
+  "textNodes": 54,
+  "overflowEls": [],
+  "docH": 1415,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/instalar",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Iniciar sesión 118x38",
+   "Iniciar sesión en mi cuenta → 685x34",
+   "Ayuda oficial de Chrome 165x34",
+   "Ayuda oficial de Edge 146x34",
+   "Ayuda oficial de Safari 151x34"
+  ],
+  "interactive": 22,
+  "tiny": {
+   "10": 1,
+   "11.2": 1
+  },
+  "textNodes": 64,
+  "overflowEls": [],
+  "docH": 1985,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/conoce",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 1,
+  "smallSample": [
+   "Iniciar sesión 118x38"
+  ],
+  "interactive": 20,
+  "tiny": {
+   "7": 1,
+   "11.2": 6,
+   "11.36": 3,
+   "11.52": 7
+  },
+  "textNodes": 67,
+  "overflowEls": [],
+  "docH": 2064,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "route": "/ruta-no-existe",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Inicio 38x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "9": 1,
+   "11": 2,
+   "11.2": 1
+  },
+  "textNodes": 34,
+  "overflowEls": [],
+  "docH": 831,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 2,
+  "smallSample": [
+   "Iniciar sesión 118x38",
+   "⚡ Simular 100% 117x33"
+  ],
+  "interactive": 28,
+  "tiny": {
+   "7": 5,
+   "8": 5,
+   "9": 4,
+   "10": 14,
+   "11": 17,
+   "11.2": 5,
+   "11.52": 1
+  },
+  "textNodes": 108,
+  "overflowEls": [],
+  "docH": 2438,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/auth",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 7,
+  "smallSample": [
+   "Iniciar sesión 118x38",
+   "← Inicio 76x34",
+   "Iniciar sesión 107x38",
+   "Crear cuenta 105x38",
+   "Recuperar acceso 210x38"
+  ],
+  "interactive": 23,
+  "tiny": {
+   "11.2": 1
+  },
+  "textNodes": 29,
+  "overflowEls": [],
+  "docH": 968,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/hoy",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 17,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Ver todos ↗ 79x34",
+   "+1 vasos 82x36"
+  ],
+  "interactive": 73,
+  "tiny": {
+   "9": 1,
+   "10": 8,
+   "11": 29,
+   "11.2": 3
+  },
+  "textNodes": 143,
+  "overflowEls": [],
+  "docH": 1826,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/habitos",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 19,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Activos 79x36",
+   "Pausados 94x36"
+  ],
+  "interactive": 67,
+  "tiny": {
+   "9": 1,
+   "11": 26,
+   "11.2": 1
+  },
+  "textNodes": 87,
+  "overflowEls": [],
+  "docH": 1170,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/nuevo",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 8,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "INPUT 16x48",
+   "Todos 60x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "9": 1,
+   "11": 3,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 79,
+  "overflowEls": [],
+  "docH": 1628,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/detalle/22222222-2222-4222-8222-222222222222",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Archivar hábito 103x34",
+   "Semana 82x36"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "9": 1,
+   "10": 12,
+   "11": 14,
+   "11.2": 1
+  },
+  "textNodes": 99,
+  "overflowEls": [],
+  "docH": 1792,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/editar/22222222-2222-4222-8222-222222222222",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 8,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "INPUT 16x48",
+   "Todos 60x25"
+  ],
+  "interactive": 68,
+  "tiny": {
+   "9": 1,
+   "11": 3,
+   "11.2": 2,
+   "11.52": 7,
+   "10.88": 7
+  },
+  "textNodes": 80,
+  "overflowEls": [],
+  "docH": 1628,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/check-ins/22222222-2222-4222-8222-222222222222",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 11,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "+1 min 68x36",
+   "+5 min 71x36"
+  ],
+  "interactive": 62,
+  "tiny": {
+   "9": 1,
+   "11": 4,
+   "11.2": 2
+  },
+  "textNodes": 67,
+  "overflowEls": [],
+  "docH": 1723,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/historial",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 7,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Todos 70x36",
+   "Metas cumplidas 141x36"
+  ],
+  "interactive": 52,
+  "tiny": {
+   "9": 1,
+   "11": 2,
+   "11.2": 2
+  },
+  "textNodes": 41,
+  "overflowEls": [],
+  "docH": 1083,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/analisis",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 9,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Semana 82x36",
+   "Mes 58x36"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "9": 1,
+   "10": 11,
+   "11": 16,
+   "11.2": 1
+  },
+  "textNodes": 150,
+  "overflowEls": [],
+  "docH": 1866,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/logros",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 14,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Todos (36) 101x36",
+   "Desbloqueados (7) 153x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "9": 1,
+   "10": 4,
+   "11": 7,
+   "11.2": 37,
+   "11.36": 144
+  },
+  "textNodes": 685,
+  "overflowEls": [],
+  "docH": 5539,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/sugerencias",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Revisar mis preferencias → 183x34",
+   "Consultar privacidad → 158x34"
+  ],
+  "interactive": 55,
+  "tiny": {
+   "9": 1,
+   "10": 16,
+   "11": 2,
+   "11.2": 2
+  },
+  "textNodes": 71,
+  "overflowEls": [],
+  "docH": 1474,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/avisos",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Inicio 38x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "9": 1,
+   "11": 2,
+   "11.2": 1
+  },
+  "textNodes": 34,
+  "overflowEls": [],
+  "docH": 800,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/ajustes",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 18,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36"
+  ],
+  "interactive": 79,
+  "tiny": {
+   "9": 1,
+   "11": 2,
+   "11.2": 2
+  },
+  "textNodes": 99,
+  "overflowEls": [],
+  "docH": 2446,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/ajustes?seccion=Apariencia",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36"
+  ],
+  "interactive": 60,
+  "tiny": {
+   "9": 1,
+   "10": 1,
+   "11": 7,
+   "11.2": 1
+  },
+  "textNodes": 57,
+  "overflowEls": [],
+  "docH": 1860,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/ajustes?seccion=Privacidad",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 10,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36"
+  ],
+  "interactive": 57,
+  "tiny": {
+   "9": 1,
+   "11": 2,
+   "11.2": 1
+  },
+  "textNodes": 48,
+  "overflowEls": [],
+  "docH": 1376,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/ajustes?seccion=Dispositivos",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 13,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Perfil 64x36",
+   "Apariencia 100x36"
+  ],
+  "interactive": 59,
+  "tiny": {
+   "9": 1,
+   "11": 2,
+   "11.2": 1
+  },
+  "textNodes": 54,
+  "overflowEls": [],
+  "docH": 1415,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/instalar",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 6,
+  "smallSample": [
+   "Iniciar sesión 118x38",
+   "Iniciar sesión en mi cuenta → 685x34",
+   "Ayuda oficial de Chrome 165x34",
+   "Ayuda oficial de Edge 146x34",
+   "Ayuda oficial de Safari 151x34"
+  ],
+  "interactive": 22,
+  "tiny": {
+   "10": 1,
+   "11.2": 1
+  },
+  "textNodes": 64,
+  "overflowEls": [],
+  "docH": 1985,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/conoce",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 1,
+  "smallSample": [
+   "Iniciar sesión 118x38"
+  ],
+  "interactive": 20,
+  "tiny": {
+   "7": 1,
+   "11.2": 6,
+   "11.36": 3,
+   "11.52": 7
+  },
+  "textNodes": 67,
+  "overflowEls": [],
+  "docH": 2064,
+  "nav": false,
+  "errs": []
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "route": "/ruta-no-existe",
+  "scrollW": 1280,
+  "innerW": 1280,
+  "h1": 1,
+  "small": 4,
+  "smallSample": [
+   "Cerrar sesión 140x38",
+   "Descargar app ↗ 150x32",
+   "Acceder a mi cuenta 154x20",
+   "Inicio 38x44"
+  ],
+  "interactive": 48,
+  "tiny": {
+   "9": 1,
+   "11": 2,
+   "11.2": 1
+  },
+  "textNodes": 34,
+  "overflowEls": [],
+  "docH": 831,
+  "nav": false,
+  "errs": []
+ }
+]

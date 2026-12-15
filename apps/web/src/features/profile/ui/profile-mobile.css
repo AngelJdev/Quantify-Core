@@ -1,0 +1,19 @@
+/* Perfil (móvil): pestañas sin salto de línea irregular y selector de archivo legible. */
+@media (max-width: 800px) {
+  .tabs.settings-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .tabs.settings-tabs > button {
+    justify-content: center;
+    text-align: center;
+  }
+  .island-content input[type="file"] {
+    width: 100%;
+    min-width: 0;
+  }
+  .island-content input[type="file"]::file-selector-button {
+    display: block;
+    margin-bottom: var(--qc-space-2);
+  }
+}

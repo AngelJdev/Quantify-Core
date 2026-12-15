@@ -17,6 +17,7 @@ import type { ConsentRecord, DataRightsRequestRecord } from "@/shared/api/schema
 import type { ConsentPurpose } from "@/shared/api/ports";
 import { evaluateAllAchievements } from "@/features/achievements/data/achievements";
 import { BANNER_PRESETS, getBannerStyle } from "@/features/social/data/banners";
+import "./profile-mobile.css";
 import {
   activatePushNotifications,
   cancelPushSubscription,

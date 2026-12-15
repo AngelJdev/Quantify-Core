@@ -1,5 +1,6 @@
 import { useDemo } from "@/app/DemoProvider";
 import { OutboxPanel } from "@/app/pwa/OutboxPanel";
+import { ConnectionStatus } from "@/app/pwa/ConnectionStatus";
 import { evaluateAllAchievements } from "@/features/achievements/data/achievements";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -14,6 +15,7 @@ import {
 import { Icon, type IconName } from "@/shared/ui/Icon";
 import { Wordmark, ThemeButton, islandStyle } from "@/shared/ui/Prototype";
 import { AppearanceButton } from "@/app/appearance/AppearanceControls";
+import { BottomSheet } from "@/shared/ui/BottomSheet";
 import {
   useSurfaceMotion,
   useFluidNavigation,
@@ -26,9 +28,32 @@ const navigation: [string, string, IconName][] = [
   ["ajustes", "Perfil", "perfil"],
 ];
 
+// Barra inferior móvil: la acción central (＋) se inserta tras el segundo destino.
+const mobileTabs: [string, string, IconName][] = [
+  ["hoy", "Hoy", "hoy"],
+  ["analisis", "Progreso", "analisis"],
+  ["amigos", "Social", "amigos"],
+  ["ajustes", "Perfil", "perfil"],
+];
+
+// Sección de la barra móvil a la que pertenece cada ruta; las demás (p. ej. IA hábitos) no marcan ninguna.
+const mobileSections: Record<string, string> = {
+  hoy: "hoy", dashboard: "hoy", habitos: "hoy", nuevo: "hoy", detalle: "hoy", editar: "hoy", "check-ins": "hoy",
+  analisis: "analisis", historial: "analisis", logros: "analisis",
+  amigos: "amigos",
+  ajustes: "ajustes", avisos: "ajustes",
+};
+
+const quickActions: [string, string, string, IconName][] = [
+  ["/check-ins", "Registrar avance", "Anota el progreso de hoy en uno de tus hábitos.", "confirmado"],
+  ["/nuevo", "Nuevo hábito", "Define meta, frecuencia y recordatorio.", "crear"],
+  ["/sugerencias", "Asistente IA", "Recibe ideas de rutinas pensadas para ti.", "sugerencias"],
+  ["/analisis?compartir=1", "Compartir tarjeta", "Genera una imagen de tu semana para compartir.", "analisis"],
+];
+
 const shortcuts: [string, string, IconName][] = [
   ["habitos", "Mis hábitos", "habitos"],
-  ["amigos", "Amigos", "amigos"],
+  ["amigos", "Social", "amigos"],
   ["logros", "Logros", "confirmado"],
   ["historial", "Historial", "historial"],
   ["avisos", "Avisos", "recordatorio"],
@@ -89,6 +114,23 @@ const titles: Record<string, [string, string]> = {
   ],
 };
 
+// Nombre corto de cada sección para la cabecera compacta móvil; el h1 largo sigue disponible para lectores de pantalla.
+const shortTitles: Record<string, string> = {
+  hoy: "Hoy",
+  habitos: "Mis hábitos",
+  nuevo: "Nuevo hábito",
+  detalle: "Hábito",
+  editar: "Editar hábito",
+  "check-ins": "Registrar avance",
+  analisis: "Progreso",
+  logros: "Logros",
+  historial: "Historial",
+  sugerencias: "IA hábitos",
+  avisos: "Avisos",
+  amigos: "Social",
+  ajustes: "Perfil",
+};
+
 export function MainLayout() {
   const navigate = useNavigate();
   const {
@@ -133,8 +175,9 @@ export function MainLayout() {
         : page === "ajustes"
           ? "ajustes"
           : "";
-  const heading = useRef<HTMLHeadingElement>(null),
-    menu = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
   const [compact, setCompact] = useState(false),
     [online, setOnline] = useState(navigator.onLine);
   const surfaceRoot = useRef<HTMLDivElement>(null);
@@ -155,7 +198,8 @@ export function MainLayout() {
   useEffect(() => {
     document.title = title + " · Quantify Core";
     heading.current?.focus();
-    menu.current?.close();
+    setMenuOpen(false);
+    setActionsOpen(false);
     window.scrollTo(0, 0);
   }, [pathname, title]);
 
@@ -225,7 +269,7 @@ export function MainLayout() {
         key={path}
         aria-current={section === path ? "page" : undefined}
         title={label}
-        onClick={() => menu.current?.close()}
+        onClick={() => setMenuOpen(false)}
       >
         <Icon name={icon} />
         <span className="rail-label">{label}</span>
@@ -240,7 +284,7 @@ export function MainLayout() {
         key={path}
         aria-current={page === path ? "page" : undefined}
         title={label}
-        onClick={() => menu.current?.close()}
+        onClick={() => setMenuOpen(false)}
       >
         <Icon name={icon} />
         <span className="rail-label">{label}</span>
@@ -277,6 +321,9 @@ export function MainLayout() {
         >
           <Wordmark personal />
         </Link>
+        <span className="app-header-title" aria-hidden="true">
+          {shortTitles[page === "dashboard" ? "hoy" : page] ?? title}
+        </span>
         <div className="top-actions">
           <Link
             to="/logros"
@@ -335,7 +382,11 @@ export function MainLayout() {
           </button>
           <button
             className="icon-button mobile-menu-trigger"
-            onClick={() => menu.current?.showModal()}
+            onClick={(event) => {
+              // Safari no enfoca los botones al pulsarlos; sin esto el foco no tendría a dónde volver al cerrar la hoja.
+              event.currentTarget.focus();
+              setMenuOpen(true);
+            }}
             aria-label="Abrir menú"
             aria-haspopup="dialog"
           >
@@ -382,9 +433,11 @@ export function MainLayout() {
           {logoutError && <p role="alert">{logoutError}</p>}
           {state.session && <OutboxPanel />}
           {demonstration && !state.session && (
-            <aside aria-label="Modo demostración" className="card" style={{ minWidth: 0, overflowWrap: "anywhere", marginBottom: 16 }}>
-              Demostración · Datos de ejemplo, cambios temporales en esta pestaña.{" "}
-              <Link to="/login">Acceder a mi cuenta</Link>
+            <aside aria-label="Modo demostración" className="card demo-banner">
+              <span>Demostración · Datos de ejemplo, cambios temporales en esta pestaña.</span>{" "}
+              <Link to="/login">
+                Acceder<span className="demo-banner__more"> a mi cuenta</span>
+              </Link>
             </aside>
           )}
           <div className="page-heading">
@@ -406,12 +459,7 @@ export function MainLayout() {
               </Link>
             )}
           </div>
-          {!online && (
-            <p className="form-note" role="status">
-              Sin conexión. Puedes consultar lo cargado; los cambios requieren
-              red.
-            </p>
-          )}
+          <ConnectionStatus />
           <div className="island-scene" key={pathname}>
             <Outlet />
           </div>
@@ -423,37 +471,92 @@ export function MainLayout() {
           </footer>
         </main>
       </div>
-      <dialog
-        ref={menu}
-        className="navigation-dialog"
-        aria-labelledby="menu-title"
+      <BottomSheet
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title="Tu espacio"
+        closeLabel="Cerrar menú"
+        className="navigation-sheet"
       >
-        <div className="section-heading">
-          <h2 id="menu-title">Tu espacio</h2>
-          <button
-            className="icon-button"
-            onClick={() => menu.current?.close()}
-            aria-label="Cerrar menú"
-          >
-            <Icon name="cancelar" />
-          </button>
-        </div>
         <nav aria-label="Menú móvil">
           {primaryLinks()}
           {shortcutLinks()}
           <Link to="/instalar">Instalar app</Link>
+        </nav>
+        <div className="navigation-sheet__tools">
+          <ThemeButton showLabel />
+          <AppearanceButton />
+        </div>
+        <div className="navigation-sheet__session">
+          <Link to="/">Inicio</Link>
           <button
             className="sidebar-logout-btn"
             onClick={() => void handleLogoutClick()}
           >
             Cerrar sesión
           </button>
-          <Link to="/">Inicio</Link>
-        </nav>
-      </dialog>
+        </div>
+      </BottomSheet>
       <nav className="island-mobile-nav" aria-label="Navegación móvil">
-        {primaryLinks()}
+        {mobileTabs.flatMap(([path, label, icon], index) => {
+          const tab = (
+            <Link
+              to={"/" + path}
+              key={path}
+              aria-current={mobileSections[page] === path ? "page" : undefined}
+            >
+              <Icon name={icon} />
+              <span className="rail-label">{label}</span>
+              {path === "amigos" && socialPendingCount > 0 ? (
+                <span className="social-nav-badge" aria-label={`${socialPendingCount} pendientes`}>
+                  {socialPendingCount}
+                </span>
+              ) : null}
+            </Link>
+          );
+          return index === 1
+            ? [
+                tab,
+                <button
+                  key="quick-actions"
+                  type="button"
+                  className="island-mobile-nav__add"
+                  aria-label="Acciones rápidas"
+                  aria-haspopup="dialog"
+                  onClick={(event) => {
+                    event.currentTarget.focus(); // Safari no enfoca botones al pulsar: el foco debe poder volver aquí
+                    setActionsOpen(true);
+                  }}
+                >
+                  <Icon name="crear" />
+                </button>,
+              ]
+            : [tab];
+        })}
       </nav>
+      <BottomSheet
+        open={actionsOpen}
+        onClose={() => setActionsOpen(false)}
+        title="Acciones rápidas"
+        closeLabel="Cerrar acciones"
+        className="quick-actions-sheet"
+      >
+        <ul className="quick-actions">
+          {quickActions.map(([to, label, text, icon]) => (
+            <li key={to}>
+              <Link to={to} onClick={() => setActionsOpen(false)}>
+                <span className="quick-actions__icon" aria-hidden="true">
+                  <Icon name={icon} />
+                </span>
+                <span>
+                  <strong>{label}</strong>
+                  <small>{text}</small>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </BottomSheet>
       {activeNudgeAlert && typeof document !== "undefined"
         ? createPortal(
             <aside

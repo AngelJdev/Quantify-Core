@@ -640,21 +640,6 @@ textarea:focus-visible,
     align-items: flex-start;
   }
 
-  .island-content > .page-heading {
-    padding: 18px;
-    border-radius: 22px;
-  }
-
-  .island-content > .page-heading h1 {
-    font-size: 25px;
-    line-height: 1.28;
-  }
-
-  .island-content > .page-heading::after {
-    right: -130px;
-    bottom: -170px;
-  }
-
   .pwa-hero::after {
     top: -160px;
     right: -180px;

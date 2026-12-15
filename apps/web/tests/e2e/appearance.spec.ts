@@ -74,13 +74,21 @@ test("cristal claro y oscuro conserva reflujo, foco y contraste en escritorio y 
     for (const width of [1440, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/hoy");
+      // En móvil la apariencia vive en el menú inferior (Fase 1 de la optimización móvil); en escritorio, en la cabecera.
+      const mobile = width < 800;
+      if (mobile) await page.getByRole("button", { name: "Abrir menú", exact: true }).click();
       await page.getByRole("button", { name: "Personalizar apariencia" }).click();
-      const dialog = page.getByRole("dialog");
+      const dialog = page.getByRole("dialog", { name: "Tu forma de verlo" });
       await dialog.getByRole("button", { name: /Liquid Glass/ }).click();
       const slider = dialog.getByLabel(/Intensidad del cristal/);
       await slider.focus(); await slider.press("End");
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       await page.keyboard.press("Escape");
+      if (mobile) {
+        await expect(page.getByRole("dialog", { name: "Tu espacio" })).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       if (width < 800) expect(await page.locator(".island-mobile-nav").evaluate(element => getComputedStyle(element).position)).toBe("fixed");
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
