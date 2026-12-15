@@ -2,6 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// Privacy-safe payload for sharing a Quantify social wall post to Facebook.
+///
+/// Sharing is strictly opt-in: only the sanitized post summary and public web
+/// link are passed to Android's native share channel (or the official Facebook
+/// web Share Dialog fallback), never tokens, emails, or private biometrics.
 @immutable
 class FacebookSharePayload {
   const FacebookSharePayload({
