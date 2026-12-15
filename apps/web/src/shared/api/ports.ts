@@ -232,6 +232,17 @@ export function createPorts(base: string, identity: ReadSession) {
       }
       return profile;
     },
+    async provisionProfile(timeZone: string, idempotencyKey: string = crypto.randomUUID()) {
+      const profile = await request<import("./schema").Profile>(
+        "/me",
+        "Profile",
+        json("POST", { timeZone }, { "Idempotency-Key": idempotencyKey }),
+      );
+      if (profile.status !== "active") {
+        throw new ApiClientError(403, "PROFILE_NOT_ACTIVE", "El perfil no está habilitado.");
+      }
+      return profile;
+    },
     async habits(signal?: AbortSignal, status?: "" | Habit["status"], cursor?: string) {
       const query = new URLSearchParams({ limit: "20" });
       if (status) query.set("status", status);
@@ -337,12 +348,18 @@ export function createPorts(base: string, identity: ReadSession) {
     },
     async updateSocialProfile(payload: {
       displayName?: string;
+      emailLookup?: string;
+      occupation?: string;
+      institution?: string;
       avatarDataUrl?: string | null;
       bannerPreset?: string;
       bannerCustomUrl?: string | null;
       bio?: string;
       showcaseBadges?: SocialShowcaseBadge[];
+      unlockedBadges?: SocialShowcaseBadge[];
+      achievementsCount?: number;
       bestStreak?: number;
+      xp?: number;
       xpTotal?: number;
       level?: number;
     }) {

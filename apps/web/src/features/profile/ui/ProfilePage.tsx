@@ -36,6 +36,7 @@ export function ProfilePage() {
       dispatch,
       updateProfilePreferences,
       endSession,
+      refreshSocialBadge,
     } = useDemo(),
     { dark, setDark } = useTheme(),
     navigate = useNavigate(),
@@ -624,7 +625,7 @@ export function ProfilePage() {
                     try {
                       await updateProfilePreferences({
                         bannerPreset,
-                        bannerCustomUrl,
+                        bannerCustomUrl: bannerCustomUrl ?? "",
                         showcaseBadges,
                         bestStreak: state.profile.bestStreak ?? 0,
                       });
@@ -641,6 +642,7 @@ export function ProfilePage() {
                           xpTotal: profileBadgesSummary.totalPoints,
                           level: profileBadgesSummary.level,
                         });
+                        await refreshSocialBadge();
                       }
                       setMessage("Banner y medallas sociales guardados.");
                     } catch (err) {

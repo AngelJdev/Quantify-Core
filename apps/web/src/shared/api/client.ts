@@ -138,18 +138,32 @@ export async function apiGetExtendedProfile(): Promise<Record<string, unknown>> 
   return api().extendedProfile();
 }
 
+export async function apiProvisionProfile(timeZone?: string) {
+  const resolved =
+    timeZone ||
+    Intl.DateTimeFormat().resolvedOptions().timeZone ||
+    "America/Mexico_City";
+  return api().provisionProfile(resolved);
+}
+
 export async function apiGetSocialOverview(signal?: AbortSignal) {
   return api().socialOverview(signal);
 }
 
 export async function apiUpdateSocialProfile(payload: {
   displayName?: string;
+  emailLookup?: string;
+  occupation?: string;
+  institution?: string;
   avatarDataUrl?: string | null;
   bannerPreset?: string;
   bannerCustomUrl?: string | null;
   bio?: string;
   showcaseBadges?: Array<{ id: string; title: string; icon: string }>;
+  unlockedBadges?: Array<{ id: string; title: string; icon: string }>;
+  achievementsCount?: number;
   bestStreak?: number;
+  xp?: number;
   xpTotal?: number;
   level?: number;
 }) {
