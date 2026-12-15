@@ -56,6 +56,8 @@ Fase 1 de la optimización móvil de la PWA (rama `feature/pwa-movil-compartir-l
 
 **Barra inferior móvil.** Hoy · Progreso · ＋ · Social · Perfil, en la isla flotante. El ＋ abre una hoja de acciones rápidas (registrar avance, nuevo hábito, asistente IA). Social conserva la ruta `/amigos` y la insignia de pendientes; IA hábitos queda en el ＋ y en el menú. Las rutas anidadas marcan su destino (p. ej. Logros → Progreso).
 
+**Pantalla Hoy (móvil).** Resumen del día con anillo y "X de Y hábitos" calculados con los hábitos mostrados, KPIs en rejilla 2×2 y tarjetas con estado (`data-status` pendiente / parcial / cumplido) que se leen también por texto, no solo por color. Cada tarjeta ofrece +paso y "Completar hoy" (48 px) y, en segunda fila, Evidencia y Gráficas. Al registrar: pulso en la tarjeta (solo con movimiento permitido), vibración y aviso `role="status"` oculto visualmente. Acceso al asistente IA bajo la lista; estados de carga (esqueletos), error y vacío con acciones. El aviso PWA informativo se cierra al desplazarse. Estilos en `features/dashboard/ui/today.css`, solo bajo 800 px.
+
 **BottomSheet.** `<dialog>` modal controlado (`open`/`onClose`): Escape, botón, pulsación fuera y arrastre de la cabecera cierran; el foco entra al título y vuelve al disparador (quien abre debe enfocarlo al pulsar, porque Safari no enfoca botones); el contenido se desplaza dentro de la hoja; respeta áreas seguras, teclado virtual (`visualViewport`) y movimiento reducido (la duración sale del CSS). No debe mostrar acciones que aún no funcionen.
 
 **Pruebas.** Emulación (Chromium y WebKit de Playwright) y unitarias; no sustituyen a Safari de iOS ni a Chrome de Android en dispositivo físico. Informe de la fase: `apps/web/qa/fase-1-movil/`.

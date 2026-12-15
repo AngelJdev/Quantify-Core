@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useDemo } from "@/app/DemoProvider";
 import { Icon } from "@/shared/ui/Icon";
@@ -22,11 +22,38 @@ import {
 } from "@/features/analytics/ui/AnalyticsPage";
 import { evaluateAllAchievements } from "@/features/achievements/data/achievements";
 import type { IconName } from "@/shared/ui/Icon";
+import { triggerHapticFeedback } from "@/app/pwa/deviceApis";
+import "./today.css";
+
+// Anillo del resumen móvil. Sin degradado con id: el del DonutRing se duplicaría y fallaría al ocultarse uno de los dos.
+function ProgressRing({ pct }: { pct: number }) {
+  const radius = 34;
+  const length = 2 * Math.PI * radius;
+  return (
+    <div className="today-ring" role="img" aria-label={`${pct} % del día completado`}>
+      <svg viewBox="0 0 80 80" aria-hidden="true">
+        <circle cx="40" cy="40" r={radius} />
+        <circle
+          cx="40"
+          cy="40"
+          r={radius}
+          strokeDasharray={length}
+          strokeDashoffset={length * (1 - Math.min(100, Math.max(0, pct)) / 100)}
+          transform="rotate(-90 40 40)"
+        />
+      </svg>
+      <span aria-hidden="true">{pct}%</span>
+    </div>
+  );
+}
 
 export function DashboardPage() {
   const { habits: all, state, recordHabitProgress } = useDemo();
   const habits = all.filter((h) => h.status === "active");
   const [quickBanner, setQuickBanner] = useState<string | null>(null);
+  // Hábito recién actualizado: anima su tarjeta donde el usuario acaba de pulsar.
+  const [justUpdated, setJustUpdated] = useState<{ id: string; done: boolean } | null>(null);
+  const feedbackTimer = useRef<number>(0);
 
   const hasLiveActivity = Boolean(state.session) || state.entries.length > 0;
   const referenceDate = state.session
@@ -99,6 +126,17 @@ export function DashboardPage() {
   }, [hasLiveActivity, habits, state.entries, referenceDate]);
 
   const pending = habits.filter((h) => h.value < h.target).length;
+  // Resumen del día calculado con los propios hábitos mostrados (la métrica semanal puede venir de otra fuente).
+  const todayPct = habits.length
+    ? Math.round(habits.reduce((acc, h) => acc + clampProgress(h.value, h.target), 0) / habits.length)
+    : 0;
+  const todayMessage = !habits.length
+    ? "Crea tu primer hábito para empezar"
+    : pending === 0
+      ? "¡Todo cumplido hoy!"
+      : pending === 1
+        ? "Te falta 1 por completar"
+        : `Te faltan ${pending} por completar`;
   const metrics: [string, string | number, string, IconName][] = [
     [
       "Hábitos activos",
@@ -123,12 +161,19 @@ export function DashboardPage() {
 
   async function handleQuickProgress(h: (typeof habits)[number], val: number) {
     await recordHabitProgress(h, val);
+    const done = h.target > 0 && val >= h.target;
+    triggerHapticFeedback(done ? [14, 40, 22] : [12]);
     setQuickBanner(`✓ ${h.name}: ${val} / ${h.target} ${h.unit}`);
-    setTimeout(() => setQuickBanner(null), 2400);
+    setJustUpdated({ id: h.id, done });
+    window.clearTimeout(feedbackTimer.current);
+    feedbackTimer.current = window.setTimeout(() => {
+      setQuickBanner(null);
+      setJustUpdated(null);
+    }, 2400);
   }
 
   return (
-    <div className="dashboard-islands">
+    <div className="dashboard-islands today">
       <nav className="dashboard-tabs" aria-label="Vistas de tu rutina">
         <Link className="selected" to="/hoy" aria-current="page">
           Resumen
@@ -141,6 +186,29 @@ export function DashboardPage() {
           {pending === 0 ? "¡Todo cumplido hoy!" : `${pending} por completar`}
         </span>
       </nav>
+      <section
+        className="today-summary"
+        aria-label="Progreso de hoy"
+        data-complete={habits.length > 0 && pending === 0 ? "true" : undefined}
+      >
+        <ProgressRing pct={todayPct} />
+        <div className="today-summary__copy">
+          <p className="today-summary__label">HOY</p>
+          <strong>
+            {habits.length - pending} de {habits.length} {habits.length === 1 ? "hábito" : "hábitos"}
+          </strong>
+          <span>{todayMessage}</span>
+          <div className="progress" aria-hidden="true">
+            <span
+              className="qc-animated-progress-bar"
+              style={{ width: `${achievementsSummary.nextLevelPct}%` }}
+            />
+          </div>
+          <small>
+            Nivel {achievementsSummary.level} · {achievementsSummary.totalPoints} XP
+          </small>
+        </div>
+      </section>
       <section
         className="dashboard-kpis"
         aria-label="Resumen de tu progreso"
@@ -168,13 +236,17 @@ export function DashboardPage() {
             </Link>
           </div>
 
-          {quickBanner && (
-            <p className="form-note" role="status" style={{ marginBottom: "12px" }}>
-              <strong>{quickBanner}</strong>
+          {/* Aviso para lectores de pantalla; la confirmación visual ocurre en la tarjeta del hábito. */}
+          <p className="today-live" role="status">
+            {quickBanner}
+          </p>
+          {state.syncError && (
+            <p className="form-note" role="alert">
+              No pudimos actualizar tus hábitos ({state.syncError}). Se muestran los últimos datos guardados.
             </p>
           )}
 
-          <div className="habit-list">
+          <div className="habit-list" aria-busy={state.syncing && !habits.length ? "true" : undefined}>
             {habits.length ? (
               <>
                 {habits.map((h) => {
@@ -187,10 +259,25 @@ export function DashboardPage() {
                           ? 1
                           : 1;
                   const isDone = h.target > 0 && h.value >= h.target;
+                  const status = isDone ? "done" : h.value > 0 ? "partial" : "pending";
+                  const remaining = Math.max(0, h.target - h.value);
                   const slug = getHabitSlug(h);
+                  const updated = justUpdated?.id === h.id;
                   return (
-                    <div key={h.id} className="qc-habit-card-wrapper">
+                    <div
+                      key={h.id}
+                      className="qc-habit-card-wrapper"
+                      data-status={status}
+                      data-pulse={updated ? (justUpdated.done ? "done" : "step") : undefined}
+                    >
                       <HabitRow habit={h} />
+                      <p className="today-status">
+                        {isDone
+                          ? "✓ Meta cumplida"
+                          : status === "partial"
+                            ? `Faltan ${remaining.toLocaleString("es-MX")} ${h.unit}`
+                            : "Sin avances hoy"}
+                      </p>
                       <div className="qc-quick-actions">
                         <button
                           type="button"
@@ -215,32 +302,62 @@ export function DashboardPage() {
                             ✓ Completar hoy
                           </button>
                         )}
-                        <Link
-                          className="button secondary qc-quick-btn"
-                          to={`/check-ins/${slug}`}
-                        >
-                          Evidencia
-                        </Link>
-                        <Link className="text-link" to={`/detalle/${slug}`}>
-                          Gráficas →
-                        </Link>
+                        <div className="today-secondary">
+                          <Link
+                            className="button secondary qc-quick-btn"
+                            to={`/check-ins/${slug}`}
+                          >
+                            Evidencia
+                          </Link>
+                          <Link className="text-link" to={`/detalle/${slug}`}>
+                            Gráficas →
+                          </Link>
+                        </div>
                       </div>
                     </div>
                   );
                 })}
+                <Link className="today-ai" to="/sugerencias">
+                  <span className="today-ai__icon" aria-hidden="true">
+                    <Icon name="sugerencias" />
+                  </span>
+                  <span>
+                    <strong>Asistente IA</strong>
+                    <small>Ideas de rutinas para reforzar tu constancia</small>
+                  </span>
+                  <span aria-hidden="true">›</span>
+                </Link>
               </>
+            ) : state.syncing ? (
+              <div className="today-skeleton" role="status">
+                <span className="today-live">Cargando tus hábitos…</span>
+                <i />
+                <i />
+                <i />
+              </div>
             ) : (
               <div className="dashboard-empty">
                 <Icon name="habitos" />
                 <h3>Tu rutina tiene espacio para algo nuevo</h3>
                 <p>Crea tu primer hábito para comenzar a registrar avances.</p>
+                <div className="today-empty-actions">
+                  <Link className="button primary" to="/nuevo">
+                    <Icon name="crear" />
+                    Crear hábito
+                  </Link>
+                  <Link className="button secondary" to="/sugerencias">
+                    Pedir ideas al asistente IA
+                  </Link>
+                </div>
               </div>
             )}
           </div>
-          <Link className="button primary full" to="/nuevo">
-            <Icon name="crear" />
-            Crear hábito
-          </Link>
+          {habits.length > 0 && (
+            <Link className="button primary full" to="/nuevo">
+              <Icon name="crear" />
+              Crear hábito
+            </Link>
+          )}
           <small className="routine-date">
             Agenda personal · {referenceDate} · {state.profile.timeZone}
           </small>

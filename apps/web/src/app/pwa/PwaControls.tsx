@@ -14,6 +14,13 @@ export function PwaControls() {
     const timer = window.setTimeout(dismissNotice, 8000);
     return () => window.clearTimeout(timer);
   }, [informative, noticeOpen, dismissNotice]);
+  // Un aviso solo informativo no debe tapar contenido: desaparece en cuanto la persona empieza a desplazarse.
+  useEffect(() => {
+    if (!informative || !noticeOpen) return;
+    const dismiss = () => dismissNotice();
+    window.addEventListener("scroll", dismiss, { passive: true, once: true });
+    return () => window.removeEventListener("scroll", dismiss);
+  }, [informative, noticeOpen, dismissNotice]);
   if (!pwa.noticeOpen || (!ready && !refresh && !canInstall && !error)) return null;
   return (
     <aside id="pwa-notice" className={informative ? "pwa-panel pwa-panel-info" : "pwa-panel"} aria-label="Aplicación instalable">
