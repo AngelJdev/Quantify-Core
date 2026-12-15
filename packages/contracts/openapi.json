@@ -1938,7 +1938,7 @@
           "note": { "type": "string" },
           "mood": { "type": "string" },
           "energyLevel": { "type": "number" },
-          "imageDataUrl": { "type": "string" },
+          "imageDataUrl": { "type": ["string", "null"] },
           "createdAt": { "type": "string", "format": "date-time" }
         },
         "required": ["id", "ownerId", "habitId", "habitName", "businessDate", "value", "unit", "note", "mood", "energyLevel", "createdAt"]
@@ -2066,13 +2066,15 @@
           "bannerPreset": { "type": "string" },
           "bannerCustomUrl": { "type": ["string", "null"] },
           "showcaseBadges": { "type": "array", "items": { "$ref": "#/components/schemas/SocialShowcaseBadge" } },
+          "unlockedBadges": { "type": "array", "items": { "$ref": "#/components/schemas/SocialShowcaseBadge" } },
           "level": { "type": "integer" },
           "xp": { "type": "integer" },
           "achievementsCount": { "type": "integer" },
           "bestStreak": { "type": "integer" },
           "relation": { "type": "string", "enum": ["self", "none", "friend", "incoming", "outgoing"] },
           "friendshipId": { "type": ["string", "null"] },
-          "sharedHabits": { "type": "array", "items": { "$ref": "#/components/schemas/SocialSharedHabitSummary" } }
+          "sharedHabits": { "type": "array", "items": { "$ref": "#/components/schemas/SocialSharedHabitSummary" } },
+          "recentPosts": { "type": "array", "items": { "$ref": "#/components/schemas/SocialFeedPost" } }
         },
         "required": [
           "id",
@@ -2269,6 +2271,7 @@
           "id": { "type": "string" },
           "senderId": { "type": "string" },
           "senderName": { "type": "string" },
+          "senderAvatarDataUrl": { "type": ["string", "null"] },
           "recipientId": { "type": "string" },
           "recipientName": { "type": "string" },
           "challengeId": { "type": ["string", "null"] },

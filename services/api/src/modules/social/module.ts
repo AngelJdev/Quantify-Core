@@ -97,9 +97,14 @@ export class SocialService {
       relation?: 'self' | 'none' | 'friend' | 'incoming' | 'outgoing';
       friendshipId?: string | null;
       sharedHabits?: any[];
+      recentPosts?: any[];
+      computedBestStreak?: number;
     } = {},
   ) {
     const badges = Array.isArray(row.showcase_badges) ? row.showcase_badges : [];
+    const unlocked = Array.isArray(row.unlocked_badges)
+      ? row.unlocked_badges
+      : badges;
     return {
       id: row.profile_id,
       friendCode: row.friend_code,
@@ -115,15 +120,27 @@ export class SocialService {
         title: String(b?.title || ''),
         icon: String(b?.icon || 'confirmado'),
       })),
+      unlockedBadges: unlocked.slice(0, 40).map((b: any) => ({
+        id: String(b?.id || ''),
+        title: String(b?.title || ''),
+        icon: String(b?.icon || 'confirmado'),
+      })),
       level: Number(row.level || 1),
       xp: Number(row.xp || 0),
-      achievementsCount: Number(row.achievements_count || 0),
-      bestStreak: Number(row.best_streak || 0),
+      achievementsCount: Math.max(
+        Number(row.achievements_count || 0),
+        unlocked.length,
+      ),
+      bestStreak: Math.max(
+        Number(row.best_streak || 0),
+        extra.computedBestStreak ?? 0,
+      ),
       ...(extra.relation ? { relation: extra.relation } : {}),
       ...(extra.friendshipId !== undefined
         ? { friendshipId: extra.friendshipId }
         : {}),
       ...(extra.sharedHabits ? { sharedHabits: extra.sharedHabits } : {}),
+      ...(extra.recentPosts ? { recentPosts: extra.recentPosts } : {}),
     };
   }
 
@@ -170,19 +187,20 @@ export class SocialService {
       `SELECT h.id, h.name, h.target_value, h.unit, h.status, h.time_zone,
               COALESCE((
                 SELECT c.value FROM check_ins c
-                WHERE c.habit_id = h.id AND c.business_date = CURRENT_DATE
+                WHERE c.habit_id = h.id
+                  AND c.business_date = (CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(h.time_zone, ''), 'America/Mexico_City'))::date
                 LIMIT 1
               ), 0) AS value_today,
               (
                 SELECT COUNT(*)::int FROM check_ins c
                 WHERE c.habit_id = h.id AND c.progress_status = 'completed'
-                  AND c.business_date >= CURRENT_DATE - 30
+                  AND c.business_date >= (CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(h.time_zone, ''), 'America/Mexico_City'))::date - 30
               ) AS completed_recent
        FROM habits h
        INNER JOIN habit_sharing_prefs p ON p.habit_id = h.id
-       WHERE h.owner_id = $1 AND p.shared_with_friends = true AND h.status = 'active'
+       WHERE h.owner_id = $1 AND p.shared_with_friends = true AND h.status <> 'archived'
        ORDER BY h.created_at DESC
-       LIMIT 12`,
+       LIMIT 16`,
       [targetId],
     );
     return res.rows.map((r: any) => ({
@@ -194,6 +212,16 @@ export class SocialService {
       valueToday: Number(r.value_today || 0),
       currentStreak: Number(r.completed_recent || 0),
     }));
+  }
+
+  private async getDbCompletedDaysCount(targetId: string): Promise<number> {
+    const res = await this.db.query(
+      `SELECT COUNT(DISTINCT business_date)::int AS days
+       FROM check_ins
+       WHERE owner_id = $1 AND progress_status = 'completed'`,
+      [targetId],
+    );
+    return Number(res.rows[0]?.days || 0);
   }
 
   async updateProfile(ownerId: string, body: Record<string, unknown>) {
@@ -235,13 +263,28 @@ export class SocialService {
       showcaseBadgesJson = JSON.stringify(cleaned);
     }
 
+    let unlockedBadgesJson: string | undefined;
+    if (Array.isArray(body.unlockedBadges)) {
+      const cleanedUnlocked = body.unlockedBadges
+        .slice(0, 40)
+        .filter((b) => b && typeof b === 'object')
+        .map((b: any) => ({
+          id: cleanText(b.id, '', 60),
+          title: cleanText(b.title, '', 80),
+          icon: cleanText(b.icon, 'confirmado', 32),
+        }))
+        .filter((b) => b.id && b.title);
+      unlockedBadgesJson = JSON.stringify(cleanedUnlocked);
+    }
+
     const level =
       typeof body.level === 'number' && Number.isFinite(body.level) && body.level >= 1
         ? Math.floor(body.level)
         : undefined;
+    const rawXp = typeof body.xp === 'number' ? body.xp : body.xpTotal;
     const xp =
-      typeof body.xp === 'number' && Number.isFinite(body.xp) && body.xp >= 0
-        ? Math.floor(body.xp)
+      typeof rawXp === 'number' && Number.isFinite(rawXp) && rawXp >= 0
+        ? Math.floor(rawXp)
         : undefined;
     const achievementsCount =
       typeof body.achievementsCount === 'number' &&
@@ -271,6 +314,7 @@ export class SocialService {
            xp = COALESCE($14, xp),
            achievements_count = COALESCE($15, achievements_count),
            best_streak = GREATEST(best_streak, COALESCE($16, 0)),
+           unlocked_badges = COALESCE($17::jsonb, unlocked_badges),
            updated_at = now()
        WHERE profile_id = $1
        RETURNING *`,
@@ -291,6 +335,7 @@ export class SocialService {
         xp ?? null,
         achievementsCount ?? null,
         bestStreak ?? null,
+        unlockedBadgesJson ?? null,
       ],
     );
 
@@ -316,10 +361,15 @@ export class SocialService {
          AND (
            upper(sp.friend_code) = $2
            OR lower(sp.email_lookup) = $3
+           OR (sp.email_lookup <> '' AND lower(sp.email_lookup) LIKE $4)
            OR lower(sp.display_name) LIKE $4
          )
        ORDER BY
-         CASE WHEN upper(sp.friend_code) = $2 THEN 0 ELSE 1 END,
+         CASE
+           WHEN upper(sp.friend_code) = $2 THEN 0
+           WHEN lower(sp.email_lookup) = $3 THEN 1
+           ELSE 2
+         END,
          sp.updated_at DESC
        LIMIT 20`,
       [ownerId, codeNormalized, emailNormalized, namePattern],
@@ -348,11 +398,20 @@ export class SocialService {
     if (!res.rowCount) throw new ApiError(404, 'SOCIAL_USER_NOT_FOUND');
 
     const rel = await this.getRelationship(ownerId, targetId);
-    const sharedHabits =
-      rel.relation === 'self' || rel.relation === 'friend'
-        ? await this.getSharedHabitsForUser(targetId)
-        : [];
-    return this.mapProfileCard(res.rows[0], { ...rel, sharedHabits });
+    const canSeeActivity = rel.relation === 'self' || rel.relation === 'friend';
+    const [sharedHabits, recentPosts, dbCompletedDays] = await Promise.all([
+      canSeeActivity ? this.getSharedHabitsForUser(targetId) : Promise.resolve([]),
+      canSeeActivity
+        ? this.listFeedForAuthor(ownerId, targetId, 12)
+        : Promise.resolve([]),
+      this.getDbCompletedDaysCount(targetId),
+    ]);
+    return this.mapProfileCard(res.rows[0], {
+      ...rel,
+      sharedHabits,
+      recentPosts,
+      computedBestStreak: dbCompletedDays,
+    });
   }
 
   async sendFriendRequest(ownerId: string, body: Record<string, unknown>) {
@@ -362,10 +421,22 @@ export class SocialService {
     if (typeof body.targetId === 'string' && body.targetId.trim()) {
       targetId = uuid(body.targetId);
     } else if (typeof body.friendCode === 'string' && body.friendCode.trim()) {
-      const code = body.friendCode.trim().toUpperCase();
+      const code = body.friendCode.trim();
       const found = await this.db.query(
-        'SELECT profile_id FROM social_profiles WHERE upper(friend_code) = $1',
-        [code],
+        `SELECT profile_id FROM social_profiles
+         WHERE upper(friend_code) = $1
+            OR (email_lookup <> '' AND lower(email_lookup) = $2)`,
+        [code.toUpperCase(), code.toLowerCase()],
+      );
+      if (!found.rowCount) throw new ApiError(404, 'FRIEND_CODE_NOT_FOUND');
+      targetId = found.rows[0].profile_id;
+    } else if (typeof body.query === 'string' && body.query.trim()) {
+      const q = body.query.trim();
+      const found = await this.db.query(
+        `SELECT profile_id FROM social_profiles
+         WHERE upper(friend_code) = $1
+            OR (email_lookup <> '' AND lower(email_lookup) = $2)`,
+        [q.toUpperCase(), q.toLowerCase()],
       );
       if (!found.rowCount) throw new ApiError(404, 'FRIEND_CODE_NOT_FOUND');
       targetId = found.rows[0].profile_id;
@@ -875,6 +946,7 @@ export class SocialService {
       id: res.rows[0].id,
       senderId: ownerId,
       senderName: me.display_name || 'Usuario Quantify',
+      senderAvatarDataUrl: me.avatar_data_url ?? null,
       recipientId,
       recipientName: recProfile.display_name || 'Amigo',
       challengeId,
@@ -963,7 +1035,22 @@ export class SocialService {
   private async listFeedForNetwork(ownerId: string) {
     const friends = await this.getAcceptedFriendIds(ownerId);
     const networkIds = [ownerId, ...friends];
+    return this.queryFeedPosts(ownerId, networkIds, 40);
+  }
 
+  private async listFeedForAuthor(
+    viewerId: string,
+    authorId: string,
+    limit = 12,
+  ) {
+    return this.queryFeedPosts(viewerId, [authorId], limit);
+  }
+
+  private async queryFeedPosts(
+    viewerId: string,
+    authorIds: string[],
+    limit: number,
+  ) {
     const postsRes = await this.db.query(
       `SELECT fp.*, sp.display_name AS author_name, sp.avatar_data_url AS author_avatar,
               sp.banner_preset AS author_banner_preset, sp.level AS author_level
@@ -971,8 +1058,8 @@ export class SocialService {
        INNER JOIN social_profiles sp ON sp.profile_id = fp.author_id
        WHERE fp.author_id = ANY($1::uuid[])
        ORDER BY fp.created_at DESC
-       LIMIT 40`,
-      [networkIds],
+       LIMIT $2`,
+      [authorIds, limit],
     );
     if (!postsRes.rowCount) return [];
 
@@ -1004,7 +1091,7 @@ export class SocialService {
       if (r.emoji in bucket.counts) {
         bucket.counts[r.emoji as keyof typeof bucket.counts] += 1;
       }
-      if (r.reactor_id === ownerId) {
+      if (r.reactor_id === viewerId) {
         bucket.mine = r.emoji;
       }
       reactionsMap.set(r.post_id, bucket);
@@ -1065,11 +1152,13 @@ export class SocialService {
               req.bio AS req_bio, req.occupation AS req_occ, req.institution AS req_inst,
               req.avatar_data_url AS req_avatar, req.banner_preset AS req_banner,
               req.banner_custom_url AS req_banner_custom, req.showcase_badges AS req_badges,
+              req.unlocked_badges AS req_unlocked,
               req.level AS req_level, req.xp AS req_xp, req.achievements_count AS req_ach, req.best_streak AS req_streak,
               adr.profile_id AS adr_profile_id, adr.friend_code AS adr_code, adr.display_name AS adr_name,
               adr.bio AS adr_bio, adr.occupation AS adr_occ, adr.institution AS adr_inst,
               adr.avatar_data_url AS adr_avatar, adr.banner_preset AS adr_banner,
               adr.banner_custom_url AS adr_banner_custom, adr.showcase_badges AS adr_badges,
+              adr.unlocked_badges AS adr_unlocked,
               adr.level AS adr_level, adr.xp AS adr_xp, adr.achievements_count AS adr_ach, adr.best_streak AS adr_streak
        FROM friendships f
        INNER JOIN social_profiles req ON req.profile_id = f.requester_id
@@ -1097,6 +1186,7 @@ export class SocialService {
             banner_preset: row.adr_banner,
             banner_custom_url: row.adr_banner_custom,
             showcase_badges: row.adr_badges,
+            unlocked_badges: row.adr_unlocked,
             level: row.adr_level,
             xp: row.adr_xp,
             achievements_count: row.adr_ach,
@@ -1113,6 +1203,7 @@ export class SocialService {
             banner_preset: row.req_banner,
             banner_custom_url: row.req_banner_custom,
             showcase_badges: row.req_badges,
+            unlocked_badges: row.req_unlocked,
             level: row.req_level,
             xp: row.req_xp,
             achievements_count: row.req_ach,
@@ -1197,7 +1288,7 @@ export class SocialService {
       .map((entry: any, idx: number) => ({ ...entry, rank: idx + 1 }));
 
     const nudgesRes = await this.db.query(
-      `SELECT n.*, s.display_name AS sender_name, r.display_name AS recipient_name
+      `SELECT n.*, s.display_name AS sender_name, s.avatar_data_url AS sender_avatar, r.display_name AS recipient_name
        FROM social_nudges n
        INNER JOIN social_profiles s ON s.profile_id = n.sender_id
        INNER JOIN social_profiles r ON r.profile_id = n.recipient_id
@@ -1225,6 +1316,7 @@ export class SocialService {
         id: n.id,
         senderId: n.sender_id,
         senderName: n.sender_name || 'Amigo',
+        senderAvatarDataUrl: n.sender_avatar ?? null,
         recipientId: n.recipient_id,
         recipientName: n.recipient_name || 'Usuario Quantify',
         challengeId: n.challenge_id ?? null,
