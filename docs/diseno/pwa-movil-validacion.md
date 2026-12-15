@@ -19,6 +19,7 @@ Cierre de la Fase 2 (rama `feature/pwa-movil-compartir-logros`). Lo automatizado
 - Selects en WebKit: ahora miden 45 px con apariencia propia; confirmar en iOS real.
 - Teclado virtual: la barra inferior se oculta con un campo enfocado. En Android, si se cierra el teclado con "atrás" el campo conserva el foco y la barra sigue oculta hasta tocar fuera; confirmar en dispositivo.
 - Fase 3 (Progreso, Historial): WebKit de `mobile-progress` pasa; `mobile-history` en WebKit sin ejecutar. Gestos reales de dedo (arrastre horizontal con scroll vertical) y la zona táctil de ~43 px del mapa de calor sin probar en dispositivo. Celdas del mapa de calor: 28 paradas de tabulador, sin navegación con flechas. Sin navegación a periodos anteriores (solo Semana/Mes actuales). Capturas claras de Historial y tarjeta de racha sin revisar.
+- Fase 3 (Logros): WebKit y Chromium de `mobile-achievements` pasan. Pendiente: captura clara y detalle abierto sin revisar; barra de progreso de medallas bloqueadas solo en detalle y "Próximos logros"; categorías en 4–5 filas de chips; sin estado de carga propio (las 36 definiciones siempre existen); BottomSheet sin probar con gestos reales de dedo.
 - iPhone: checklist siguiente. Android: sin dispositivo, pendiente.
 - Lighthouse y optimización de rendimiento: reservados para su fase.
 

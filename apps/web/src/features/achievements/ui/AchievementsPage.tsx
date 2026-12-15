@@ -2,9 +2,13 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useDemo } from "@/app/DemoProvider";
 import { Icon } from "@/shared/ui/Icon";
+import { BottomSheet } from "@/shared/ui/BottomSheet";
+import { AchievementMedal, TIER_LABELS } from "./AchievementMedal";
+import "./achievements-mobile.css";
 import {
   evaluateAllAchievements,
   type AchievementCategory,
+  type EvaluatedAchievement,
 } from "../data/achievements";
 
 const CATEGORIES: Array<"Todos" | AchievementCategory> = [
@@ -17,13 +21,6 @@ const CATEGORIES: Array<"Todos" | AchievementCategory> = [
   "Maestría",
 ];
 
-const TIER_LABELS = {
-  bronce: "Bronce",
-  plata: "Plata",
-  oro: "Oro",
-  diamante: "Diamante",
-};
-
 export function AchievementsPage() {
   const { state, habits } = useDemo();
   const [selectedCategory, setSelectedCategory] = useState<
@@ -33,6 +30,7 @@ export function AchievementsPage() {
     "all" | "unlocked" | "locked"
   >("all");
   const [search, setSearch] = useState("");
+  const [detail, setDetail] = useState<EvaluatedAchievement | null>(null);
 
   const summary = useMemo(
     () => evaluateAllAchievements(state, habits),
@@ -55,6 +53,16 @@ export function AchievementsPage() {
       return true;
     });
   }, [summary.items, selectedCategory, statusFilter, search]);
+
+  // Los más cercanos a desbloquearse, con datos reales de progreso (ninguno inventado).
+  const nextUp = useMemo(
+    () =>
+      summary.items
+        .filter((a) => !a.unlocked && a.progressPct > 0)
+        .sort((a, b) => b.progressPct - a.progressPct)
+        .slice(0, 3),
+    [summary.items],
+  );
 
   const globalPct = Math.round(
     (summary.unlockedCount / summary.totalCount) * 100,
@@ -130,6 +138,28 @@ export function AchievementsPage() {
         </div>
       </section>
 
+      {nextUp.length > 0 && (
+        <section className="card qc-next-up" aria-label="Próximos logros">
+          <h2>Próximos logros</h2>
+          <ul>
+            {nextUp.map((a) => (
+              <li key={a.id}>
+                <button type="button" onClick={() => setDetail(a)}>
+                  <span className="qc-next-up__medal" aria-hidden="true">{a.iconSymbol}</span>
+                  <span className="qc-next-up__body">
+                    <strong>{a.title}</strong>
+                    <span className="progress" aria-hidden="true">
+                      <span className="qc-animated-progress-bar" style={{ width: `${a.progressPct}%` }} />
+                    </span>
+                  </span>
+                  <span className="qc-next-up__pct">{a.progressPct}%</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="card">
         <div className="toolbar" style={{ flexWrap: "wrap", gap: "0.75rem" }}>
           <div className="tabs" role="group" aria-label="Estado del logro">
@@ -200,6 +230,10 @@ export function AchievementsPage() {
                     {TIER_LABELS[ach.tier]} · +{ach.points} XP
                   </span>
                 </div>
+                {/* Solo móvil: la tarjeta se compacta y este botón abre el detalle completo. */}
+                <button type="button" className="qc-achievement-open" onClick={() => setDetail(ach)}>
+                  Ver detalle de {ach.title}, {ach.unlocked ? "desbloqueado" : `${ach.progressPct}% de progreso`}
+                </button>
                 <div>
                   <span className="eyebrow">{ach.category.toUpperCase()}</span>
                   <h3>{ach.title}</h3>
@@ -257,6 +291,34 @@ export function AchievementsPage() {
           </div>
         )}
       </section>
+
+      <BottomSheet
+        open={detail !== null}
+        onClose={() => setDetail(null)}
+        title={detail?.title ?? "Logro"}
+        description={detail?.category}
+      >
+        {detail && (
+          <div className="qc-achievement-detail">
+            <AchievementMedal ach={detail} />
+            <p>{detail.description}</p>
+            <div className="row-between caption">
+              <span>{detail.unlocked ? "¡Desbloqueado!" : "Progreso actual"}</span>
+              <strong>
+                {Math.min(detail.current, detail.target).toLocaleString("es-MX")} /{" "}
+                {detail.target.toLocaleString("es-MX")} ({detail.progressPct}%)
+              </strong>
+            </div>
+            <div className="progress">
+              <span
+                className="qc-animated-progress-bar"
+                style={{ width: `${detail.progressPct}%`, background: detail.unlocked ? "#10B981" : "var(--qc-action)" }}
+              />
+            </div>
+            <p className="caption">Regla: {detail.ruleExplanation}</p>
+          </div>
+        )}
+      </BottomSheet>
     </>
   );
 }
