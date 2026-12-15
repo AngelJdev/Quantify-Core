@@ -116,21 +116,19 @@ try {
 
   const userProfile = await (await admin('/users/profile')).json();
   const profileAttributes = Array.isArray(userProfile.attributes) ? userProfile.attributes : [];
-  if (!profileAttributes.some((attr) => attr.name === 'picture')) {
-    await admin('/users/profile', 'PUT', {
-      ...userProfile,
-      attributes: [
-        ...profileAttributes,
-        {
-          name: 'picture',
-          displayName: 'Picture URL',
-          validations: { uri: {} },
-          permissions: { view: ['admin', 'user'], edit: ['admin', 'user'] },
-          multivalued: false,
-        },
-      ],
-    });
-  }
+  const pictureAttribute = {
+    name: 'picture',
+    displayName: 'Picture URL',
+    permissions: { view: ['admin', 'user'], edit: ['admin'] },
+    multivalued: false,
+  };
+  const updatedAttributes = profileAttributes.some((attr) => attr.name === 'picture')
+    ? profileAttributes.map((attr) => (attr.name === 'picture' ? pictureAttribute : attr))
+    : [...profileAttributes, pictureAttribute];
+  await admin('/users/profile', 'PUT', {
+    ...userProfile,
+    attributes: updatedAttributes,
+  });
 
   async function configureSocialIdp({
     alias,
