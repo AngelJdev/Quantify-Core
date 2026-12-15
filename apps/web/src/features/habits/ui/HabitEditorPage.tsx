@@ -153,7 +153,7 @@ function Editor({
     icon: habit?.icon ?? "habitos",
   });
   const draftStorageKey = `qc:habit-draft:${sessionSubject}:${habit?.id || "new"}`;
-  const { sharedHabitIds: editorSharedHabitIds } = useDemo();
+  const { sharedHabitIds: editorSharedHabitIds, setHabitShared } = useDemo();
   const [saveAttempt, setSaveAttempt] = useState<StoredHabitDraft["attempt"]>(null);
   const [restoredDraftKey, setRestoredDraftKey] = useState<string | null>(null);
   const [draftSaved, setDraftSaved] = useState(false);
@@ -347,12 +347,16 @@ function Editor({
                 draft.sharedWithFriends ??
                 (habit ? editorSharedHabitIds.includes(habit.id) : false)
               }
-              onChange={(e) =>
+              onChange={(e) => {
+                const checked = e.target.checked;
                 updateDraft({
                   ...draft,
-                  sharedWithFriends: e.target.checked,
-                })
-              }
+                  sharedWithFriends: checked,
+                });
+                if (habit?.id) {
+                  void setHabitShared(habit.id, checked);
+                }
+              }}
             />
             <span>
               <strong>Compartir avance con amigos</strong>

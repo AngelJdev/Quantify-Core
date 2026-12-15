@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { useDemo } from "@/app/DemoProvider";
 import { evaluateAllAchievements } from "@/features/achievements/data/achievements";
@@ -69,6 +70,9 @@ export function AmigosPage() {
     habits,
     demonstration,
     sharedHabitIds,
+    setHabitShared,
+    unreadNudgesCount,
+    dismissNudgeAlert,
     refreshSocialBadge,
   } = useDemo();
 
@@ -81,6 +85,7 @@ export function AmigosPage() {
   const [tab, setTab] = useState<SocialTab>("Muro");
   const [overview, setOverview] = useState<SocialOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const initialLoadedRef = useRef(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
@@ -142,10 +147,13 @@ export function AmigosPage() {
       return;
     }
 
-    setLoading(true);
+    if (!initialLoadedRef.current) {
+      setLoading(true);
+    }
     try {
       const data = await apiGetSocialOverview();
       setOverview(data);
+      initialLoadedRef.current = true;
       await refreshSocialBadge();
     } catch (err) {
       setErrorMessage(
@@ -156,16 +164,7 @@ export function AmigosPage() {
     } finally {
       setLoading(false);
     }
-  }, [
-    isAuthenticated,
-    state.profile,
-    habits,
-    sharedHabitIds,
-    achievementsSummary.level,
-    achievementsSummary.totalPoints,
-    achievementsSummary.unlockedCount,
-    refreshSocialBadge,
-  ]);
+  }, [isAuthenticated, refreshSocialBadge]);
 
   useEffect(() => {
     void loadSocial();
@@ -772,8 +771,10 @@ export function AmigosPage() {
         <div
           className="social-hero-banner"
           style={getBannerStyle(
-            me?.bannerPreset ?? state.profile.bannerPreset,
-            me?.bannerCustomUrl ?? state.profile.bannerCustomUrl,
+            state.profile.bannerPreset || me?.bannerPreset,
+            state.profile.bannerCustomUrl !== undefined
+              ? state.profile.bannerCustomUrl
+              : me?.bannerCustomUrl,
           )}
         >
           <div className="social-hero-banner-actions">
@@ -797,31 +798,38 @@ export function AmigosPage() {
         <div className="social-hero-body">
           <div className="social-hero-identity">
             <div className="social-avatar-frame">
-              {me?.avatarDataUrl ?? state.profile.avatarDataUrl ? (
+              {(state.profile.avatarDataUrl || me?.avatarDataUrl) ? (
                 <img
-                  src={(me?.avatarDataUrl ?? state.profile.avatarDataUrl) || ""}
-                  alt={me?.displayName || state.profile.displayName}
+                  src={(state.profile.avatarDataUrl || me?.avatarDataUrl) || ""}
+                  alt={state.profile.displayName || me?.displayName || "Perfil"}
                 />
               ) : (
                 <span>
-                  {initialsOf(me?.displayName || state.profile.displayName)}
+                  {initialsOf(state.profile.displayName || me?.displayName || "QC")}
                 </span>
               )}
             </div>
             <div>
-              <h2>{me?.displayName || state.profile.displayName}</h2>
+              <h2>
+                {state.profile.displayName &&
+                state.profile.displayName !== "Usuario Quantify"
+                  ? state.profile.displayName
+                  : me?.displayName || state.profile.displayName}
+              </h2>
               <p className="social-hero-bio">
-                {me?.bio ||
-                  state.profile.bio ||
+                {state.profile.bio ||
+                  me?.bio ||
                   "Construyendo hábitos con constancia y compañía."}
               </p>
               <div className="social-stat-pills">
                 <span className="pill">
-                  Nivel {me?.level ?? achievementsSummary.level} ·{" "}
-                  {me?.xp ?? achievementsSummary.totalPoints} XP
+                  Nivel {Math.max(me?.level ?? 1, achievementsSummary.level)} ·{" "}
+                  {Math.max(me?.xp ?? 0, achievementsSummary.totalPoints)} XP
                 </span>
                 <span className="pill social-streak-pill">
-                  🔥 Mejor racha: {me?.bestStreak ?? state.profile.bestStreak ?? 0} días
+                  🔥 Mejor racha:{" "}
+                  {Math.max(me?.bestStreak ?? 0, state.profile.bestStreak ?? 0)}{" "}
+                  días
                 </span>
                 <span className="pill">
                   🤝 {friends.length}{" "}
@@ -836,18 +844,18 @@ export function AmigosPage() {
 
           <div className="social-showcase-row">
             <span className="field-hint">Medallas destacadas:</span>
-            {(me?.showcaseBadges?.length ??
-            state.profile.showcaseBadges?.length ??
-            0) > 0 ? (
+            {((state.profile.showcaseBadges?.length
+              ? state.profile.showcaseBadges
+              : me?.showcaseBadges) ?? []).length > 0 ? (
               <div className="social-medal-list">
-                {(me?.showcaseBadges ?? state.profile.showcaseBadges ?? []).map(
-                  (badge) => (
-                    <span key={badge.id} className="social-medal-chip">
-                      <span>{badge.icon}</span>
-                      <span>{badge.title}</span>
-                    </span>
-                  ),
-                )}
+                {((state.profile.showcaseBadges?.length
+                  ? state.profile.showcaseBadges
+                  : me?.showcaseBadges) ?? []).map((badge) => (
+                  <span key={badge.id} className="social-medal-chip">
+                    <span>{badge.icon}</span>
+                    <span>{badge.title}</span>
+                  </span>
+                ))}
               </div>
             ) : (
               <Link to="/ajustes?seccion=Perfil" className="social-muted-link">
@@ -901,7 +909,7 @@ export function AmigosPage() {
       ) : null}
 
       {/* Section tabs */}
-      <nav className="profile-tabs" aria-label="Secciones de amigos y retos">
+      <nav className="profile-tabs social-tabs" aria-label="Secciones de amigos y retos">
         <button
           type="button"
           className={tab === "Muro" ? "button primary" : "button"}
@@ -940,9 +948,49 @@ export function AmigosPage() {
             <section className="card">
               <h3>Compartir avance con amigos</h3>
               <p className="field-hint">
-                Tus hábitos personales siguen privados; aquí solo compartes los
-                hitos o hábitos que decides publicar.
+                Tus hábitos personales son privados por defecto. Activa con un
+                clic los hábitos que quieras mostrar en tu perfil social y usar
+                en tus publicaciones:
               </p>
+
+              {habits.filter((h) => h.status !== "archived").length > 0 ? (
+                <div className="social-habit-share-strip" role="group" aria-label="Privacidad de tus hábitos">
+                  {habits
+                    .filter((h) => h.status !== "archived")
+                    .map((h) => {
+                      const isShared = sharedHabitIds.includes(h.id);
+                      return (
+                        <button
+                          key={h.id}
+                          type="button"
+                          className={
+                            isShared
+                              ? "social-share-chip shared"
+                              : "social-share-chip"
+                          }
+                          aria-pressed={isShared}
+                          onClick={async () => {
+                            await setHabitShared(h.id, !isShared);
+                            if (!isShared && !postHabitId) {
+                              setPostHabitId(h.id);
+                            } else if (isShared && postHabitId === h.id) {
+                              setPostHabitId("");
+                            }
+                            setStatusMessage(
+                              !isShared
+                                ? `"${h.name}" ahora es visible para tus amigos.`
+                                : `"${h.name}" ahora es privado.`,
+                            );
+                          }}
+                        >
+                          <span>{isShared ? "🔓" : "🔒"}</span>
+                          <span>{h.name}</span>
+                        </button>
+                      );
+                    })}
+                </div>
+              ) : null}
+
               <form className="social-compose-form" onSubmit={(e) => void handlePublishPost(e)}>
                 <div className="social-compose-row">
                   <label>
@@ -961,7 +1009,7 @@ export function AmigosPage() {
                     </select>
                   </label>
                   <label>
-                    Hábito compartido (opcional)
+                    Hábito compartido ({sharedHabitsList.length})
                     <select
                       value={postHabitId}
                       onChange={(e) => setPostHabitId(e.target.value)}
@@ -1020,7 +1068,22 @@ export function AmigosPage() {
                 </p>
               </section>
             ) : (
-              feed.map((post) => (
+              feed.map((post) => {
+                const isOwnPost =
+                  post.authorId === me?.id || post.authorId === state.profile.id;
+                const displayAuthorName =
+                  isOwnPost &&
+                  state.profile.displayName &&
+                  state.profile.displayName !== "Usuario Quantify"
+                    ? state.profile.displayName
+                    : post.authorName;
+                const displayAuthorAvatar = isOwnPost
+                  ? state.profile.avatarDataUrl || post.authorAvatarDataUrl
+                  : post.authorAvatarDataUrl;
+                const displayAuthorLevel = isOwnPost
+                  ? Math.max(post.authorLevel, achievementsSummary.level)
+                  : post.authorLevel;
+                return (
                 <article key={post.id} className="card social-feed-card">
                   <header className="social-feed-head">
                     <button
@@ -1028,23 +1091,23 @@ export function AmigosPage() {
                       className="social-author-trigger"
                       onClick={() => {
                         const target =
-                          post.authorId === me?.id
+                          isOwnPost && me
                             ? me
                             : friends.find((f) => f.id === post.authorId);
                         if (target) void openUserProfile(target);
                       }}
                     >
                       <span className="social-mini-avatar">
-                        {post.authorAvatarDataUrl ? (
-                          <img src={post.authorAvatarDataUrl} alt="" />
+                        {displayAuthorAvatar ? (
+                          <img src={displayAuthorAvatar} alt="" />
                         ) : (
-                          initialsOf(post.authorName)
+                          initialsOf(displayAuthorName)
                         )}
                       </span>
                       <span>
-                        <strong>{post.authorName}</strong>
+                        <strong>{displayAuthorName}</strong>
                         <small>
-                          Nivel {post.authorLevel} · {formatRelativeDate(post.createdAt)}
+                          Nivel {displayAuthorLevel} · {formatRelativeDate(post.createdAt)}
                         </small>
                       </span>
                     </button>
@@ -1103,12 +1166,23 @@ export function AmigosPage() {
 
                   {post.comments.length > 0 ? (
                     <ul className="social-comments-list">
-                      {post.comments.map((comment) => (
-                        <li key={comment.id} className="social-comment-item">
-                          <strong>{comment.authorName}:</strong>{" "}
-                          <span>{comment.body}</span>
-                        </li>
-                      ))}
+                      {post.comments.map((comment) => {
+                        const isOwnComment =
+                          comment.authorId === me?.id ||
+                          comment.authorId === state.profile.id;
+                        const cName =
+                          isOwnComment &&
+                          state.profile.displayName &&
+                          state.profile.displayName !== "Usuario Quantify"
+                            ? state.profile.displayName
+                            : comment.authorName;
+                        return (
+                          <li key={comment.id} className="social-comment-item">
+                            <strong>{cName}:</strong>{" "}
+                            <span>{comment.body}</span>
+                          </li>
+                        );
+                      })}
                     </ul>
                   ) : null}
 
@@ -1140,30 +1214,85 @@ export function AmigosPage() {
                     </button>
                   </form>
                 </article>
-              ))
+                );
+              })
             )}
           </div>
 
           <aside className="social-side-col">
             <section className="card">
-              <h3>Ánimos recibidos</h3>
+              <div className="social-section-head">
+                <h3>
+                  Ánimos{" "}
+                  {unreadNudgesCount > 0 ? `(${unreadNudgesCount} nuevos)` : ""}
+                </h3>
+                {unreadNudgesCount > 0 ? (
+                  <button
+                    type="button"
+                    className="button social-tiny-btn"
+                    onClick={() => dismissNudgeAlert(true)}
+                  >
+                    Marcar vistos
+                  </button>
+                ) : null}
+              </div>
               {nudges.length === 0 ? (
                 <p className="field-hint">
                   Envía ánimo a tus amigos desde su perfil o desde un reto activo.
                 </p>
               ) : (
                 <ul className="social-nudges-list">
-                  {nudges.slice(0, 6).map((nudge) => (
-                    <li key={nudge.id} className="social-nudge-item">
-                      <strong>
-                        {nudge.senderId === me?.id
-                          ? `Para ${nudge.recipientName}`
-                          : `De ${nudge.senderName}`}
-                      </strong>
-                      <p>{nudge.message}</p>
-                      <small>{formatRelativeDate(nudge.createdAt)}</small>
-                    </li>
-                  ))}
+                  {nudges.slice(0, 8).map((nudge) => {
+                    const isOutgoing =
+                      nudge.senderId === me?.id ||
+                      nudge.senderId === state.profile.id;
+                    return (
+                      <li
+                        key={nudge.id}
+                        className={
+                          !isOutgoing
+                            ? "social-nudge-item incoming"
+                            : "social-nudge-item"
+                        }
+                      >
+                        <div className="social-nudge-head">
+                          {!isOutgoing ? (
+                            <span className="social-mini-avatar" style={{ width: 28, height: 28, fontSize: "0.72rem" }}>
+                              {nudge.senderAvatarDataUrl ? (
+                                <img src={nudge.senderAvatarDataUrl} alt="" />
+                              ) : (
+                                initialsOf(nudge.senderName)
+                              )}
+                            </span>
+                          ) : null}
+                          <strong>
+                            {isOutgoing
+                              ? `Enviaste a ${nudge.recipientName}`
+                              : `💪 ${nudge.senderName} te dio ánimo`}
+                          </strong>
+                        </div>
+                        <p>{nudge.message}</p>
+                        <div className="social-nudge-foot">
+                          <small>{formatRelativeDate(nudge.createdAt)}</small>
+                          {!isOutgoing ? (
+                            <button
+                              type="button"
+                              className="button social-tiny-btn"
+                              disabled={busyAction === `nudge-${nudge.senderId}`}
+                              onClick={() =>
+                                void handleSendNudge(
+                                  nudge.senderId,
+                                  nudge.senderName,
+                                )
+                              }
+                            >
+                              Devolver ánimo
+                            </button>
+                          ) : null}
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </section>
@@ -1913,210 +2042,289 @@ export function AmigosPage() {
         </div>
       ) : null}
 
-      {/* USER PROFILE MODAL */}
-      {selectedProfile ? (
-        <div
-          className="social-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Perfil de ${selectedProfile.displayName}`}
-        >
-          <div className="card social-profile-modal">
+      {/* USER PROFILE MODAL (Portaled to document.body so it stays centered in viewport from anywhere on the page) */}
+      {selectedProfile && typeof document !== "undefined"
+        ? createPortal(
             <div
-              className="social-modal-banner"
-              style={getBannerStyle(
-                selectedProfile.bannerPreset,
-                selectedProfile.bannerCustomUrl,
-              )}
+              className="social-modal-backdrop"
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Perfil de ${selectedProfile.displayName}`}
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setSelectedProfile(null);
+              }}
             >
-              <button
-                type="button"
-                className="icon-button social-modal-close"
-                aria-label="Cerrar perfil"
-                onClick={() => setSelectedProfile(null)}
-              >
-                <Icon name="cancelar" />
-              </button>
-            </div>
-
-            <div className="social-modal-body">
-              <div className="social-hero-identity">
-                <div className="social-avatar-frame">
-                  {selectedProfile.avatarDataUrl ? (
-                    <img
-                      src={selectedProfile.avatarDataUrl}
-                      alt={selectedProfile.displayName}
-                    />
-                  ) : (
-                    <span>{initialsOf(selectedProfile.displayName)}</span>
+              <div className="card social-profile-modal">
+                <div
+                  className="social-modal-banner"
+                  style={getBannerStyle(
+                    selectedProfile.bannerPreset,
+                    selectedProfile.bannerCustomUrl,
                   )}
-                </div>
-                <div>
-                  <h3>{selectedProfile.displayName}</h3>
-                  <p className="field-hint">
-                    {selectedProfile.friendCode}
-                    {selectedProfile.occupation
-                      ? ` · ${selectedProfile.occupation}`
-                      : ""}
-                    {selectedProfile.institution
-                      ? ` · ${selectedProfile.institution}`
-                      : ""}
-                  </p>
-                  <p className="social-post-body">
-                    {selectedProfile.bio ||
-                      "Construyendo hábitos sostenibles en Quantify Core."}
-                  </p>
-                </div>
-              </div>
-
-              <div className="social-stat-pills">
-                <span className="pill">
-                  Nivel {selectedProfile.level} · {selectedProfile.xp} XP
-                </span>
-                <span className="pill social-streak-pill">
-                  🔥 Mejor racha: {selectedProfile.bestStreak} días
-                </span>
-                <span className="pill">
-                  🏅 {selectedProfile.achievementsCount} logros
-                </span>
-              </div>
-
-              {selectedProfile.showcaseBadges.length > 0 ? (
-                <div className="social-modal-section">
-                  <h4>Medallas destacadas</h4>
-                  <div className="social-medal-list">
-                    {selectedProfile.showcaseBadges.map((b) => (
-                      <span key={b.id} className="social-medal-chip">
-                        <span>{b.icon}</span>
-                        <span>{b.title}</span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-
-              <div className="social-modal-section">
-                <h4>Hábitos compartidos</h4>
-                {profileLoading ? (
-                  <p className="field-hint">Cargando perfil completo...</p>
-                ) : selectedProfile.relation !== "friend" &&
-                  selectedProfile.relation !== "self" ? (
-                  <p className="field-hint">
-                    Los hábitos compartidos son visibles únicamente al conectar
-                    como amigos.
-                  </p>
-                ) : (selectedProfile.sharedHabits ?? []).length === 0 ? (
-                  <p className="field-hint">
-                    Este usuario mantiene todos sus hábitos privados por el
-                    momento.
-                  </p>
-                ) : (
-                  <ul className="social-shared-habits-list">
-                    {(selectedProfile.sharedHabits ?? []).map((sh) => {
-                      const pct = Math.min(
-                        100,
-                        Math.round(
-                          (sh.valueToday / Math.max(1, sh.targetValue)) * 100,
-                        ),
-                      );
-                      return (
-                        <li key={sh.id} className="social-shared-habit-item">
-                          <div>
-                            <strong>{sh.name}</strong>
-                            <span>
-                              Hoy: {sh.valueToday} / {sh.targetValue} {sh.unit}
-                            </span>
-                          </div>
-                          <div className="social-progress-track">
-                            <div
-                              className="social-progress-fill"
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-
-              {selectedProfile.relation === "friend" ? (
-                <div className="social-modal-nudge">
-                  <input
-                    type="text"
-                    maxLength={200}
-                    placeholder={`Escribe un mensaje breve de ánimo para ${selectedProfile.displayName}...`}
-                    value={nudgeDraft}
-                    onChange={(e) => setNudgeDraft(e.target.value)}
-                  />
+                >
                   <button
                     type="button"
-                    className="button primary"
-                    disabled={busyAction === `nudge-${selectedProfile.id}`}
-                    onClick={() =>
-                      void handleSendNudge(
-                        selectedProfile.id,
-                        selectedProfile.displayName,
-                        null,
-                        nudgeDraft,
-                      )
-                    }
+                    className="icon-button social-modal-close"
+                    aria-label="Cerrar perfil"
+                    onClick={() => setSelectedProfile(null)}
                   >
-                    Dar ánimo
+                    <Icon name="cancelar" />
                   </button>
                 </div>
-              ) : null}
 
-              <footer className="social-modal-footer">
-                {selectedProfile.relation === "friend" ? (
-                  <>
+                <div className="social-modal-body">
+                  <div className="social-hero-identity">
+                    <div className="social-avatar-frame">
+                      {selectedProfile.avatarDataUrl ? (
+                        <img
+                          src={selectedProfile.avatarDataUrl}
+                          alt={selectedProfile.displayName}
+                        />
+                      ) : (
+                        <span>{initialsOf(selectedProfile.displayName)}</span>
+                      )}
+                    </div>
+                    <div>
+                      <h3>{selectedProfile.displayName}</h3>
+                      <p className="field-hint">
+                        {selectedProfile.friendCode}
+                        {selectedProfile.occupation
+                          ? ` · ${selectedProfile.occupation}`
+                          : ""}
+                        {selectedProfile.institution
+                          ? ` · ${selectedProfile.institution}`
+                          : ""}
+                      </p>
+                      <p className="social-post-body">
+                        {selectedProfile.bio ||
+                          "Construyendo hábitos sostenibles en Quantify Core."}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="social-stat-pills">
+                    <span className="pill">
+                      Nivel {selectedProfile.level} · {selectedProfile.xp} XP
+                    </span>
+                    <span className="pill social-streak-pill">
+                      🔥 Mejor racha: {selectedProfile.bestStreak} días
+                    </span>
+                    <span className="pill">
+                      🏅 {selectedProfile.achievementsCount} logros
+                    </span>
+                  </div>
+
+                  {((selectedProfile.unlockedBadges?.length
+                    ? selectedProfile.unlockedBadges
+                    : selectedProfile.showcaseBadges) ?? []).length > 0 ? (
+                    <div className="social-modal-section">
+                      <h4>
+                        Logros y medallas (
+                        {
+                          ((selectedProfile.unlockedBadges?.length
+                            ? selectedProfile.unlockedBadges
+                            : selectedProfile.showcaseBadges) ?? []).length
+                        }
+                        )
+                      </h4>
+                      <div className="social-medal-list">
+                        {(selectedProfile.unlockedBadges?.length
+                          ? selectedProfile.unlockedBadges
+                          : selectedProfile.showcaseBadges
+                        ).map((b) => (
+                          <span key={b.id} className="social-medal-chip">
+                            <span>{b.icon}</span>
+                            <span>{b.title}</span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  <div className="social-modal-section">
+                    <h4>Hábitos compartidos</h4>
+                    {profileLoading ? (
+                      <p className="field-hint">Cargando perfil completo...</p>
+                    ) : selectedProfile.relation !== "friend" &&
+                      selectedProfile.relation !== "self" ? (
+                      <p className="field-hint">
+                        Los hábitos compartidos son visibles únicamente al conectar
+                        como amigos.
+                      </p>
+                    ) : (selectedProfile.sharedHabits ?? []).length === 0 ? (
+                      <p className="field-hint">
+                        Este usuario mantiene todos sus hábitos privados por el
+                        momento.
+                      </p>
+                    ) : (
+                      <ul className="social-shared-habits-list">
+                        {(selectedProfile.sharedHabits ?? []).map((sh) => {
+                          const pct = Math.min(
+                            100,
+                            Math.round(
+                              (sh.valueToday / Math.max(1, sh.targetValue)) * 100,
+                            ),
+                          );
+                          return (
+                            <li key={sh.id} className="social-shared-habit-item">
+                              <div>
+                                <strong>{sh.name}</strong>
+                                <span>
+                                  Hoy: {sh.valueToday} / {sh.targetValue} {sh.unit}
+                                  {sh.currentStreak > 0
+                                    ? ` · 🔥 ${sh.currentStreak}d cumplidos`
+                                    : ""}
+                                </span>
+                              </div>
+                              <div className="social-progress-track">
+                                <div
+                                  className="social-progress-fill"
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+
+                  {(selectedProfile.relation === "friend" ||
+                    selectedProfile.relation === "self") ? (
+                    <div className="social-modal-section">
+                      <h4>Publicaciones en el muro</h4>
+                      {(() => {
+                        const modalPosts =
+                          selectedProfile.recentPosts ??
+                          feed.filter((p) => p.authorId === selectedProfile.id);
+                        if (profileLoading && modalPosts.length === 0) {
+                          return (
+                            <p className="field-hint">
+                              Cargando publicaciones...
+                            </p>
+                          );
+                        }
+                        if (modalPosts.length === 0) {
+                          return (
+                            <p className="field-hint">
+                              Aún no tiene publicaciones compartidas en el muro.
+                            </p>
+                          );
+                        }
+                        return (
+                          <ul className="social-shared-habits-list">
+                            {modalPosts.slice(0, 6).map((p) => (
+                              <li key={p.id} className="social-shared-habit-item">
+                                <div>
+                                  <strong>{p.title}</strong>
+                                  <small className="field-hint">
+                                    {formatRelativeDate(p.createdAt)}
+                                  </small>
+                                </div>
+                                {p.body ? (
+                                  <p className="field-hint" style={{ margin: 0 }}>
+                                    {p.body}
+                                  </p>
+                                ) : null}
+                                {(p.habitName || p.metricLabel) ? (
+                                  <div className="social-post-tags">
+                                    {p.habitName ? (
+                                      <span className="pill">{p.habitName}</span>
+                                    ) : null}
+                                    {p.metricLabel ? (
+                                      <span className="pill social-metric-tag">
+                                        {p.metricLabel}
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                ) : null}
+                              </li>
+                            ))}
+                          </ul>
+                        );
+                      })()}
+                    </div>
+                  ) : null}
+
+                  {selectedProfile.relation === "friend" ? (
+                    <div className="social-modal-nudge">
+                      <input
+                        type="text"
+                        maxLength={200}
+                        placeholder={`Escribe un mensaje breve de ánimo para ${selectedProfile.displayName}...`}
+                        value={nudgeDraft}
+                        onChange={(e) => setNudgeDraft(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className="button primary"
+                        disabled={busyAction === `nudge-${selectedProfile.id}`}
+                        onClick={() =>
+                          void handleSendNudge(
+                            selectedProfile.id,
+                            selectedProfile.displayName,
+                            null,
+                            nudgeDraft,
+                          )
+                        }
+                      >
+                        Dar ánimo
+                      </button>
+                    </div>
+                  ) : null}
+
+                  <footer className="social-modal-footer">
+                    {selectedProfile.relation === "friend" ? (
+                      <>
+                        <button
+                          type="button"
+                          className="button"
+                          onClick={() =>
+                            void handleRemoveFriend(
+                              selectedProfile.id,
+                              selectedProfile.displayName,
+                            )
+                          }
+                        >
+                          Eliminar amigo
+                        </button>
+                        <button
+                          type="button"
+                          className="button primary"
+                          onClick={() =>
+                            startChallengeWithFriend(selectedProfile.id)
+                          }
+                        >
+                          Retar en un hábito
+                        </button>
+                      </>
+                    ) : selectedProfile.relation === "none" ? (
+                      <button
+                        type="button"
+                        className="button primary"
+                        onClick={() =>
+                          void handleSendFriendRequest({
+                            targetId: selectedProfile.id,
+                          })
+                        }
+                      >
+                        Enviar solicitud de amistad
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       className="button"
-                      onClick={() =>
-                        void handleRemoveFriend(
-                          selectedProfile.id,
-                          selectedProfile.displayName,
-                        )
-                      }
+                      onClick={() => setSelectedProfile(null)}
                     >
-                      Eliminar amigo
+                      Cerrar
                     </button>
-                    <button
-                      type="button"
-                      className="button primary"
-                      onClick={() =>
-                        startChallengeWithFriend(selectedProfile.id)
-                      }
-                    >
-                      Retar en un hábito
-                    </button>
-                  </>
-                ) : selectedProfile.relation === "none" ? (
-                  <button
-                    type="button"
-                    className="button primary"
-                    onClick={() =>
-                      void handleSendFriendRequest({
-                        targetId: selectedProfile.id,
-                      })
-                    }
-                  >
-                    Enviar solicitud de amistad
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  className="button"
-                  onClick={() => setSelectedProfile(null)}
-                >
-                  Cerrar
-                </button>
-              </footer>
-            </div>
-          </div>
-        </div>
-      ) : null}
+                  </footer>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

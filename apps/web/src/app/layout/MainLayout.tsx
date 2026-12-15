@@ -1,7 +1,9 @@
 import { useDemo } from "@/app/DemoProvider";
 import { OutboxPanel } from "@/app/pwa/OutboxPanel";
 import { evaluateAllAchievements } from "@/features/achievements/data/achievements";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+import { session } from "@/features/identity/data/session";
 import {
   Link,
   Navigate,
@@ -89,7 +91,18 @@ const titles: Record<string, [string, string]> = {
 
 export function MainLayout() {
   const navigate = useNavigate();
-  const { state, habits, endSession, demonstration, socialPendingCount } = useDemo();
+  const {
+    state,
+    habits,
+    endSession,
+    demonstration,
+    socialPendingCount,
+    unreadNudgesCount,
+    activeNudgeAlert,
+    dismissNudgeAlert,
+    syncWithBackend,
+  } = useDemo();
+  const oidcState = useSyncExternalStore(session.subscribe, session.snapshot);
   const [logoutError, setLogoutError] = useState("");
   const achievementsSummary = useMemo(
     () => evaluateAllAchievements(state, habits),
@@ -111,13 +124,15 @@ export function MainLayout() {
     "Esta página no está aquí",
     "El enlace no corresponde a una vista disponible.",
   ];
-  const section = ["analisis", "historial", "logros"].includes(page)
-    ? "analisis"
-    : page === "sugerencias"
-      ? "sugerencias"
-      : ["ajustes", "avisos"].includes(page)
-        ? "ajustes"
-        : "hoy";
+  const section = ["hoy", "dashboard"].includes(page)
+    ? "hoy"
+    : page === "analisis"
+      ? "analisis"
+      : page === "sugerencias"
+        ? "sugerencias"
+        : page === "ajustes"
+          ? "ajustes"
+          : "";
   const heading = useRef<HTMLHeadingElement>(null),
     menu = useRef<HTMLDialogElement>(null);
   const [compact, setCompact] = useState(false),
@@ -144,6 +159,61 @@ export function MainLayout() {
     window.scrollTo(0, 0);
   }, [pathname, title]);
 
+  const waitingForSession =
+    !state.session &&
+    !demonstration &&
+    (oidcState === "idle" ||
+      oidcState === "connecting" ||
+      (oidcState === "authenticated" && !state.syncError));
+
+  if (waitingForSession) {
+    return (
+      <main className="welcome-page" role="status">
+        <section className="card">
+          <p className="eyebrow">CONECTANDO TU CUENTA</p>
+          <h1>Cargando tu espacio personal…</h1>
+          <p>Sincronizando tus hábitos, avances y amigos desde tu cuenta.</p>
+        </section>
+      </main>
+    );
+  }
+
+  if (
+    !state.session &&
+    !demonstration &&
+    oidcState === "authenticated" &&
+    state.syncError
+  ) {
+    return (
+      <main className="welcome-page" role="alert">
+        <section className="card">
+          <p className="eyebrow">ERROR DE SINCRONIZACIÓN</p>
+          <h1>No pudimos cargar tu espacio</h1>
+          <p>{state.syncError}</p>
+          <div className="form-actions">
+            <button
+              type="button"
+              className="button primary"
+              onClick={() => {
+                const identity = session.identity();
+                if (identity) void syncWithBackend(identity);
+              }}
+            >
+              Reintentar
+            </button>
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => void handleLogoutClick()}
+            >
+              Cerrar sesión
+            </button>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
   if (!state.session && !demonstration) {
     return <Navigate to="/login" replace />;
   }
@@ -168,7 +238,7 @@ export function MainLayout() {
       <Link
         to={"/" + path}
         key={path}
-        aria-current={section === path ? "page" : undefined}
+        aria-current={page === path ? "page" : undefined}
         title={label}
         onClick={() => menu.current?.close()}
       >
@@ -222,15 +292,37 @@ export function MainLayout() {
           </span>
           <ThemeButton />
           <AppearanceButton />
-          <Link className="icon-button" to="/avisos" aria-label="Ver avisos">
+          <Link
+            className="icon-button qc-bell-button"
+            to="/avisos"
+            aria-label="Ver avisos"
+          >
             <Icon name="recordatorio" />
+            {unreadNudgesCount > 0 ? (
+              <span className="qc-bell-badge" aria-label={`${unreadNudgesCount} ánimos nuevos`}>
+                {unreadNudgesCount}
+              </span>
+            ) : null}
           </Link>
           <Link
-            className="island-profile"
+            className={
+              state.profile.avatarDataUrl
+                ? "island-profile has-avatar"
+                : "island-profile"
+            }
             to="/ajustes"
             aria-label="Mi perfil"
+            title={state.profile.displayName || "Mi perfil"}
           >
-            <Icon name="perfil" />
+            {state.profile.avatarDataUrl ? (
+              <img
+                src={state.profile.avatarDataUrl}
+                alt=""
+                className="island-profile-avatar"
+              />
+            ) : (
+              <Icon name="perfil" />
+            )}
           </Link>
           <button
             type="button"
@@ -362,6 +454,49 @@ export function MainLayout() {
       <nav className="island-mobile-nav" aria-label="Navegación móvil">
         {primaryLinks()}
       </nav>
+      {activeNudgeAlert && typeof document !== "undefined"
+        ? createPortal(
+            <aside
+              className="card qc-nudge-floating-toast"
+              role="status"
+              aria-live="polite"
+            >
+              <div className="qc-nudge-toast-head">
+                <span className="social-mini-avatar">
+                  {activeNudgeAlert.senderAvatarDataUrl ? (
+                    <img src={activeNudgeAlert.senderAvatarDataUrl} alt="" />
+                  ) : (
+                    activeNudgeAlert.senderName.slice(0, 2).toUpperCase()
+                  )}
+                </span>
+                <div>
+                  <strong>💪 ¡{activeNudgeAlert.senderName} te envió ánimo!</strong>
+                  <p>{activeNudgeAlert.message}</p>
+                </div>
+              </div>
+              <div className="qc-nudge-toast-actions">
+                <button
+                  type="button"
+                  className="button primary"
+                  onClick={() => {
+                    dismissNudgeAlert(false);
+                    navigate("/amigos");
+                  }}
+                >
+                  Ver en Amigos
+                </button>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => dismissNudgeAlert(false)}
+                >
+                  Entendido
+                </button>
+              </div>
+            </aside>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }
