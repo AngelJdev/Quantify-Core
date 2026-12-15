@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { formatQuantity } from "../data/units";
 import { Link } from "react-router-dom";
 import { useDemo } from "@/app/DemoProvider";
 import { Icon } from "@/shared/ui/Icon";
+import "./habits-mobile.css";
 import { HabitRow } from "./HabitRow";
 import { getHabitSlug, type HabitView } from "../data/model";
 
@@ -20,7 +22,7 @@ export function HabitsPage() {
 
   async function handleQuickAdd(h: HabitView, targetVal: number) {
     await recordHabitProgress(h, targetVal);
-    setQuickToast(`${h.name}: ${targetVal} / ${h.target} ${h.unit}`);
+    setQuickToast(`${h.name}: ${targetVal} / ${formatQuantity(h.target, h.unit)}`);
     setTimeout(() => setQuickToast(null), 2200);
   }
 
@@ -96,7 +98,7 @@ export function HabitsPage() {
                       className="button secondary qc-quick-btn"
                       onClick={() => void handleQuickAdd(h, h.value + step)}
                     >
-                      +{step} {h.unit}
+                      +{formatQuantity(step, h.unit)}
                     </button>
                     <button
                       type="button"

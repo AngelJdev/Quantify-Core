@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { formatQuantity } from "@/features/habits/data/units";
 import { Link } from "react-router-dom";
 import { useDemo } from "@/app/DemoProvider";
 import { Icon } from "@/shared/ui/Icon";
@@ -163,7 +164,7 @@ export function DashboardPage() {
     await recordHabitProgress(h, val);
     const done = h.target > 0 && val >= h.target;
     triggerHapticFeedback(done ? [14, 40, 22] : [12]);
-    setQuickBanner(`✓ ${h.name}: ${val} / ${h.target} ${h.unit}`);
+    setQuickBanner(`✓ ${h.name}: ${val} / ${formatQuantity(h.target, h.unit)}`);
     setJustUpdated({ id: h.id, done });
     window.clearTimeout(feedbackTimer.current);
     feedbackTimer.current = window.setTimeout(() => {
@@ -275,7 +276,7 @@ export function DashboardPage() {
                         {isDone
                           ? "✓ Meta cumplida"
                           : status === "partial"
-                            ? `Faltan ${remaining.toLocaleString("es-MX")} ${h.unit}`
+                            ? `Faltan ${formatQuantity(remaining, h.unit)}`
                             : "Sin avances hoy"}
                       </p>
                       <div className="qc-quick-actions">
@@ -289,7 +290,7 @@ export function DashboardPage() {
                             )
                           }
                         >
-                          +{step} {h.unit}
+                          +{formatQuantity(step, h.unit)}
                         </button>
                         {!isDone && (
                           <button

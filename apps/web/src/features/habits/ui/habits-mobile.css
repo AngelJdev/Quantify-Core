@@ -1,0 +1,80 @@
+/* Hábitos y formulario (móvil). Escritorio no cambia: todo bajo 800 px. */
+@media (max-width: 800px) {
+  /* Acciones del formulario siempre a la mano, sobre la barra inferior. */
+  .qc-habit-editor-form .qc-editor-footer {
+    position: sticky;
+    bottom: calc(var(--qc-space-4) + 88px + env(safe-area-inset-bottom));
+    z-index: 5;
+    margin-inline: calc(var(--qc-space-4) * -1);
+    padding: var(--qc-space-3) var(--qc-space-4);
+    background: var(--qc-surface);
+    box-shadow: 0 -8px 16px -12px rgb(0 0 0 / 0.35);
+  }
+  .qc-habit-editor-form .qc-editor-footer {
+    gap: var(--qc-space-2);
+    border-top: 0;
+  }
+  .qc-habit-editor-form .qc-editor-footer .caption {
+    margin: 0;
+    font-size: var(--qc-text-caption);
+  }
+  .qc-habit-editor-form .qc-editor-footer .form-actions {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: var(--qc-space-2);
+    width: 100%;
+  }
+  .qc-habit-editor-form .qc-editor-footer .button {
+    min-height: 48px;
+    justify-content: center;
+  }
+  /* Con el teclado abierto la barra inferior estorba: se oculta y el pie no se mueve para no perder pulsaciones al cambiar el foco. */
+  body:has(.qc-habit-editor-form :is(input, textarea, select):focus) .island-mobile-nav {
+    display: none;
+  }
+  .qc-habit-editor-form .qc-form-row-2 {
+    grid-template-columns: 1fr;
+  }
+  .qc-habit-editor-form .qc-days-fieldset {
+    padding: var(--qc-space-3);
+  }
+  .qc-habit-editor-form .qc-day-tile {
+    min-height: var(--qc-touch-target);
+    min-width: 0;
+  }
+  .qc-habit-editor-form select {
+    min-height: var(--qc-touch-target);
+  }
+  .qc-habit-editor-form .qc-preset-chip {
+    min-height: var(--qc-touch-target);
+  }
+  .qc-habit-editor-form .habit-share-card {
+    min-height: var(--qc-touch-target);
+  }
+
+  /* Listado: acciones en rejilla como en Hoy. */
+  .habit-catalog .qc-quick-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--qc-space-2);
+  }
+  .habit-catalog .qc-quick-actions > .qc-quick-btn {
+    min-height: 48px;
+    justify-content: center;
+  }
+  .habit-catalog .qc-quick-actions > .qc-share-pill-active,
+  .habit-catalog .qc-quick-actions > .text-link {
+    grid-column: 1 / -1;
+  }
+  .habit-catalog .qc-quick-actions > .text-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--qc-touch-target);
+  }
+  .habit-catalog .qc-quick-actions > .qc-quick-btn[aria-pressed] {
+    grid-column: 1 / -1;
+  }
+}
