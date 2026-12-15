@@ -38,6 +38,26 @@ Propuesta para validar con pantallas reales, **pendiente de aprobación**:
 
 Las propuestas no autorizan librerías, fuentes ni dependencias externas. La selección final se registra junto con su versión y forma de distribución.
 
+## Fundamentos móviles
+
+Fase 1 de la optimización móvil de la PWA (rama `feature/pwa-movil-compartir-logros`). Los valores viven en [`packages/design-tokens/mobile.css`](../../packages/design-tokens/mobile.css); no redefinen la paleta.
+
+| Token | Valor | Regla de uso |
+|---|---|---|
+| `--qc-touch-target` | 44 px | Alto/ancho mínimo de controles que se pulsan en punteros gruesos (`pointer: coarse`). Un control denso conserva su tamaño visual y amplía la zona táctil con `::before` (interruptores). |
+| `--qc-space-1…8` | 4–32 px | Rejilla de 4 px para márgenes y separaciones nuevos. |
+| `--qc-text-caption` | 12 px | Mínimo para texto de apoyo (etiquetas, insignias, notas). No se usan tamaños menores en la app autenticada. |
+| `--qc-text-control` | 16 px | Tamaño de `input`, `select` y `textarea` en móvil/táctil: con menos, iOS amplía la página al enfocar. |
+| `--qc-safe-*` | `env(safe-area-inset-*)` | Áreas seguras del dispositivo; usar estos nombres en lugar de repetir `env()`. |
+| `--qc-shell-gutter`, `--qc-header-height` | 16 px, 56 px | Margen lateral y cabecera compacta de la app en ≤ 800 px. |
+| `--qc-sheet-*` | radio 28 px, 280 ms | Hoja inferior ([`BottomSheet`](../../apps/web/src/shared/ui/BottomSheet.tsx)). |
+
+**Cabecera compacta (≤ 800 px).** Muestra marca, nombre corto de la sección, crear (solo Hoy y Hábitos), avisos y menú. El `h1` largo sigue en el DOM, oculto visualmente, como nombre de la vista y destino del foco. El banner de demostración es una franja de una o dos líneas. Tema y apariencia pasan al menú.
+
+**BottomSheet.** `<dialog>` modal controlado (`open`/`onClose`): Escape, botón, pulsación fuera y arrastre de la cabecera cierran; el foco entra al título y vuelve al disparador (quien abre debe enfocarlo al pulsar, porque Safari no enfoca botones); el contenido se desplaza dentro de la hoja; respeta áreas seguras, teclado virtual (`visualViewport`) y movimiento reducido (la duración sale del CSS). No debe mostrar acciones que aún no funcionen.
+
+**Pruebas.** Emulación (Chromium y WebKit de Playwright) y unitarias; no sustituyen a Safari de iOS ni a Chrome de Android en dispositivo físico. Informe de la fase: `apps/web/qa/fase-1-movil/`.
+
 ## Catálogo de componentes
 
 ### Revisión documental de islas · 16/11/2026

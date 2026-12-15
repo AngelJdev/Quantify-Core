@@ -1,0 +1,177 @@
+/* Estructura de la app autenticada: cabecera, banner de demostración, encabezado de página, menú.
+   Base = móvil (elementos nuevos); las reglas de escritorio siguen en islands.css/presentation.css.
+   Medidas y escalas: packages/design-tokens/mobile.css. */
+
+/* Elementos solo móviles: ocultos en escritorio. */
+.app-header .app-header-title,
+.app-header .app-header-create {
+  display: none;
+}
+.demo-banner {
+  min-width: 0;
+  margin-bottom: var(--qc-space-4);
+  overflow-wrap: anywhere;
+}
+.demo-banner__more {
+  display: inline;
+}
+
+@media (max-width: 800px) {
+  /* Contenedor: márgenes laterales de 16 px y área segura superior; la isla inferior conserva su geometría. */
+  .island-app {
+    padding-top: calc(var(--qc-safe-top) + var(--qc-space-2));
+    padding-inline: max(var(--qc-shell-gutter), var(--qc-safe-left)) max(var(--qc-shell-gutter), var(--qc-safe-right));
+  }
+  .island-app .island-body {
+    margin-top: var(--qc-space-3);
+  }
+
+  /* Cabecera compacta: marca, sección actual y acciones de 44 px. */
+  .island-app .app-header {
+    top: calc(var(--qc-safe-top) + var(--qc-space-2));
+    min-height: var(--qc-header-height);
+    gap: var(--qc-space-1);
+    padding: 0 var(--qc-space-1) 0 var(--qc-space-2);
+    border-radius: calc(var(--qc-header-height) / 2);
+  }
+  .app-header .personal-mark {
+    min-width: var(--qc-touch-target);
+    justify-content: center;
+  }
+  .app-header .app-header-title {
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    font-size: var(--qc-text-title);
+    font-weight: 700;
+    line-height: var(--qc-leading-title);
+    letter-spacing: -0.3px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .island-app .top-actions {
+    flex: none;
+    gap: 0;
+  }
+  /* En móvil quedan crear, avisos y menú; tema, apariencia, perfil y salida viven en el menú y en Perfil. */
+  .app-header .top-actions > :not(.app-header-create, .qc-bell-button, .mobile-menu-trigger) {
+    display: none;
+  }
+  .app-header .top-actions > .qc-bell-button,
+  .app-header .top-actions > .app-header-create,
+  .app-header .top-actions > .mobile-menu-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--qc-touch-target);
+    min-height: var(--qc-touch-target);
+  }
+
+  /* El h1 sigue siendo el destino del foco y el nombre de la vista, pero solo lo leen los lectores de pantalla:
+     la cabecera ya muestra la sección y el contenido empieza arriba. */
+  .island-content > .page-heading {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .island-content > .page-heading::after {
+    display: none;
+  }
+  .island-content > .page-heading > div > :not(h1),
+  .island-content > .page-heading > .button {
+    display: none;
+  }
+  .island-content > .page-heading h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Banner de demostración: una franja, sin ocultar que los cambios son temporales. */
+  .demo-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--qc-space-2);
+    margin-bottom: var(--qc-space-3);
+    padding: var(--qc-space-1) var(--qc-space-1) var(--qc-space-1) var(--qc-space-4);
+    border-radius: 22px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+  }
+  .demo-banner > a {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--qc-touch-target);
+    padding-inline: var(--qc-space-3);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--qc-action) 12%, transparent);
+    color: var(--qc-icon-active);
+    font-weight: 600;
+  }
+  .demo-banner__more {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Menú móvil sobre BottomSheet. */
+.navigation-sheet nav {
+  display: grid;
+  gap: var(--qc-space-1);
+}
+.navigation-sheet nav a {
+  display: flex;
+  align-items: center;
+  gap: var(--qc-space-3);
+  min-height: var(--qc-touch-target);
+  padding: var(--qc-space-2) var(--qc-space-3);
+  border-radius: 14px;
+  color: var(--qc-text);
+}
+.navigation-sheet nav a[aria-current="page"] {
+  background: var(--qc-action);
+  color: var(--qc-on-action);
+}
+.navigation-sheet__tools,
+.navigation-sheet__session {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qc-space-2);
+  margin-top: var(--qc-space-4);
+  padding-top: var(--qc-space-4);
+  border-top: 1px solid var(--qc-line);
+}
+.navigation-sheet__tools > button,
+.navigation-sheet__session > * {
+  flex: 1 1 140px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--qc-space-2);
+  width: auto;
+  min-height: var(--qc-touch-target);
+  padding-inline: var(--qc-space-4);
+  border: 1px solid var(--qc-line);
+  border-radius: 999px;
+  background: var(--qc-surface);
+  color: var(--qc-text);
+  font-size: var(--qc-text-small);
+  font-weight: 600;
+}
+.navigation-sheet .appearance-trigger-label {
+  display: inline;
+  font-size: inherit;
+}

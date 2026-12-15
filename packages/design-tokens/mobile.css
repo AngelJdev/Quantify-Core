@@ -1,0 +1,42 @@
+/* Fundamentos móviles de Quantify Core (Fase 1 de la optimización PWA).
+   Solo contiene escalas y medidas; los colores viven en themes.css. Definición y reglas de uso:
+   docs/diseno/sistema-diseno.md#fundamentos-moviles */
+:root {
+  /* Objetivo táctil mínimo (WCAG 2.5.8 AAA / guías de plataforma: 44 pt iOS, 48 dp Android). */
+  --qc-touch-target: 44px;
+
+  /* Espaciado en rejilla de 4 px. */
+  --qc-space-1: 4px;
+  --qc-space-2: 8px;
+  --qc-space-3: 12px;
+  --qc-space-4: 16px;
+  --qc-space-5: 20px;
+  --qc-space-6: 24px;
+  --qc-space-8: 32px;
+
+  /* Tipografía: 12 px es el mínimo legible para texto de apoyo; 16 px en controles evita el zoom de iOS. */
+  --qc-text-caption: 0.75rem;
+  --qc-leading-caption: 1rem;
+  --qc-text-small: 0.875rem;
+  --qc-leading-small: 1.25rem;
+  --qc-text-body: 1rem;
+  --qc-leading-body: 1.5rem;
+  --qc-text-control: 1rem;
+  --qc-text-title: 1.25rem;
+  --qc-leading-title: 1.75rem;
+
+  /* Áreas seguras del dispositivo (0 fuera de iOS con viewport-fit=cover). */
+  --qc-safe-top: env(safe-area-inset-top, 0px);
+  --qc-safe-right: env(safe-area-inset-right, 0px);
+  --qc-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --qc-safe-left: env(safe-area-inset-left, 0px);
+
+  /* Estructura de la aplicación en pantallas pequeñas. */
+  --qc-shell-gutter: 16px;
+  --qc-header-height: 56px;
+
+  /* Hoja inferior. */
+  --qc-sheet-radius: 28px;
+  --qc-sheet-duration: 280ms;
+  --qc-sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
+}

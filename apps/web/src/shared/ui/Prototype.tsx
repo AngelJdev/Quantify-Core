@@ -40,7 +40,7 @@ export function Wordmark({ personal = false }: { personal?: boolean }) {
   );
 }
 
-export function ThemeButton() {
+export function ThemeButton({ showLabel = false }: { showLabel?: boolean }) {
   const { dark, setDark } = useTheme();
   return (
     <button
@@ -49,6 +49,7 @@ export function ThemeButton() {
       aria-label={`Cambiar a tema ${dark ? "claro" : "oscuro"}`}
     >
       <Icon name="descanso" />
+      {showLabel ? <span>{dark ? "Tema claro" : "Tema oscuro"}</span> : null}
     </button>
   );
 }

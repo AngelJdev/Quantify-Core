@@ -14,6 +14,7 @@ import {
 import { Icon, type IconName } from "@/shared/ui/Icon";
 import { Wordmark, ThemeButton, islandStyle } from "@/shared/ui/Prototype";
 import { AppearanceButton } from "@/app/appearance/AppearanceControls";
+import { BottomSheet } from "@/shared/ui/BottomSheet";
 import {
   useSurfaceMotion,
   useFluidNavigation,
@@ -89,6 +90,23 @@ const titles: Record<string, [string, string]> = {
   ],
 };
 
+// Nombre corto de cada sección para la cabecera compacta móvil; el h1 largo sigue disponible para lectores de pantalla.
+const shortTitles: Record<string, string> = {
+  hoy: "Hoy",
+  habitos: "Mis hábitos",
+  nuevo: "Nuevo hábito",
+  detalle: "Hábito",
+  editar: "Editar hábito",
+  "check-ins": "Registrar avance",
+  analisis: "Progreso",
+  logros: "Logros",
+  historial: "Historial",
+  sugerencias: "IA hábitos",
+  avisos: "Avisos",
+  amigos: "Amigos",
+  ajustes: "Perfil",
+};
+
 export function MainLayout() {
   const navigate = useNavigate();
   const {
@@ -133,8 +151,8 @@ export function MainLayout() {
         : page === "ajustes"
           ? "ajustes"
           : "";
-  const heading = useRef<HTMLHeadingElement>(null),
-    menu = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [compact, setCompact] = useState(false),
     [online, setOnline] = useState(navigator.onLine);
   const surfaceRoot = useRef<HTMLDivElement>(null);
@@ -155,7 +173,7 @@ export function MainLayout() {
   useEffect(() => {
     document.title = title + " · Quantify Core";
     heading.current?.focus();
-    menu.current?.close();
+    setMenuOpen(false);
     window.scrollTo(0, 0);
   }, [pathname, title]);
 
@@ -225,7 +243,7 @@ export function MainLayout() {
         key={path}
         aria-current={section === path ? "page" : undefined}
         title={label}
-        onClick={() => menu.current?.close()}
+        onClick={() => setMenuOpen(false)}
       >
         <Icon name={icon} />
         <span className="rail-label">{label}</span>
@@ -240,7 +258,7 @@ export function MainLayout() {
         key={path}
         aria-current={page === path ? "page" : undefined}
         title={label}
-        onClick={() => menu.current?.close()}
+        onClick={() => setMenuOpen(false)}
       >
         <Icon name={icon} />
         <span className="rail-label">{label}</span>
@@ -277,7 +295,15 @@ export function MainLayout() {
         >
           <Wordmark personal />
         </Link>
+        <span className="app-header-title" aria-hidden="true">
+          {shortTitles[page === "dashboard" ? "hoy" : page] ?? title}
+        </span>
         <div className="top-actions">
+          {["hoy", "habitos", "dashboard"].includes(page) && (
+            <Link className="icon-button app-header-create" to="/nuevo" aria-label="Crear hábito">
+              <Icon name="crear" />
+            </Link>
+          )}
           <Link
             to="/logros"
             className="qc-level-badge-link"
@@ -335,7 +361,11 @@ export function MainLayout() {
           </button>
           <button
             className="icon-button mobile-menu-trigger"
-            onClick={() => menu.current?.showModal()}
+            onClick={(event) => {
+              // Safari no enfoca los botones al pulsarlos; sin esto el foco no tendría a dónde volver al cerrar la hoja.
+              event.currentTarget.focus();
+              setMenuOpen(true);
+            }}
             aria-label="Abrir menú"
             aria-haspopup="dialog"
           >
@@ -382,9 +412,11 @@ export function MainLayout() {
           {logoutError && <p role="alert">{logoutError}</p>}
           {state.session && <OutboxPanel />}
           {demonstration && !state.session && (
-            <aside aria-label="Modo demostración" className="card" style={{ minWidth: 0, overflowWrap: "anywhere", marginBottom: 16 }}>
-              Demostración · Datos de ejemplo, cambios temporales en esta pestaña.{" "}
-              <Link to="/login">Acceder a mi cuenta</Link>
+            <aside aria-label="Modo demostración" className="card demo-banner">
+              <span>Demostración · Datos de ejemplo, cambios temporales en esta pestaña.</span>{" "}
+              <Link to="/login">
+                Acceder<span className="demo-banner__more"> a mi cuenta</span>
+              </Link>
             </aside>
           )}
           <div className="page-heading">
@@ -423,34 +455,32 @@ export function MainLayout() {
           </footer>
         </main>
       </div>
-      <dialog
-        ref={menu}
-        className="navigation-dialog"
-        aria-labelledby="menu-title"
+      <BottomSheet
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title="Tu espacio"
+        closeLabel="Cerrar menú"
+        className="navigation-sheet"
       >
-        <div className="section-heading">
-          <h2 id="menu-title">Tu espacio</h2>
-          <button
-            className="icon-button"
-            onClick={() => menu.current?.close()}
-            aria-label="Cerrar menú"
-          >
-            <Icon name="cancelar" />
-          </button>
-        </div>
         <nav aria-label="Menú móvil">
           {primaryLinks()}
           {shortcutLinks()}
           <Link to="/instalar">Instalar app</Link>
+        </nav>
+        <div className="navigation-sheet__tools">
+          <ThemeButton showLabel />
+          <AppearanceButton />
+        </div>
+        <div className="navigation-sheet__session">
+          <Link to="/">Inicio</Link>
           <button
             className="sidebar-logout-btn"
             onClick={() => void handleLogoutClick()}
           >
             Cerrar sesión
           </button>
-          <Link to="/">Inicio</Link>
-        </nav>
-      </dialog>
+        </div>
+      </BottomSheet>
       <nav className="island-mobile-nav" aria-label="Navegación móvil">
         {primaryLinks()}
       </nav>
