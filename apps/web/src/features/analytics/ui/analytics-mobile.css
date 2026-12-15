@@ -2,6 +2,10 @@
 .qc-chart-detail {
   display: none;
 }
+/* La tarjeta de racha es solo móvil: en escritorio la racha sigue en el texto de "Metas cumplidas". */
+.analytics .analytics-streak {
+  display: none;
+}
 .qc-chart-detail:empty {
   display: none;
 }
@@ -59,6 +63,12 @@
     min-width: 0;
     padding: var(--qc-space-3);
   }
+  .analytics .analytics-kpis > .analytics-streak {
+    display: block;
+  }
+  .analytics .analytics-streak-text {
+    display: none;
+  }
   .analytics .analytics-kpis > .card:last-child > .analytics-kpi-hint {
     display: none;
   }
@@ -95,10 +105,21 @@
   }
 
   /* Mapa de calor: casillas táctiles que no desbordan la rejilla de 7 columnas. */
+  /* 44 px reales no caben en 7 columnas dentro de la tarjeta: la casilla visible mide ~36 px y su zona táctil se
+     amplía con un pseudo-elemento hasta el paso de la rejilla (~43 px). Cumple WCAG 2.2 AA (24 px); no llega a 44 px AAA. */
   .analytics .qc-heatmap-cell {
+    position: relative;
     min-height: 0;
     min-width: 0;
     padding: 0;
+  }
+  .analytics .qc-heatmap-cell::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+  .analytics .qc-heatmap-grid {
+    gap: 8px;
   }
   .analytics .qc-heatmap-cell[aria-pressed="true"] {
     outline: 2px solid var(--qc-action);

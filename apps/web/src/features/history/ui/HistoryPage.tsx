@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Link } from "react-router-dom";
 import { useDemo } from "@/app/DemoProvider";
 import { getHabitSlug } from "@/features/habits/data/model";
+import "./history-mobile.css";
 import { StatePanel } from "@/shared/ui/StatePanel";
 
 export function HistoryPage() {
@@ -20,8 +21,10 @@ export function HistoryPage() {
     return true;
   });
 
+  const completedCount = entries.filter((e) => e.progressStatus === "completed").length;
+
   return (
-    <section className="card">
+    <section className="card history-page">
       <div className="section-heading">
         <div>
           <span className="eyebrow">LÍNEA DE TIEMPO</span>
@@ -58,7 +61,7 @@ export function HistoryPage() {
         value={habit}
         onChange={(e) => setHabit(e.target.value)}
       >
-        <option value="all">Todos ({state.entries.length} registros)</option>
+        <option value="all">Todos ({state.entries.length} {state.entries.length === 1 ? "registro" : "registros"})</option>
         {state.habits.map((h) => (
           <option key={h.resource.id} value={h.resource.id}>
             {h.resource.name}
@@ -66,12 +69,25 @@ export function HistoryPage() {
         ))}
       </select>
 
+      {entries.length > 0 && (
+        <p className="history-summary" role="status">
+          <strong>{entries.length}</strong> {entries.length === 1 ? "registro" : "registros"} ·{" "}
+          <strong>{completedCount}</strong> {completedCount === 1 ? "meta cumplida" : "metas cumplidas"}
+        </p>
+      )}
+
       {entries.length ? (
         <div className="stack" style={{ gap: "10px", marginTop: "12px" }}>
-          {entries.map((e) => (
+          {entries.map((e, i) => (
+            <Fragment key={`${e.habitId}-${e.date}`}>
+              {/* Encabezado de día solo en móvil: agrupa la línea de tiempo sin repetir la fecha en cada fila. */}
+              {(i === 0 || entries[i - 1].date !== e.date) && (
+                <h3 className="history-day" aria-label={`Registros del ${e.date}`}>
+                  {e.date}
+                </h3>
+              )}
             <Link
               className="history-row"
-              key={`${e.habitId}-${e.date}`}
               to={`/detalle/${getHabitSlug({ id: e.habitId, name: e.name })}`}
               style={{
                 border: "1px solid var(--qc-hairline)",
@@ -98,10 +114,14 @@ export function HistoryPage() {
                       : "En progreso"}
                   </span>
                 </div>
-                <p style={{ marginTop: "4px" }}>
-                  {e.date}
-                  {e.mood ? ` · Ánimo: ${e.mood}` : ""}
-                  {e.energyLevel ? ` · Energía: ${e.energyLevel}/10` : ""}
+                <p style={{ marginTop: "4px" }} className="history-meta">
+                  <span className="history-date">
+                    {e.date}
+                    {e.mood || e.energyLevel ? " · " : ""}
+                  </span>
+                  {[e.mood ? `Ánimo: ${e.mood}` : "", e.energyLevel ? `Energía: ${e.energyLevel}/10` : ""]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
                 {e.note && <p className="caption">“{e.note}”</p>}
                 {e.imageDataUrl && (
@@ -116,7 +136,15 @@ export function HistoryPage() {
                 {e.value.toLocaleString("es-MX")} {e.unit}
               </strong>
             </Link>
+            </Fragment>
           ))}
+        </div>
+      ) : state.syncing ? (
+        <div className="history-skeleton" role="status" aria-busy="true">
+          <span className="sr-only">Cargando tu historial…</span>
+          <i />
+          <i />
+          <i />
         </div>
       ) : (
         <StatePanel

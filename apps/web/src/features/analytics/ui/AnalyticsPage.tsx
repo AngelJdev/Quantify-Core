@@ -441,13 +441,21 @@ export function AnalyticsPage() {
           </strong>
           <span>Promedio de metas alcanzadas en el periodo</span>
         </div>
+        <div className="card metric analytics-streak">
+          <p>Racha</p>
+          <strong>
+            {computed.currentStreak}
+            <small> {computed.currentStreak === 1 ? "día" : "días"}</small>
+          </strong>
+          <span>Mejor racha: {computed.longestStreak}</span>
+        </div>
         <div className="card metric">
           <p>Metas cumplidas</p>
           <strong>
             {computed.completed}
             <small> / {computed.eligible}</small>
           </strong>
-          <span>
+          <span className="analytics-streak-text">
             Racha actual: {computed.currentStreak} día(s) · Mejor racha:{" "}
             {computed.longestStreak}
           </span>
