@@ -5,6 +5,8 @@ import { Icon } from "@/shared/ui/Icon";
 import { BottomSheet } from "@/shared/ui/BottomSheet";
 import { AchievementMedal, TIER_LABELS } from "./AchievementMedal";
 import "./achievements-mobile.css";
+import { ShareSheet } from "@/features/share/ShareSheet";
+import type { ShareCardData } from "@/features/share/cardModel";
 import {
   evaluateAllAchievements,
   type AchievementCategory,
@@ -31,6 +33,7 @@ export function AchievementsPage() {
   >("all");
   const [search, setSearch] = useState("");
   const [detail, setDetail] = useState<EvaluatedAchievement | null>(null);
+  const [shareCard, setShareCard] = useState<ShareCardData | null>(null);
 
   const summary = useMemo(
     () => evaluateAllAchievements(state, habits),
@@ -316,9 +319,29 @@ export function AchievementsPage() {
               />
             </div>
             <p className="caption">Regla: {detail.ruleExplanation}</p>
+            {detail.unlocked && (
+              <button
+                type="button"
+                className="button primary"
+                onClick={() => {
+                  setShareCard({
+                    kind: "medal",
+                    title: detail.title,
+                    category: detail.category,
+                    tier: detail.tier,
+                    points: detail.points,
+                    icon: detail.iconSymbol,
+                  });
+                  setDetail(null);
+                }}
+              >
+                Compartir logro
+              </button>
+            )}
           </div>
         )}
       </BottomSheet>
+      <ShareSheet card={shareCard} open={shareCard !== null} onClose={() => setShareCard(null)} />
     </>
   );
 }

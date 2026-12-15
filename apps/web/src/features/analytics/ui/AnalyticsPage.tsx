@@ -1,7 +1,10 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useDemo, type DemoEntry } from "@/app/DemoProvider";
 import { Chart } from "./Chart";
+import { ShareSheet } from "@/features/share/ShareSheet";
+import type { ShareCardData } from "@/features/share/cardModel";
+import { evaluateAllAchievements } from "@/features/achievements/data/achievements";
 import {
   FIXTURE_DATE,
   fixtureMetrics,
@@ -233,6 +236,10 @@ export function AnalyticsPage() {
   const [period, setPeriod] = useState<"Semana" | "Mes">("Semana");
   const [selectedHabitId, setSelectedHabitId] = useState<string>("all");
   const [heatDate, setHeatDate] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [shareKind, setShareKind] = useState<"period" | "streak" | "heatmap" | "records" | null>(
+    searchParams.get("compartir") ? "period" : null,
+  );
   const { habits, state } = useDemo();
 
   const filteredHabits = useMemo(
@@ -394,6 +401,59 @@ export function AnalyticsPage() {
     referenceDate,
   ]);
 
+  // Tarjetas compartibles: solo reutilizan lo calculado en esta pantalla (nada nuevo ni personal).
+  const achievementSummary = useMemo(() => evaluateAllAchievements(state, habits), [state, habits]);
+  const shareCard: ShareCardData | null = (() => {
+    switch (shareKind) {
+      case "period":
+        return period === "Semana"
+          ? {
+              kind: "week",
+              periodLabel: computed.periodLabel,
+              labels: computed.labels,
+              series: computed.series,
+              completionRate: computed.completionRate,
+              completed: computed.completed,
+              eligible: computed.eligible,
+              streak: computed.currentStreak,
+            }
+          : {
+              kind: "month",
+              periodLabel: computed.periodLabel,
+              labels: computed.labels,
+              series: computed.series,
+              completionRate: computed.completionRate,
+              completed: computed.completed,
+              eligible: computed.eligible,
+            };
+      case "streak":
+        return { kind: "streak", current: computed.currentStreak, longest: computed.longestStreak };
+      case "heatmap":
+        return {
+          kind: "heatmap",
+          periodLabel: "Últimos 28 días",
+          cells: computed.heatmapDays.map((d) => ({ pct: d.pct, missed: d.isMissed })),
+          completionRate: computed.completionRate,
+        };
+      case "records":
+        return {
+          kind: "records",
+          items: [
+            { label: "Mejor racha", value: `${computed.longestStreak} ${computed.longestStreak === 1 ? "día" : "días"}` },
+            { label: "Logros", value: `${achievementSummary.unlockedCount}/${achievementSummary.totalCount}` },
+            { label: "Experiencia", value: `${achievementSummary.totalPoints.toLocaleString("es-MX")} XP` },
+            { label: "Mejor día", value: `${Math.max(0, ...computed.series)}%` },
+          ],
+        };
+      default:
+        return null;
+    }
+  })();
+  const closeShare = () => {
+    setShareKind(null);
+    if (searchParams.get("compartir")) setSearchParams({}, { replace: true });
+  };
+
   return (
     <div className="analytics">
       <div className="toolbar">
@@ -427,6 +487,21 @@ export function AnalyticsPage() {
         </label>
         <span className="period-label">{computed.periodLabel}</span>
       </div>
+
+      <section className="analytics-share" aria-label="Compartir tarjeta">
+        <button type="button" className="button secondary" onClick={() => setShareKind("period")}>
+          Compartir {period === "Semana" ? "mi semana" : "mi mes"}
+        </button>
+        <button type="button" className="button secondary" onClick={() => setShareKind("streak")}>
+          Compartir mi racha
+        </button>
+        <button type="button" className="button secondary" onClick={() => setShareKind("heatmap")}>
+          Compartir mi constancia
+        </button>
+        <button type="button" className="button secondary" onClick={() => setShareKind("records")}>
+          Compartir mis récords
+        </button>
+      </section>
 
       <section className="stats-grid analytics-kpis">
         <div className="card metric">
@@ -637,6 +712,7 @@ export function AnalyticsPage() {
           </section>
         </div>
       </div>
+      <ShareSheet card={shareCard} open={shareCard !== null} onClose={closeShare} />
     </div>
   );
 }

@@ -126,3 +126,22 @@
     outline-offset: 1px;
   }
 }
+
+/* Accesos para compartir tarjetas. */
+.analytics .analytics-share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qc-space-2);
+  margin-block: var(--qc-space-3);
+}
+@media (max-width: 800px) {
+  .analytics .analytics-share {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .analytics .analytics-share .button {
+    min-height: 48px;
+    justify-content: center;
+    text-align: center;
+  }
+}

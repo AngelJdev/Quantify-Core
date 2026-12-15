@@ -40,12 +40,11 @@ test.describe("móvil 390 px", () => {
     await expect(nav(page)).not.toHaveAttribute("data-fluid-nav", "ready");
   });
 
-  test("el ＋ abre la hoja con tres acciones y sin Compartir tarjeta", async ({ page }) => {
+  test("el ＋ abre la hoja con cuatro acciones", async ({ page }) => {
     await page.goto("/hoy");
     await add(page).click();
     await expect(sheet(page)).toBeVisible();
-    await expect(sheet(page).getByRole("link")).toHaveText([/Registrar avance/, /Nuevo hábito/, /Asistente IA/]);
-    await expect(sheet(page).getByText(/compartir/i)).toHaveCount(0);
+    await expect(sheet(page).getByRole("link")).toHaveText([/Registrar avance/, /Nuevo hábito/, /Asistente IA/, /Compartir tarjeta/]);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.keyboard.press("Escape");
     await expect(sheet(page)).toHaveCount(0);

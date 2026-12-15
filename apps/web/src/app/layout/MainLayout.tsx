@@ -48,6 +48,7 @@ const quickActions: [string, string, string, IconName][] = [
   ["/check-ins", "Registrar avance", "Anota el progreso de hoy en uno de tus hábitos.", "confirmado"],
   ["/nuevo", "Nuevo hábito", "Define meta, frecuencia y recordatorio.", "crear"],
   ["/sugerencias", "Asistente IA", "Recibe ideas de rutinas pensadas para ti.", "sugerencias"],
+  ["/analisis?compartir=1", "Compartir tarjeta", "Genera una imagen de tu semana para compartir.", "analisis"],
 ];
 
 const shortcuts: [string, string, IconName][] = [

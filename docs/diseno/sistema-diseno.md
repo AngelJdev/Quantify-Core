@@ -163,3 +163,22 @@ Un componente se incorpora con descripción, variantes, estados, permisos, ejemp
 Pendientes: biblioteca de componentes, tipografía, radios, escalas finales, iconografía, temas aprobados, breakpoints y proceso de revisión visual. Registrar la decisión y la evidencia en [arquitectura](../arquitectura/decisiones-pendientes.md).
 
 [Índice de diseño](README.md) · [Recorridos](recorridos.md) · [Recursos gráficos](../../assets/images/README.md)
+
+### Tarjetas para compartir (Fase 5 y 6)
+
+Quantify genera imágenes PNG de logros y estadísticas directamente en el dispositivo, con Canvas 2D, sin dependencias nuevas y sin enviar datos a ningún servicio externo.
+
+**Arquitectura** (`apps/web/src/features/share/`):
+
+- `cardModel.ts`: tipos de tarjeta (medalla, racha, semana, mes, constancia, récords), formatos (1080×1920, 1080×1080, 1080×1350), texto anónimo para compartir y nombre de archivo.
+- `renderCard.ts`: dibujo puro sobre un canvas, con paletas clara y oscura y ajuste de textos largos (`fitLines`) para evitar recortes.
+- `shareFile.ts`: Web Share API con archivos (verifica `navigator.canShare`), descarga como alternativa y manejo de cancelación.
+- `ShareSheet.tsx`: hoja inferior con vista previa, selector de formato y estilo, y botones Compartir, Descargar imagen y Copiar texto, con estados de generación, éxito y error y bloqueo de pulsaciones dobles.
+
+**Puntos de entrada**: detalle de un logro desbloqueado (Logros), sección «Compartir» en Progreso y la acción «Compartir tarjeta» del botón ＋.
+
+**Privacidad**: la tarjeta es anónima por omisión. No incluye correo, nombre, identificadores internos ni datos sociales. Las tarjetas de semana y mes tienen la opción «Mostrar solo porcentajes». Nada se publica automáticamente; la persona decide si comparte o descarga.
+
+**Limitaciones**: compartir archivos requiere HTTPS y un navegador compatible; si no, se descarga la imagen. No hay integración directa con Instagram ni WhatsApp: se usa el menú nativo del sistema. No se implementó la tarjeta de «desafíos completados» porque no hay datos reales de desafíos terminados disponibles en el cliente. Los ejemplos exportados se guardan localmente en `apps/web/qa/fase-5-tarjetas/` (sin versionar).
+
+**Verificación en dispositivo (pendiente)**: en iPhone y Android, abrir una tarjeta, pulsar Compartir y confirmar que aparece el menú nativo con la imagen; cancelar el menú sin error; descargar y revisar la imagen en la galería.
