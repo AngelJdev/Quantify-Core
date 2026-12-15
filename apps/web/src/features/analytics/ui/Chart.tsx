@@ -9,6 +9,7 @@ export function Chart({
   dates,
   todayIndex,
   detailsByDay,
+  missedByDay,
 }: {
   expanded?: boolean;
   values?: number[];
@@ -16,6 +17,7 @@ export function Chart({
   dates?: string[];
   todayIndex?: number;
   detailsByDay?: string[];
+  missedByDay?: boolean[];
 }) {
   const [hovered, setHovered] = useState<number | null>(null);
   const [chartType, setChartType] = useState<"bars" | "area">("bars");
@@ -105,8 +107,10 @@ export function Chart({
             {safeValues.map((value, i) => {
               const clamped = Math.min(100, Math.max(0, Math.round(value)));
               const isToday = todayIndex === i;
-              const barTier =
-                clamped >= 100
+              const isMissed = Boolean(missedByDay?.[i]) && clamped === 0;
+              const barTier = isMissed
+                ? "tier-missed"
+                : clamped >= 100
                   ? "tier-complete"
                   : clamped >= 50
                     ? "tier-mid"
@@ -124,11 +128,11 @@ export function Chart({
                     <span
                       className={`qc-bar-fill ${barTier}`}
                       style={{
-                        height: `${clamped > 0 ? Math.max(clamped, 6) : 5}%`,
+                        height: `${clamped > 0 ? Math.max(clamped, 6) : isMissed ? 14 : 5}%`,
                         animationDelay: `${i * 55}ms`,
                       }}
                     >
-                      <i>{clamped}%</i>
+                      <i>{isMissed ? "0% ×" : `${clamped}%`}</i>
                     </span>
                   </div>
                   <small className={isToday ? "today-pill" : ""}>
