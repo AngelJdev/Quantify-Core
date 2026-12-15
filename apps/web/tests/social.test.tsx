@@ -102,7 +102,9 @@ describe("Red social de amigos, retos y personalización", () => {
       name: /Perfil de Sofía Ramírez/i,
     });
     expect(within(dialog).getByText("Hábitos compartidos")).toBeInTheDocument();
-    expect(within(dialog).getByText("Lectura enfocada")).toBeInTheDocument();
+    expect(within(dialog).getByText("Publicaciones en el muro")).toBeInTheDocument();
+    expect(within(dialog).getByText(/Logros y medallas/i)).toBeInTheDocument();
+    expect(within(dialog).getAllByText("Lectura enfocada").length).toBeGreaterThanOrEqual(2);
     fireEvent.click(within(dialog).getByRole("button", { name: "Cerrar" }));
 
     // Cambiar a Ranking y retos y crear un reto nuevo
