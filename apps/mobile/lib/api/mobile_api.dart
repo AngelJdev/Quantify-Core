@@ -812,6 +812,7 @@ class ApiSocialProfileCard {
     required this.bannerPreset,
     this.bannerCustomUrl,
     required this.showcaseBadges,
+    this.unlockedBadges = const [],
     required this.level,
     required this.xp,
     required this.achievementsCount,
@@ -819,6 +820,7 @@ class ApiSocialProfileCard {
     this.relation,
     this.friendshipId,
     this.sharedHabits = const [],
+    this.recentPosts = const [],
   });
 
   factory ApiSocialProfileCard.fromJson(Map<String, dynamic> json) {
@@ -848,7 +850,19 @@ class ApiSocialProfileCard {
         bestStreak is! num) {
       throw const MobileApiException(kind: 'response');
     }
+    final showcase = rawBadges
+        .whereType<Map<String, dynamic>>()
+        .map(ApiSocialBadge.fromJson)
+        .toList(growable: false);
+    final rawUnlocked = json['unlockedBadges'];
+    final unlocked = rawUnlocked is List
+        ? rawUnlocked
+              .whereType<Map<String, dynamic>>()
+              .map(ApiSocialBadge.fromJson)
+              .toList(growable: false)
+        : showcase;
     final rawShared = json['sharedHabits'];
+    final rawRecentPosts = json['recentPosts'];
     return ApiSocialProfileCard(
       id: id,
       friendCode: friendCode,
@@ -859,10 +873,8 @@ class ApiSocialProfileCard {
       avatarDataUrl: json['avatarDataUrl'] as String?,
       bannerPreset: bannerPreset,
       bannerCustomUrl: json['bannerCustomUrl'] as String?,
-      showcaseBadges: rawBadges
-          .whereType<Map<String, dynamic>>()
-          .map(ApiSocialBadge.fromJson)
-          .toList(growable: false),
+      showcaseBadges: showcase,
+      unlockedBadges: unlocked,
       level: level.toInt(),
       xp: xp.toInt(),
       achievementsCount: achievementsCount.toInt(),
@@ -873,6 +885,12 @@ class ApiSocialProfileCard {
           ? rawShared
                 .whereType<Map<String, dynamic>>()
                 .map(ApiSocialSharedHabit.fromJson)
+                .toList(growable: false)
+          : const [],
+      recentPosts: rawRecentPosts is List
+          ? rawRecentPosts
+                .whereType<Map<String, dynamic>>()
+                .map(ApiSocialFeedPost.fromJson)
                 .toList(growable: false)
           : const [],
     );
@@ -888,6 +906,7 @@ class ApiSocialProfileCard {
   final String bannerPreset;
   final String? bannerCustomUrl;
   final List<ApiSocialBadge> showcaseBadges;
+  final List<ApiSocialBadge> unlockedBadges;
   final int level;
   final int xp;
   final int achievementsCount;
@@ -895,6 +914,7 @@ class ApiSocialProfileCard {
   final String? relation;
   final String? friendshipId;
   final List<ApiSocialSharedHabit> sharedHabits;
+  final List<ApiSocialFeedPost> recentPosts;
 }
 
 @immutable
@@ -1302,6 +1322,7 @@ class ApiSocialNudge {
     required this.id,
     required this.senderId,
     required this.senderName,
+    this.senderAvatarDataUrl,
     required this.recipientId,
     required this.recipientName,
     this.challengeId,
@@ -1330,6 +1351,7 @@ class ApiSocialNudge {
       id: id,
       senderId: senderId,
       senderName: senderName,
+      senderAvatarDataUrl: json['senderAvatarDataUrl'] as String?,
       recipientId: recipientId,
       recipientName: recipientName,
       challengeId: json['challengeId'] as String?,
@@ -1341,6 +1363,7 @@ class ApiSocialNudge {
   final String id;
   final String senderId;
   final String senderName;
+  final String? senderAvatarDataUrl;
   final String recipientId;
   final String recipientName;
   final String? challengeId;
@@ -1959,12 +1982,16 @@ class MobileApiClient {
     bool clearAvatar = false,
     String? bannerPreset,
     List<ApiSocialBadge>? showcaseBadges,
+    List<ApiSocialBadge>? unlockedBadges,
     int? level,
     int? xp,
     int? achievementsCount,
     int? bestStreak,
   }) async {
     final serializedBadges = showcaseBadges
+        ?.map((b) => b.toJson())
+        .toList(growable: false);
+    final serializedUnlocked = unlockedBadges
         ?.map((b) => b.toJson())
         .toList(growable: false);
     final body = <String, Object?>{
@@ -1979,6 +2006,7 @@ class MobileApiClient {
         'avatarDataUrl': ?avatarDataUrl,
       'bannerPreset': ?bannerPreset,
       'showcaseBadges': ?serializedBadges,
+      'unlockedBadges': ?serializedUnlocked,
       'level': ?level,
       'xp': ?xp,
       'achievementsCount': ?achievementsCount,
@@ -2014,6 +2042,7 @@ class MobileApiClient {
   Future<({String id, String status, String? targetId})> sendFriendRequest({
     String? targetId,
     String? friendCode,
+    String? query,
   }) async {
     final json = await _requestJson(
       'POST',
@@ -2023,6 +2052,7 @@ class MobileApiClient {
           'targetId': targetId.trim(),
         if (friendCode != null && friendCode.trim().isNotEmpty)
           'friendCode': friendCode.trim().toUpperCase(),
+        if (query != null && query.trim().isNotEmpty) 'query': query.trim(),
       },
     );
     final id = json['id'];
@@ -2152,6 +2182,7 @@ class MobileApiClient {
     String body = '',
     String? habitName,
     String? metricLabel,
+    String? imageDataUrl,
   }) async {
     final json = await _requestJson(
       'POST',
@@ -2164,6 +2195,8 @@ class MobileApiClient {
           'habitName': habitName.trim(),
         if (metricLabel != null && metricLabel.trim().isNotEmpty)
           'metricLabel': metricLabel.trim(),
+        if (imageDataUrl != null && imageDataUrl.trim().isNotEmpty)
+          'imageDataUrl': imageDataUrl.trim(),
       },
     );
     return ApiSocialFeedPost.fromJson(json);

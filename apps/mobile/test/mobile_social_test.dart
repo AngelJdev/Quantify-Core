@@ -361,6 +361,8 @@ class _SocialFakeTransport implements MobileHttpTransport {
         'avatarDataUrl',
         'bannerPreset',
         'showcaseBadges',
+        'unlockedBadges',
+        'achievementsCount',
         'level',
         'xp',
         'bestStreak',
@@ -401,6 +403,10 @@ class _SocialFakeTransport implements MobileHttpTransport {
         ...friends.first,
         'relation': 'friend',
         'friendshipId': 'f-1',
+        'unlockedBadges': [
+          {'id': 'first-habit', 'title': 'Primer hábito', 'icon': 'habitos'},
+          {'id': 'streak-7', 'title': 'Semana imparable', 'icon': 'tendencia'},
+        ],
         'sharedHabits': [
           {
             'id': 'h-friend-1',
@@ -411,6 +417,9 @@ class _SocialFakeTransport implements MobileHttpTransport {
             'valueToday': 5,
             'currentStreak': 8,
           },
+        ],
+        'recentPosts': [
+          feed.first,
         ],
       });
     }
@@ -716,12 +725,32 @@ void main() {
       await tester.tap(find.text('Ver perfil').first);
       await tester.pumpAndSettle();
       expect(find.text('Correr 5 km'), findsOneWidget);
+      final friendScrollable = find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .last;
+      await tester.scrollUntilVisible(
+        find.text('Enviar ánimo'),
+        160,
+        scrollable: friendScrollable,
+      );
+      final nudgeBtnDy = tester.getCenter(find.text('Enviar ánimo')).dy;
+      if (nudgeBtnDy > 680 || nudgeBtnDy < 140) {
+        await tester.drag(friendScrollable, Offset(0, 420 - nudgeBtnDy));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.text('Enviar ánimo'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Enviar'));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byTooltip('Volver'),
+        -200,
+        scrollable: friendScrollable,
+      );
       await tester.tap(find.byTooltip('Volver'));
       await tester.pumpAndSettle();
 
@@ -821,4 +850,137 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     session.dispose();
   });
+
+  testWidgets(
+    'red social completa: conexión por correo, medallas y muro de amigo, privacidad en Hoy y 320px',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 844);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      final session = MobileSession(
+        config: const MobileIdentityConfig(
+          issuer: 'https://identity.example/realms/quantify',
+        ),
+        appAuth: _SocialFakeAuth(
+          name: 'Alicia Google',
+          email: 'alicia@example.com',
+          picture: 'https://lh3.googleusercontent.com/a/avatar=s96-c',
+          provider: 'google',
+        ),
+      );
+      addTearDown(session.dispose);
+      final transport = _SocialFakeTransport();
+      transport.habits.add({
+        'id': 'hab-quick-1',
+        'name': 'Meditar 10 min',
+        'targetValue': 10,
+        'unit': 'min',
+        'schedule': {
+          'weekdays': [1, 2, 3, 4, 5, 6, 7],
+          'effectiveFrom': '2026-12-01',
+        },
+        'timeZone': 'America/Mexico_City',
+        'status': 'active',
+        'version': 1,
+        'createdAt': '2026-12-01T10:00:00Z',
+        'updatedAt': '2026-12-01T10:00:00Z',
+      });
+      transport.nudges.add({
+        'id': 'nudge-in-1',
+        'senderId': '22222222-2222-4222-8222-222222222222',
+        'senderName': 'Carlos Vega',
+        'senderAvatarDataUrl': null,
+        'recipientId': '11111111-1111-4111-8111-111111111111',
+        'recipientName': 'Alicia Google',
+        'challengeId': null,
+        'message': '¡A darle hoy!',
+        'createdAt': '2026-12-14T18:00:00.000Z',
+      });
+
+      await tester.pumpWidget(
+        MobilePrototypeApp(
+          session: session,
+          apiConfig: const MobileApiConfig(
+            baseUrl: 'https://api.quantify.example/api/v1',
+          ),
+          httpTransport: transport,
+          clock: () => DateTime.utc(2026, 12, 14, 18, 0),
+        ),
+      );
+      await session.signIn(idpHint: 'google');
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      Future<void> scrollToCenter(Finder target, {double delta = 160}) async {
+        final scrollable = find
+            .byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            )
+            .last;
+        if (target.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(target, delta, scrollable: scrollable);
+        }
+        await Scrollable.ensureVisible(
+          tester.element(target.first),
+          alignment: 0.5,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      // One-tap habit privacy toggle directly on TodayPage HabitTile.
+      final privacyBtn = find.byTooltip('Privacidad social del hábito');
+      await scrollToCenter(privacyBtn);
+      await tester.tap(privacyBtn);
+      await tester.pumpAndSettle();
+      expect(transport.sharedHabitIds, contains('hab-quick-1'));
+
+      // Navigate to Amigos at 320px / 200% text scale and dismiss nudge banner.
+      await tester.tap(find.text('Amigos'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await scrollToCenter(find.text('¡A darle hoy!'));
+      expect(find.text('¡A darle hoy!'), findsOneWidget);
+      await scrollToCenter(find.byTooltip('Ocultar aviso de ánimo'));
+      await tester.tap(find.byTooltip('Ocultar aviso de ánimo'));
+      await tester.pumpAndSettle();
+
+      // Connect by email address via 'query'.
+      await scrollToCenter(find.text('Amigos (1)'));
+      await tester.tap(find.text('Amigos (1)'));
+      await tester.pumpAndSettle();
+      await scrollToCenter(
+        find.widgetWithText(TextField, 'Código QC-XXXXXX o correo'),
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Código QC-XXXXXX o correo'),
+        'mario@example.com',
+      );
+      await scrollToCenter(find.text('Agregar'));
+      await tester.tap(find.text('Agregar'));
+      await tester.pumpAndSettle();
+      final emailReq = transport.calls.lastWhere(
+        (c) => c.method == 'POST' && c.uri.path == '/api/v1/social/friends/requests',
+      );
+      expect(emailReq.body?['query'], 'mario@example.com');
+
+      // Open friend profile and verify unlockedBadges + recentPosts.
+      await scrollToCenter(find.text('Ver perfil').first);
+      await tester.tap(find.text('Ver perfil').first);
+      await tester.pumpAndSettle();
+      await scrollToCenter(find.text('COLECCIÓN DE MEDALLAS (2)'));
+      expect(find.text('COLECCIÓN DE MEDALLAS (2)'), findsOneWidget);
+      await scrollToCenter(find.text('PUBLICACIONES RECIENTES'));
+      expect(find.text('PUBLICACIONES RECIENTES'), findsOneWidget);
+      await scrollToCenter(find.text('8 días corriendo temprano'));
+      expect(find.text('8 días corriendo temprano'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      session.dispose();
+    },
+  );
 }

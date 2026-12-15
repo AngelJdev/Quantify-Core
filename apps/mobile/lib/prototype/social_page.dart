@@ -83,6 +83,62 @@ const List<({String key, String emoji, String label})> _reactionItems = [
   (key: 'muscle', emoji: '💪', label: 'Fuerza'),
 ];
 
+String _formatRelativeDate(String iso) {
+  final parsed = DateTime.tryParse(iso);
+  if (parsed == null) return 'Reciente';
+  final diff = DateTime.now().toUtc().difference(parsed.toUtc());
+  if (diff.inMinutes < 1) return 'Ahora mismo';
+  if (diff.inMinutes < 60) return 'Hace ${diff.inMinutes} min';
+  if (diff.inHours < 24) return 'Hace ${diff.inHours} h';
+  final d = parsed.toLocal();
+  final day = d.day.toString().padLeft(2, '0');
+  final month = d.month.toString().padLeft(2, '0');
+  return '$day/$month';
+}
+
+Uint8List? _decodeDataImageUri(String? raw) {
+  if (raw == null) return null;
+  final trimmed = raw.trim();
+  final comma = trimmed.indexOf(',');
+  if (!trimmed.startsWith('data:image/') || comma < 0) return null;
+  try {
+    return base64Decode(trimmed.substring(comma + 1));
+  } catch (_) {
+    return null;
+  }
+}
+
+BoxDecoration _socialBannerDecoration(
+  SocialBannerPreset banner, {
+  String? customBannerUrl,
+  BorderRadius borderRadius = const BorderRadius.vertical(
+    top: Radius.circular(MobileTokens.surfaceRadius),
+  ),
+}) {
+  final bytes = _decodeDataImageUri(customBannerUrl);
+  if (bytes != null) {
+    return BoxDecoration(
+      borderRadius: borderRadius,
+      image: DecorationImage(
+        image: MemoryImage(bytes),
+        fit: BoxFit.cover,
+        colorFilter: ColorFilter.mode(
+          Colors.black.withValues(alpha: 0.42),
+          BlendMode.darken,
+        ),
+      ),
+    );
+  }
+  return BoxDecoration(
+    borderRadius: borderRadius,
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: banner.colors,
+    ),
+  );
+}
+
 class SocialAvatar extends StatelessWidget {
   const SocialAvatar({
     super.key,
@@ -312,6 +368,20 @@ class _FriendsPageState extends State<FriendsPage> {
             ),
           )
         else ...[
+          if (model.activeNudgeAlert case final alert?) ...[
+            _ActiveNudgeBanner(
+              nudge: alert,
+              onDismiss: () => model.dismissNudge(alert.id),
+              onReply: () => _showNudgeDialog(
+                context,
+                model,
+                recipientId: alert.senderId,
+                recipientName: alert.senderName,
+                challengeId: alert.challengeId,
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           _MySocialCard(
             profile: overview.profile,
             providerLabel: model.connectedProviderLabel ?? 'Keycloak',
@@ -326,39 +396,29 @@ class _FriendsPageState extends State<FriendsPage> {
             _RecentNudgesCard(nudges: overview.nudges),
           ],
           const SizedBox(height: 20),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ChoiceChip(
-                label: const Text('Muro'),
-                selected: _section == _SocialSection.feed,
-                onSelected: (_) =>
-                    setState(() => _section = _SocialSection.feed),
+          LiquidSegmentedControl<_SocialSection>(
+            segments: [
+              (value: _SocialSection.feed, label: 'Muro', icon: null),
+              (
+                value: _SocialSection.friends,
+                label: incomingCount > 0 ? 'Amigos ($incomingCount)' : 'Amigos',
+                icon: null,
               ),
-              ChoiceChip(
-                label: Text(
-                  incomingCount > 0 ? 'Amigos ($incomingCount)' : 'Amigos',
-                ),
-                selected: _section == _SocialSection.friends,
-                onSelected: (_) =>
-                    setState(() => _section = _SocialSection.friends),
+              (
+                value: _SocialSection.challenges,
+                label: challengeInvites > 0
+                    ? 'Retos ($challengeInvites)'
+                    : 'Retos',
+                icon: null,
               ),
-              ChoiceChip(
-                label: Text(
-                  challengeInvites > 0 ? 'Retos ($challengeInvites)' : 'Retos',
-                ),
-                selected: _section == _SocialSection.challenges,
-                onSelected: (_) =>
-                    setState(() => _section = _SocialSection.challenges),
-              ),
-              ChoiceChip(
-                label: const Text('Ranking'),
-                selected: _section == _SocialSection.leaderboard,
-                onSelected: (_) =>
-                    setState(() => _section = _SocialSection.leaderboard),
+              (
+                value: _SocialSection.leaderboard,
+                label: 'Ranking',
+                icon: null,
               ),
             ],
+            selected: _section,
+            onChanged: (value) => setState(() => _section = value),
           ),
           const SizedBox(height: 20),
           switch (_section) {
@@ -409,15 +469,9 @@ class _MySocialCard extends StatelessWidget {
         children: [
           Container(
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(MobileTokens.surfaceRadius),
-              ),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: banner.colors,
-              ),
+            decoration: _socialBannerDecoration(
+              banner,
+              customBannerUrl: profile.bannerCustomUrl,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -514,14 +568,27 @@ class _MySocialCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Wrap(
-                  spacing: 12,
+                  spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _MiniMetric(label: 'Nivel', value: '${profile.level}'),
-                    _MiniMetric(label: 'XP', value: '${profile.xp}'),
-                    _MiniMetric(
-                      label: 'Mejor racha',
-                      value: '${profile.bestStreak} d',
+                    LiquidPillBadge(
+                      label: 'Nivel ${profile.level}',
+                      icon: Icons.bolt_rounded,
+                      tint: banner.accent,
+                    ),
+                    LiquidPillBadge(
+                      label: '${profile.xp} XP',
+                      icon: Icons.auto_awesome_rounded,
+                    ),
+                    LiquidPillBadge(
+                      label: 'Racha ${profile.bestStreak} d',
+                      icon: Icons.local_fire_department_rounded,
+                      tint: MobileTokens.amber,
+                    ),
+                    LiquidPillBadge(
+                      label: '${profile.achievementsCount} logros',
+                      icon: Icons.emoji_events_outlined,
+                      tint: MobileTokens.emerald,
                     ),
                   ],
                 ),
@@ -532,9 +599,10 @@ class _MySocialCard extends StatelessWidget {
                     runSpacing: 6,
                     children: [
                       for (final badge in profile.showcaseBadges)
-                        Chip(
-                          avatar: const Icon(Icons.verified_rounded, size: 16),
-                          label: Text(badge.title),
+                        LiquidPillBadge(
+                          label: badge.title,
+                          icon: Icons.verified_rounded,
+                          tint: banner.accent,
                         ),
                     ],
                   ),
@@ -582,20 +650,63 @@ class _MySocialCard extends StatelessWidget {
   }
 }
 
-class _MiniMetric extends StatelessWidget {
-  const _MiniMetric({required this.label, required this.value});
-  final String label;
-  final String value;
+class _ActiveNudgeBanner extends StatelessWidget {
+  const _ActiveNudgeBanner({
+    required this.nudge,
+    required this.onDismiss,
+    required this.onReply,
+  });
+
+  final ApiSocialNudge nudge;
+  final VoidCallback onDismiss;
+  final VoidCallback onReply;
+
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-    decoration: BoxDecoration(
-      color: context.color('icon').withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: Text(
-      '$label: $value',
-      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+  Widget build(BuildContext context) => LiquidSurface(
+    tint: MobileTokens.amber,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            SocialAvatar(
+              name: nudge.senderName,
+              avatarUrl: nudge.senderAvatarDataUrl,
+              size: 36,
+              accent: MobileTokens.amber,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Eyebrow('Ánimo recibido'),
+                  Text(
+                    '${nudge.senderName} · ${_formatRelativeDate(nudge.createdAt)}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              onPressed: onDismiss,
+              tooltip: 'Ocultar aviso de ánimo',
+              icon: const Icon(Icons.close_rounded, size: 18),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(nudge.message, style: const TextStyle(height: 1.45)),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: onReply,
+          icon: const Icon(Icons.bolt_rounded, size: 16),
+          label: const Text('Devolver ánimo'),
+        ),
+      ],
     ),
   );
 }
@@ -613,20 +724,33 @@ class _RecentNudgesCard extends StatelessWidget {
         const SizedBox(height: 10),
         for (final nudge in nudges.take(3))
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: 10),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  Icons.bolt_rounded,
-                  size: 18,
-                  color: context.color('icon'),
+                SocialAvatar(
+                  name: nudge.senderName,
+                  avatarUrl: nudge.senderAvatarDataUrl,
+                  size: 30,
+                  accent: MobileTokens.amber,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    '${nudge.senderName}: ${nudge.message}',
-                    style: const TextStyle(height: 1.45),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${nudge.senderName}: ${nudge.message}',
+                        style: const TextStyle(height: 1.4),
+                      ),
+                      Text(
+                        _formatRelativeDate(nudge.createdAt),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: context.color('muted'),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -705,34 +829,46 @@ class _FeedPostCardState extends State<_FeedPostCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              SocialAvatar(
-                name: post.authorName,
-                avatarUrl: post.authorAvatarDataUrl,
-                size: 38,
-                accent: banner.accent,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      post.authorName,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    Text(
-                      'Nivel ${post.authorLevel} · ${_kindLabel(post.kind)}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: context.color('muted'),
-                      ),
-                    ),
-                  ],
+          InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => showPrototypePage(
+              context,
+              FriendProfilePage(userId: post.authorId),
+            ),
+            child: Row(
+              children: [
+                SocialAvatar(
+                  name: post.authorName,
+                  avatarUrl: post.authorAvatarDataUrl,
+                  size: 38,
+                  accent: banner.accent,
                 ),
-              ),
-            ],
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        post.authorName,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        'Nivel ${post.authorLevel} · ${_kindLabel(post.kind)} · ${_formatRelativeDate(post.createdAt)}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: context.color('muted'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: context.color('muted'),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           Text(
@@ -743,6 +879,10 @@ class _FeedPostCardState extends State<_FeedPostCard> {
             const SizedBox(height: 6),
             Text(post.body, style: const TextStyle(height: 1.5)),
           ],
+          if (post.imageDataUrl != null && post.imageDataUrl!.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _SocialPostImage(rawUrl: post.imageDataUrl!),
+          ],
           if (post.habitName != null || post.metricLabel != null) ...[
             const SizedBox(height: 10),
             Wrap(
@@ -750,9 +890,16 @@ class _FeedPostCardState extends State<_FeedPostCard> {
               runSpacing: 6,
               children: [
                 if (post.habitName != null)
-                  Chip(label: Text(post.habitName!)),
+                  LiquidPillBadge(
+                    label: post.habitName!,
+                    icon: Icons.check_circle_outline_rounded,
+                  ),
                 if (post.metricLabel != null)
-                  Chip(label: Text(post.metricLabel!)),
+                  LiquidPillBadge(
+                    label: post.metricLabel!,
+                    icon: Icons.trending_up_rounded,
+                    tint: banner.accent,
+                  ),
               ],
             ),
           ],
@@ -778,10 +925,35 @@ class _FeedPostCardState extends State<_FeedPostCard> {
             const SizedBox(height: 8),
             for (final comment in post.comments)
               Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Text(
-                  '${comment.authorName}: ${comment.body}',
-                  style: const TextStyle(fontSize: 13, height: 1.4),
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SocialAvatar(
+                      name: comment.authorName,
+                      avatarUrl: comment.authorAvatarDataUrl,
+                      size: 24,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${comment.authorName}: ${comment.body}',
+                            style: const TextStyle(fontSize: 13, height: 1.4),
+                          ),
+                          Text(
+                            _formatRelativeDate(comment.createdAt),
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: context.color('muted'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
           ],
@@ -822,8 +994,44 @@ class _FeedPostCardState extends State<_FeedPostCard> {
   }
 }
 
+class _SocialPostImage extends StatelessWidget {
+  const _SocialPostImage({required this.rawUrl});
+  final String rawUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = _decodeDataImageUri(rawUrl);
+    Widget? image;
+    if (bytes != null) {
+      image = Image.memory(bytes, fit: BoxFit.cover, height: 180, width: double.infinity);
+    } else if (rawUrl.startsWith('https://') && !MobileSession.isTestBinding) {
+      image = Image.network(
+        rawUrl,
+        fit: BoxFit.cover,
+        height: 180,
+        width: double.infinity,
+        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      );
+    }
+    if (image == null) return const SizedBox.shrink();
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: image,
+    );
+  }
+}
+
 class PublishPostPage extends StatefulWidget {
-  const PublishPostPage({super.key});
+  const PublishPostPage({
+    super.key,
+    this.initialHabitName,
+    this.initialTitle,
+    this.initialMetric,
+  });
+
+  final String? initialHabitName;
+  final String? initialTitle;
+  final String? initialMetric;
 
   @override
   State<PublishPostPage> createState() => _PublishPostPageState();
@@ -831,11 +1039,11 @@ class PublishPostPage extends StatefulWidget {
 
 class _PublishPostPageState extends State<PublishPostPage> {
   final _form = GlobalKey<FormState>();
-  final _title = TextEditingController();
+  late final _title = TextEditingController(text: widget.initialTitle ?? '');
   final _body = TextEditingController();
-  final _metric = TextEditingController();
+  late final _metric = TextEditingController(text: widget.initialMetric ?? '');
   String _kind = 'checkin';
-  String? _selectedHabitName;
+  late String? _selectedHabitName = widget.initialHabitName;
 
   @override
   void dispose() {
@@ -898,8 +1106,34 @@ class _PublishPostPageState extends State<PublishPostPage> {
               ),
               if (activeHabits.isNotEmpty) ...[
                 const SizedBox(height: 12),
+                const Eyebrow('Autocompletar desde hábito'),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final h in activeHabits.take(4))
+                      ActionChip(
+                        avatar: Icon(h.icon, size: 15),
+                        label: Text(h.name),
+                        onPressed: () {
+                          setState(() {
+                            _selectedHabitName = h.name;
+                            _title.text = h.progress >= 1
+                                ? 'Completé ${h.name} hoy'
+                                : 'Avance en ${h.name}';
+                            _metric.text =
+                                '${amount(h.value)}/${amount(h.target)} ${h.unit}';
+                          });
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 DropdownButtonFormField<String?>(
-                  initialValue: _selectedHabitName,
+                  initialValue: activeHabits.any((h) => h.name == _selectedHabitName)
+                      ? _selectedHabitName
+                      : null,
                   decoration: const InputDecoration(
                     labelText: 'Hábito relacionado (opcional)',
                   ),
@@ -982,6 +1216,49 @@ class _FriendsSectionState extends State<_FriendsSection> {
   Widget build(BuildContext context) {
     final model = widget.model;
     final overview = widget.overview;
+    final narrow =
+        MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(14) > 20;
+    final codeField = TextField(
+      controller: _codeController,
+      decoration: const InputDecoration(
+        labelText: 'Código QC-XXXXXX o correo',
+      ),
+    );
+    final codeButton = FilledButton(
+      onPressed: model.socialBusy
+          ? null
+          : () async {
+              final code = _codeController.text.trim();
+              if (code.isEmpty) return;
+              final messenger = ScaffoldMessenger.of(context);
+              final ok = await model.sendFriendRequestByCodeOrId(
+                friendCode: code,
+              );
+              if (ok && mounted) {
+                _codeController.clear();
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text('Solicitud enviada.'),
+                  ),
+                );
+              }
+            },
+      child: const Text('Agregar'),
+    );
+    final searchField = TextField(
+      controller: _searchController,
+      decoration: const InputDecoration(
+        labelText: 'Buscar por nombre, correo o código',
+      ),
+    );
+    final searchButton = OutlinedButton(
+      onPressed: model.socialSearching
+          ? null
+          : () => model.searchUsers(_searchController.text),
+      child: const Text('Buscar'),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -994,61 +1271,31 @@ class _FriendsSectionState extends State<_FriendsSection> {
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _codeController,
-                      textCapitalization: TextCapitalization.characters,
-                      decoration: const InputDecoration(
-                        labelText: 'Código QC-XXXXXX',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    onPressed: model.socialBusy
-                        ? null
-                        : () async {
-                            final code = _codeController.text.trim();
-                            if (code.isEmpty) return;
-                            final messenger = ScaffoldMessenger.of(context);
-                            final ok = await model.sendFriendRequestByCodeOrId(
-                              friendCode: code,
-                            );
-                            if (ok && mounted) {
-                              _codeController.clear();
-                              messenger.showSnackBar(
-                                const SnackBar(
-                                  content: Text('Solicitud enviada.'),
-                                ),
-                              );
-                            }
-                          },
-                    child: const Text('Agregar'),
-                  ),
-                ],
-              ),
+              if (narrow) ...[
+                codeField,
+                const SizedBox(height: 8),
+                SizedBox(width: double.infinity, child: codeButton),
+              ] else
+                Row(
+                  children: [
+                    Expanded(child: codeField),
+                    const SizedBox(width: 8),
+                    codeButton,
+                  ],
+                ),
               const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _searchController,
-                      decoration: const InputDecoration(
-                        labelText: 'Buscar por nombre, correo o código',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton(
-                    onPressed: model.socialSearching
-                        ? null
-                        : () => model.searchUsers(_searchController.text),
-                    child: const Text('Buscar'),
-                  ),
-                ],
-              ),
+              if (narrow) ...[
+                searchField,
+                const SizedBox(height: 8),
+                SizedBox(width: double.infinity, child: searchButton),
+              ] else
+                Row(
+                  children: [
+                    Expanded(child: searchField),
+                    const SizedBox(width: 8),
+                    searchButton,
+                  ],
+                ),
               if (model.socialSearching)
                 const Padding(
                   padding: EdgeInsets.only(top: 12),
@@ -1057,36 +1304,78 @@ class _FriendsSectionState extends State<_FriendsSection> {
               if (model.socialSearchResults.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 for (final user in model.socialSearchResults)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: SocialAvatar(
-                      name: user.displayName,
-                      avatarUrl: user.avatarDataUrl,
-                      size: 38,
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => showPrototypePage(
+                        context,
+                        FriendProfilePage(
+                          userId: user.id,
+                          initialCard: user,
+                        ),
+                      ),
+                      child: Wrap(
+                        spacing: 10,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SocialAvatar(
+                                name: user.displayName,
+                                avatarUrl: user.avatarDataUrl,
+                                size: 38,
+                              ),
+                              const SizedBox(width: 10),
+                              Flexible(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      user.displayName,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${user.friendCode} · Nivel ${user.level}',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: context.color('muted'),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          switch (user.relation) {
+                            'friend' => const Text('Amigo'),
+                            'outgoing' => const Text('Enviada'),
+                            'incoming' => FilledButton(
+                              onPressed:
+                                  model.socialBusy || user.friendshipId == null
+                                  ? null
+                                  : () => model.respondToFriendRequest(
+                                      user.friendshipId!,
+                                      'accept',
+                                    ),
+                              child: const Text('Aceptar'),
+                            ),
+                            _ => OutlinedButton(
+                              onPressed: model.socialBusy
+                                  ? null
+                                  : () => model.sendFriendRequestByCodeOrId(
+                                      targetId: user.id,
+                                    ),
+                              child: const Text('Conectar'),
+                            ),
+                          },
+                        ],
+                      ),
                     ),
-                    title: Text(user.displayName),
-                    subtitle: Text('${user.friendCode} · Nivel ${user.level}'),
-                    trailing: switch (user.relation) {
-                      'friend' => const Text('Amigo'),
-                      'outgoing' => const Text('Enviada'),
-                      'incoming' => FilledButton(
-                        onPressed: model.socialBusy || user.friendshipId == null
-                            ? null
-                            : () => model.respondToFriendRequest(
-                                user.friendshipId!,
-                                'accept',
-                              ),
-                        child: const Text('Aceptar'),
-                      ),
-                      _ => OutlinedButton(
-                        onPressed: model.socialBusy
-                            ? null
-                            : () => model.sendFriendRequestByCodeOrId(
-                                targetId: user.id,
-                              ),
-                        child: const Text('Conectar'),
-                      ),
-                    },
                   ),
               ],
             ],
@@ -1165,18 +1454,41 @@ class _FriendsSectionState extends State<_FriendsSection> {
                 const Eyebrow('Solicitudes enviadas'),
                 const SizedBox(height: 8),
                 for (final req in overview.outgoingRequests)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(req.user.displayName),
-                    subtitle: Text(req.user.friendCode),
-                    trailing: TextButton(
-                      onPressed: model.socialBusy
-                          ? null
-                          : () => model.respondToFriendRequest(
-                              req.id,
-                              'cancel',
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              req.user.displayName,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                      child: const Text('Cancelar'),
+                            Text(
+                              req.user.friendCode,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: context.color('muted'),
+                              ),
+                            ),
+                          ],
+                        ),
+                        TextButton(
+                          onPressed: model.socialBusy
+                              ? null
+                              : () => model.respondToFriendRequest(
+                                  req.id,
+                                  'cancel',
+                                ),
+                          child: const Text('Cancelar'),
+                        ),
+                      ],
                     ),
                   ),
               ],
@@ -1343,35 +1655,42 @@ class _ChallengesSection extends StatelessWidget {
                 for (final p in challenge.participants)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                '${p.displayName} (${p.status == 'accepted' ? 'En curso' : p.status == 'invited' ? 'Invitado' : 'Declinó'})',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => showPrototypePage(
+                        context,
+                        FriendProfilePage(userId: p.profileId),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${p.displayName} (${p.status == 'accepted' ? 'En curso' : p.status == 'invited' ? 'Invitado' : 'Declinó'})',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
                                 ),
                               ),
-                            ),
-                            Text(
-                              '${p.completedDays}/${challenge.durationDays} d · ${p.progressPct}%',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: context.color('muted'),
+                              Text(
+                                '${p.completedDays}/${challenge.durationDays} d · ${p.progressPct}%',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: context.color('muted'),
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        LinearProgressIndicator(
-                          value: (p.progressPct / 100).clamp(0.0, 1.0),
-                          minHeight: 6,
-                        ),
-                      ],
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          LinearProgressIndicator(
+                            value: (p.progressPct / 100).clamp(0.0, 1.0),
+                            minHeight: 6,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 const SizedBox(height: 6),
@@ -1439,55 +1758,62 @@ class _LeaderboardSection extends StatelessWidget {
           for (final entry in entries)
             Padding(
               padding: const EdgeInsets.only(bottom: 14),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 34,
-                    child: Text(
-                      '#${entry.rank}',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                        color: entry.rank == 1
-                            ? MobileTokens.laserBlue
-                            : context.color('icon'),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => showPrototypePage(
+                  context,
+                  FriendProfilePage(userId: entry.profileId),
+                ),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 34,
+                      child: Text(
+                        '#${entry.rank}',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                          color: entry.rank == 1
+                              ? MobileTokens.laserBlue
+                              : context.color('icon'),
+                        ),
                       ),
                     ),
-                  ),
-                  SocialAvatar(
-                    name: entry.displayName,
-                    avatarUrl: entry.avatarDataUrl,
-                    size: 38,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          entry.isSelf
-                              ? '${entry.displayName} (Tú)'
-                              : entry.displayName,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        Text(
-                          'Nivel ${entry.level} · Racha ${entry.bestStreak}d · ${entry.challengesCompleted} retos',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: context.color('muted'),
+                    SocialAvatar(
+                      name: entry.displayName,
+                      avatarUrl: entry.avatarDataUrl,
+                      size: 38,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            entry.isSelf
+                                ? '${entry.displayName} (Tú)'
+                                : entry.displayName,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
-                        ),
-                      ],
+                          Text(
+                            'Nivel ${entry.level} · Racha ${entry.bestStreak}d · ${entry.challengesCompleted} retos',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: context.color('muted'),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  Text(
-                    '${entry.score} pts',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
+                    Text(
+                      '${entry.score} pts',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
       ],
@@ -1565,11 +1891,9 @@ class _FriendProfilePageState extends State<FriendProfilePage> {
             children: [
               Container(
                 padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(MobileTokens.surfaceRadius),
-                  ),
-                  gradient: LinearGradient(colors: banner.colors),
+                decoration: _socialBannerDecoration(
+                  banner,
+                  customBannerUrl: card.bannerCustomUrl,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1615,6 +1939,20 @@ class _FriendProfilePageState extends State<FriendProfilePage> {
                         height: 1.45,
                       ),
                     ),
+                    if (card.occupation.isNotEmpty ||
+                        card.institution.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        [
+                          if (card.occupation.isNotEmpty) card.occupation,
+                          if (card.institution.isNotEmpty) card.institution,
+                        ].join(' · '),
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.78),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -1623,13 +1961,54 @@ class _FriendProfilePageState extends State<FriendProfilePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        LiquidPillBadge(
+                          label: 'Racha ${card.bestStreak} d',
+                          icon: Icons.local_fire_department_rounded,
+                          tint: MobileTokens.amber,
+                        ),
+                        LiquidPillBadge(
+                          label: '${card.achievementsCount} logros',
+                          icon: Icons.emoji_events_outlined,
+                          tint: MobileTokens.emerald,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
                     if (card.showcaseBadges.isNotEmpty) ...[
+                      const Eyebrow('Medallas destacadas'),
+                      const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
                         runSpacing: 6,
                         children: [
                           for (final b in card.showcaseBadges)
-                            Chip(label: Text(b.title)),
+                            LiquidPillBadge(
+                              label: b.title,
+                              icon: Icons.verified_rounded,
+                              tint: banner.accent,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    if (card.unlockedBadges.isNotEmpty) ...[
+                      Eyebrow(
+                        'Colección de medallas (${card.unlockedBadges.length})',
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          for (final b in card.unlockedBadges)
+                            LiquidPillBadge(
+                              label: b.title,
+                              icon: Icons.military_tech_rounded,
+                            ),
                         ],
                       ),
                       const SizedBox(height: 14),
@@ -1644,22 +2023,40 @@ class _FriendProfilePageState extends State<FriendProfilePage> {
                     else
                       for (final h in card.sharedHabits)
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: Row(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: Text(
-                                  h.name,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      h.name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                  Text(
+                                    '${amount(h.valueToday)}/${amount(h.targetValue)} ${h.unit}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: context.color('muted'),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              Text(
-                                '${amount(h.valueToday)}/${amount(h.targetValue)} ${h.unit}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: context.color('muted'),
+                              const SizedBox(height: 4),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(6),
+                                child: LinearProgressIndicator(
+                                  value: h.targetValue <= 0
+                                      ? 0
+                                      : (h.valueToday / h.targetValue).clamp(
+                                          0.0,
+                                          1.0,
+                                        ),
+                                  minHeight: 5,
                                 ),
                               ),
                             ],
@@ -1671,32 +2068,112 @@ class _FriendProfilePageState extends State<FriendProfilePage> {
             ],
           ),
         ),
+        if (card.recentPosts.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          const Eyebrow('Publicaciones recientes'),
+          const SizedBox(height: 10),
+          for (final post in card.recentPosts) ...[
+            _FeedPostCard(post: post, model: model),
+            const SizedBox(height: 12),
+          ],
+        ],
         const SizedBox(height: 16),
-        FilledButton.icon(
-          onPressed: model.socialBusy
-              ? null
-              : () => _showNudgeDialog(
-                  context,
-                  model,
-                  recipientId: card.id,
-                  recipientName: card.displayName,
-                ),
-          icon: const Icon(Icons.bolt_rounded),
-          label: const Text('Enviar ánimo'),
-        ),
-        const SizedBox(height: 10),
-        OutlinedButton.icon(
-          onPressed: model.socialBusy
-              ? null
-              : () async {
-                  final ok = await model.removeFriendById(card.id);
-                  if (ok && context.mounted) {
-                    Navigator.pop(context);
-                  }
-                },
-          icon: const Icon(Icons.person_remove_outlined),
-          label: const Text('Eliminar de mis amigos'),
-        ),
+        if (card.relation == 'self')
+          FilledButton.icon(
+            onPressed: () {
+              Navigator.pop(context);
+              showPrototypePage(
+                context,
+                SocialProfileEditorPage(profile: card),
+              );
+            },
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('Editar tarjeta'),
+          )
+        else if (card.relation == 'incoming' && card.friendshipId != null)
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              FilledButton(
+                onPressed: model.socialBusy
+                    ? null
+                    : () async {
+                        final ok = await model.respondToFriendRequest(
+                          card.friendshipId!,
+                          'accept',
+                        );
+                        if (ok && mounted) await _fetchProfile();
+                      },
+                child: const Text('Aceptar'),
+              ),
+              OutlinedButton(
+                onPressed: model.socialBusy
+                    ? null
+                    : () async {
+                        final ok = await model.respondToFriendRequest(
+                          card.friendshipId!,
+                          'decline',
+                        );
+                        if (ok && mounted) await _fetchProfile();
+                      },
+                child: const Text('Rechazar'),
+              ),
+            ],
+          )
+        else if (card.relation == 'outgoing')
+          OutlinedButton(
+            onPressed: model.socialBusy || card.friendshipId == null
+                ? null
+                : () async {
+                    final ok = await model.respondToFriendRequest(
+                      card.friendshipId!,
+                      'cancel',
+                    );
+                    if (ok && mounted) await _fetchProfile();
+                  },
+            child: const Text('Cancelar solicitud'),
+          )
+        else if (card.relation == 'none')
+          FilledButton.icon(
+            onPressed: model.socialBusy
+                ? null
+                : () async {
+                    final ok = await model.sendFriendRequestByCodeOrId(
+                      targetId: card.id,
+                    );
+                    if (ok && mounted) await _fetchProfile();
+                  },
+            icon: const Icon(Icons.person_add_alt_1_rounded),
+            label: const Text('Conectar'),
+          )
+        else ...[
+          FilledButton.icon(
+            onPressed: model.socialBusy
+                ? null
+                : () => _showNudgeDialog(
+                    context,
+                    model,
+                    recipientId: card.id,
+                    recipientName: card.displayName,
+                  ),
+            icon: const Icon(Icons.bolt_rounded),
+            label: const Text('Enviar ánimo'),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: model.socialBusy
+                ? null
+                : () async {
+                    final ok = await model.removeFriendById(card.id);
+                    if (ok && context.mounted) {
+                      Navigator.pop(context);
+                    }
+                  },
+            icon: const Icon(Icons.person_remove_outlined),
+            label: const Text('Eliminar de mis amigos'),
+          ),
+        ],
       ],
     );
   }
@@ -2093,6 +2570,7 @@ Future<void> _showNudgeDialog(
   PrototypeModel model, {
   required String recipientId,
   required String recipientName,
+  String? challengeId,
 }) async {
   final controller = TextEditingController(
     text: '¡Vamos con todo hoy en tu rutina!',
@@ -2101,10 +2579,32 @@ Future<void> _showNudgeDialog(
     context: context,
     builder: (dialogContext) => AlertDialog(
       title: Text('Enviar ánimo a $recipientName'),
-      content: TextField(
-        controller: controller,
-        maxLength: 200,
-        decoration: const InputDecoration(labelText: 'Mensaje'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final preset in const [
+                '¡Vamos con todo hoy en tu rutina!',
+                '¡Excelente racha, sigue así!',
+                '¡Un paso más hoy!',
+              ])
+                ActionChip(
+                  label: Text(preset),
+                  onPressed: () => controller.text = preset,
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: controller,
+            maxLength: 200,
+            decoration: const InputDecoration(labelText: 'Mensaje'),
+          ),
+        ],
       ),
       actions: [
         TextButton(
@@ -2122,6 +2622,7 @@ Future<void> _showNudgeDialog(
   if (message != null && context.mounted) {
     final ok = await model.sendNudgeToFriend(
       recipientId: recipientId,
+      challengeId: challengeId,
       message: message,
     );
     if (context.mounted) {

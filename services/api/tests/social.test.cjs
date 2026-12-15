@@ -134,6 +134,7 @@ test('social friends, challenges, privacy-by-default, reactions, and leaderboard
   const profA = await req(aliceToken, 'PUT', '/social/profile', {
     displayName: 'Alicia Ramírez',
     bio: 'Amante de la lectura y caminata.',
+    avatarDataUrl: 'https://lh3.googleusercontent.com/a/avatar=s256-c',
     bannerPreset: 'laser-cobalt',
     showcaseBadges: [{ id: 'streak-7', title: 'Semana imparable', icon: 'tendencia' }],
     level: 6,
@@ -143,6 +144,14 @@ test('social friends, challenges, privacy-by-default, reactions, and leaderboard
   });
   assert.equal(profA.status, 200);
   assert.match(profA.json.friendCode, /^QC-[A-Z0-9]{6}$/);
+  assert.equal(profA.json.avatarDataUrl, 'https://lh3.googleusercontent.com/a/avatar=s256-c');
+
+  // Non-HTTPS avatar URLs are ignored and do not overwrite valid HTTPS avatars.
+  const profAInsecure = await req(aliceToken, 'PUT', '/social/profile', {
+    avatarDataUrl: 'http://insecure.example/avatar.png',
+  });
+  assert.equal(profAInsecure.status, 200);
+  assert.equal(profAInsecure.json.avatarDataUrl, 'https://lh3.googleusercontent.com/a/avatar=s256-c');
 
   const profB = await req(bobToken, 'PUT', '/social/profile', {
     displayName: 'Roberto Morales',

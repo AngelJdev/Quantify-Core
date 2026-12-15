@@ -223,6 +223,7 @@ class PrototypeModel extends ChangeNotifier {
   List<ApiSocialProfileCard> socialSearchResults = const [];
   bool socialSearching = false;
   String? _syncedIdentityKey;
+  final Set<String> _dismissedNudgeIds = <String>{};
 
   List<AssistantMessageItem> get assistantMessages =>
       List.unmodifiable(_assistantMessages);
@@ -250,6 +251,93 @@ class PrototypeModel extends ChangeNotifier {
         .where((c) => c.status == 'active' && c.myStatus == 'invited')
         .length;
     return overview.incomingRequests.length + invites;
+  }
+
+  List<ApiSocialNudge> get incomingNudges {
+    final overview = socialOverview;
+    if (!isConnected || overview == null) return const [];
+    return overview.nudges
+        .where((n) => n.recipientId == overview.profile.id)
+        .toList(growable: false);
+  }
+
+  ApiSocialNudge? get activeNudgeAlert {
+    for (final nudge in incomingNudges) {
+      if (!_dismissedNudgeIds.contains(nudge.id)) return nudge;
+    }
+    return null;
+  }
+
+  int get unreadNudgesCount => incomingNudges
+      .where((n) => !_dismissedNudgeIds.contains(n.id))
+      .length;
+
+  void dismissNudge(String id) {
+    _dismissedNudgeIds.add(id);
+    _safeNotify();
+  }
+
+  List<ApiSocialBadge> computedUnlockedBadges({
+    required int bestStreak,
+    required int completedCount,
+    ApiSocialOverview? overview,
+  }) {
+    final badges = <ApiSocialBadge>[];
+    if (_habits.isNotEmpty) {
+      badges.add(
+        const ApiSocialBadge(
+          id: 'first-habit',
+          title: 'Primer hábito',
+          icon: 'habitos',
+        ),
+      );
+    }
+    if (completedCount > 0) {
+      badges.add(
+        const ApiSocialBadge(
+          id: 'early-bird',
+          title: 'Madrugador',
+          icon: 'fuego',
+        ),
+      );
+    }
+    if (bestStreak >= 7) {
+      badges.add(
+        const ApiSocialBadge(
+          id: 'streak-7',
+          title: 'Semana imparable',
+          icon: 'tendencia',
+        ),
+      );
+    }
+    if (bestStreak >= 30 || completedCount >= 30) {
+      badges.add(
+        const ApiSocialBadge(
+          id: 'consistency-30',
+          title: 'Constancia 30d',
+          icon: 'confirmado',
+        ),
+      );
+    }
+    if ((overview?.friends.isNotEmpty ?? false)) {
+      badges.add(
+        const ApiSocialBadge(
+          id: 'social-team',
+          title: 'Red activa',
+          icon: 'amigos',
+        ),
+      );
+    }
+    if ((overview?.challenges.any((c) => c.status == 'completed') ?? false)) {
+      badges.add(
+        const ApiSocialBadge(
+          id: 'challenge-win',
+          title: 'Reto superado',
+          icon: 'trofeo',
+        ),
+      );
+    }
+    return badges;
   }
 
   bool isHabitShared(String habitId) =>
@@ -907,8 +995,20 @@ class PrototypeModel extends ChangeNotifier {
           bestStreak > overview.profile.bestStreak ||
           derivedLevel > overview.profile.level ||
           derivedXp > overview.profile.xp;
+      final unlocked = computedUnlockedBadges(
+        bestStreak: bestStreak,
+        completedCount: completedCount,
+        overview: overview,
+      );
+      final needsBadgesSync =
+          unlocked.length > overview.profile.unlockedBadges.length ||
+          unlocked.length > overview.profile.achievementsCount;
 
-      if (needsName || needsAvatar || needsEmailSync || needsStatsSync) {
+      if (needsName ||
+          needsAvatar ||
+          needsEmailSync ||
+          needsStatsSync ||
+          needsBadgesSync) {
         try {
           final updatedCard = await api.updateSocialProfile(
             displayName: needsName ? identity.displayName : null,
@@ -919,6 +1019,8 @@ class PrototypeModel extends ChangeNotifier {
                 : null,
             level: derivedLevel > overview.profile.level ? derivedLevel : null,
             xp: derivedXp > overview.profile.xp ? derivedXp : null,
+            unlockedBadges: needsBadgesSync ? unlocked : null,
+            achievementsCount: needsBadgesSync ? unlocked.length : null,
           );
           if (_disposed) return;
           _syncedIdentityKey = identityKey;
@@ -1058,8 +1160,19 @@ class PrototypeModel extends ChangeNotifier {
   Future<bool> sendFriendRequestByCodeOrId({
     String? friendCode,
     String? targetId,
+    String? query,
   }) => _runSocialMutation((api) async {
-    await api.sendFriendRequest(friendCode: friendCode, targetId: targetId);
+    final trimmedCode = friendCode?.trim();
+    final trimmedQuery = query?.trim();
+    final isEmailInCode =
+        trimmedCode != null && trimmedCode.contains('@');
+    await api.sendFriendRequest(
+      friendCode: isEmailInCode ? null : trimmedCode,
+      targetId: targetId,
+      query: trimmedQuery?.isNotEmpty == true
+          ? trimmedQuery
+          : (isEmailInCode ? trimmedCode : null),
+    );
     socialSearchResults = const [];
   });
 
@@ -1135,6 +1248,7 @@ class PrototypeModel extends ChangeNotifier {
     String body = '',
     String? habitName,
     String? metricLabel,
+    String? imageDataUrl,
   }) => _runSocialMutation((api) async {
     await api.publishSocialFeedPost(
       kind: kind,
@@ -1142,13 +1256,86 @@ class PrototypeModel extends ChangeNotifier {
       body: body,
       habitName: habitName,
       metricLabel: metricLabel,
+      imageDataUrl: imageDataUrl,
     );
   });
 
-  Future<bool> toggleReaction(String postId, String emoji) =>
-      _runSocialMutation((api) async {
-        await api.toggleSocialReaction(postId: postId, emoji: emoji);
-      });
+  Future<bool> toggleReaction(String postId, String emoji) async {
+    final api = _api;
+    if (api == null || socialBusy) return false;
+    final previous = socialOverview;
+    if (previous != null) {
+      final updatedFeed = previous.feed
+          .map((post) {
+            if (post.id != postId) return post;
+            final counts = Map<String, int>.from(post.reactionCounts);
+            final hadSame = post.myReaction == emoji;
+            if (post.myReaction != null &&
+                counts.containsKey(post.myReaction)) {
+              final cur = counts[post.myReaction!] ?? 0;
+              counts[post.myReaction!] = cur > 0 ? cur - 1 : 0;
+            }
+            if (!hadSame) {
+              counts[emoji] = (counts[emoji] ?? 0) + 1;
+            }
+            return ApiSocialFeedPost(
+              id: post.id,
+              authorId: post.authorId,
+              authorName: post.authorName,
+              authorAvatarDataUrl: post.authorAvatarDataUrl,
+              authorBannerPreset: post.authorBannerPreset,
+              authorLevel: post.authorLevel,
+              kind: post.kind,
+              title: post.title,
+              body: post.body,
+              habitName: post.habitName,
+              metricLabel: post.metricLabel,
+              imageDataUrl: post.imageDataUrl,
+              createdAt: post.createdAt,
+              reactionCounts: Map.unmodifiable(counts),
+              myReaction: hadSame ? null : emoji,
+              comments: post.comments,
+            );
+          })
+          .toList(growable: false);
+      socialOverview = ApiSocialOverview(
+        profile: previous.profile,
+        friends: previous.friends,
+        incomingRequests: previous.incomingRequests,
+        outgoingRequests: previous.outgoingRequests,
+        leaderboard: previous.leaderboard,
+        challenges: previous.challenges,
+        feed: updatedFeed,
+        nudges: previous.nudges,
+        sharedHabitIds: previous.sharedHabitIds,
+      );
+      _safeNotify();
+    }
+
+    socialBusy = true;
+    socialError = null;
+    try {
+      await api.toggleSocialReaction(postId: postId, emoji: emoji);
+      return true;
+    } on MobileApiException catch (error) {
+      if (!_disposed) {
+        socialOverview = previous;
+        socialError = error.userMessage;
+      }
+      return false;
+    } on Exception {
+      if (!_disposed) {
+        socialOverview = previous;
+        socialError = 'No se pudo actualizar la reacción.';
+      }
+      return false;
+    } finally {
+      if (!_disposed) {
+        socialBusy = false;
+        _safeNotify();
+      }
+    }
+  }
 
   Future<bool> commentOnPost(String postId, String body) =>
       _runSocialMutation((api) async {

@@ -98,12 +98,7 @@ class TodayPage extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         const _SyncStatusBanner(),
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: MobileTokens.laserBlue,
-            borderRadius: BorderRadius.circular(28),
-          ),
+        LiquidHeroCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -204,63 +199,94 @@ class HabitTile extends StatelessWidget {
   const HabitTile({super.key, required this.habit});
   final PrototypeHabit habit;
   @override
-  Widget build(BuildContext context) => LiquidSurface(
-    padding: EdgeInsets.zero,
-    child: InkWell(
-      borderRadius: BorderRadius.circular(28),
-      onTap: () => showPrototypePage(context, HabitDetail(id: habit.id)),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(15),
-                color: context.color('icon').withValues(alpha: .12),
+  Widget build(BuildContext context) {
+    final model = PrototypeScope.of(context);
+    final shared = model.isConnected && model.isHabitShared(habit.id);
+    return LiquidSurface(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(28),
+        onTap: () => showPrototypePage(context, HabitDetail(id: habit.id)),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(15),
+                  color: context.color('icon').withValues(alpha: .12),
+                ),
+                child: Icon(habit.icon, color: context.color('icon')),
               ),
-              child: Icon(habit.icon, color: context.color('icon')),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    habit.name,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    habit.archived
-                        ? 'Archivado'
-                        : habit.paused
-                        ? 'En pausa'
-                        : '${amount(habit.value)} / ${amount(habit.target)} ${habit.unit}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: context.color('muted'),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      habit.name,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 5),
+                    Text(
+                      habit.archived
+                          ? 'Archivado'
+                          : habit.paused
+                          ? 'En pausa'
+                          : '${amount(habit.value)} / ${amount(habit.target)} ${habit.unit}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: context.color('muted'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Icon(
-              habit.progress == 1
-                  ? Icons.check_circle_rounded
-                  : Icons.chevron_right_rounded,
-              color: habit.progress == 1
-                  ? MobileTokens.emerald
-                  : context.color('muted'),
-              size: 22,
-            ),
-          ],
+              if (model.isConnected && !habit.archived)
+                IconButton(
+                  tooltip: 'Privacidad social del hábito',
+                  onPressed: model.socialBusy
+                      ? null
+                      : () async {
+                          final ok = await model.toggleHabitSharing(
+                            habit.id,
+                            !shared,
+                          );
+                          if (!context.mounted) return;
+                          if (!ok && model.socialError != null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(model.socialError!)),
+                            );
+                          }
+                        },
+                  icon: Icon(
+                    shared
+                        ? Icons.public_rounded
+                        : Icons.lock_outline_rounded,
+                    size: 19,
+                    color: shared
+                        ? MobileTokens.emerald
+                        : context.color('muted'),
+                  ),
+                ),
+              const SizedBox(width: 4),
+              Icon(
+                habit.progress == 1
+                    ? Icons.check_circle_rounded
+                    : Icons.chevron_right_rounded,
+                color: habit.progress == 1
+                    ? MobileTokens.emerald
+                    : context.color('muted'),
+                size: 22,
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 enum _HabitFilter { active, paused, archived }
@@ -330,29 +356,15 @@ class _HabitsPageState extends State<HabitsPage> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(16),
-                child: Wrap(
-                  spacing: 10,
-                  children: [
-                    ChoiceChip(
-                      label: const Text('En tu rutina'),
-                      selected: _filter == _HabitFilter.active,
-                      onSelected: (_) =>
-                          setState(() => _filter = _HabitFilter.active),
-                    ),
-                    ChoiceChip(
-                      label: const Text('En pausa'),
-                      selected: _filter == _HabitFilter.paused,
-                      onSelected: (_) =>
-                          setState(() => _filter = _HabitFilter.paused),
-                    ),
-                    ChoiceChip(
-                      label: const Text('Archivados'),
-                      selected: _filter == _HabitFilter.archived,
-                      onSelected: (_) =>
-                          setState(() => _filter = _HabitFilter.archived),
-                    ),
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                child: LiquidSegmentedControl<_HabitFilter>(
+                  segments: const [
+                    (value: _HabitFilter.active, label: 'En tu rutina', icon: null),
+                    (value: _HabitFilter.paused, label: 'En pausa', icon: null),
+                    (value: _HabitFilter.archived, label: 'Archivados', icon: null),
                   ],
+                  selected: _filter,
+                  onChanged: (value) => setState(() => _filter = value),
                 ),
               ),
               Expanded(
@@ -501,6 +513,24 @@ class HabitDetail extends StatelessWidget {
                   'Privado por defecto. Si lo activas, tus amigos aceptados verán este hábito en tu tarjeta social.',
                 ),
               ),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: model.socialBusy
+                  ? null
+                  : () => showPrototypePage(
+                      context,
+                      PublishPostPage(
+                        initialHabitName: habit.name,
+                        initialTitle: habit.progress >= 1
+                            ? 'Completé ${habit.name} hoy'
+                            : 'Avance en ${habit.name}',
+                        initialMetric:
+                            '${amount(habit.value)}/${amount(habit.target)} ${habit.unit}',
+                      ),
+                    ),
+              icon: const Icon(Icons.campaign_outlined),
+              label: const Text('Impulsar en el muro social'),
             ),
             const SizedBox(height: 10),
           ],
@@ -1021,20 +1051,13 @@ class _ProgressPageState extends State<ProgressPage> {
         ),
         const SizedBox(height: 20),
         const _SyncStatusBanner(),
-        Wrap(
-          spacing: 8,
-          children: [
-            ChoiceChip(
-              label: const Text('Semana'),
-              selected: !_month,
-              onSelected: (_) => setState(() => _month = false),
-            ),
-            ChoiceChip(
-              label: const Text('Mes'),
-              selected: _month,
-              onSelected: (_) => setState(() => _month = true),
-            ),
+        LiquidSegmentedControl<bool>(
+          segments: const [
+            (value: false, label: 'Semana', icon: null),
+            (value: true, label: 'Mes', icon: null),
           ],
+          selected: _month,
+          onChanged: (value) => setState(() => _month = value),
         ),
         const SizedBox(height: 20),
         LiquidSurface(

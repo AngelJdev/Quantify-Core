@@ -630,4 +630,8 @@ class MobileSessionScope extends InheritedNotifier<MobileSession> {
   static MobileSession of(BuildContext context) => context
       .dependOnInheritedWidgetOfExactType<MobileSessionScope>()!
       .notifier!;
+
+  static MobileSession? maybeOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<MobileSessionScope>()
+      ?.notifier;
 }

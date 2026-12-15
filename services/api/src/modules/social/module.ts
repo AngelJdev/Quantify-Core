@@ -61,6 +61,27 @@ function cleanText(val: unknown, fallback = '', maxLen = 240): string {
   return val.trim().slice(0, maxLen);
 }
 
+/** Accepts either inline base64 data:image URIs or sanitized HTTPS OIDC avatar URLs. */
+function sanitizeAvatarInput(raw: unknown): string | null | undefined {
+  if (raw === null) return null;
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('data:image/')) {
+    return trimmed.slice(0, 350_000);
+  }
+  if (trimmed.length > 0 && trimmed.length <= 2048 && trimmed.startsWith('https://')) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === 'https:' && parsed.host.length > 0 && !parsed.username && !parsed.password) {
+        return trimmed;
+      }
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
 @Injectable()
 export class SocialService {
   constructor(private readonly db: Database) {}
@@ -236,12 +257,7 @@ export class SocialService {
       typeof body.bannerPreset === 'string' && BANNER_PRESETS.has(body.bannerPreset)
         ? body.bannerPreset
         : undefined;
-    const avatarDataUrl =
-      body.avatarDataUrl === null
-        ? null
-        : typeof body.avatarDataUrl === 'string' && body.avatarDataUrl.startsWith('data:image/')
-          ? body.avatarDataUrl.slice(0, 350_000)
-          : undefined;
+    const avatarDataUrl = sanitizeAvatarInput(body.avatarDataUrl);
     const bannerCustomUrl =
       body.bannerCustomUrl === null
         ? null
