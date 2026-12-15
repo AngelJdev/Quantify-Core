@@ -233,7 +233,7 @@ void main() {
   );
 
   testWidgets(
-    'bienvenida separada, navegación de cuatro destinos y creación local',
+    'bienvenida separada, navegación de cinco destinos y creación local',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -251,6 +251,13 @@ void main() {
       await tester.tap(find.text('Progreso'));
       await tester.pumpAndSettle();
       expect(find.text('Observa tu constancia'), findsOneWidget);
+      await tester.tap(find.text('Amigos'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Red social disponible solo con cuenta conectada.'),
+        findsOneWidget,
+      );
+      expect(find.text('Iniciar sesión o crear cuenta'), findsOneWidget);
       await tester.tap(find.text('IA hábitos'));
       await tester.pumpAndSettle();
       expect(
@@ -320,7 +327,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    for (final destination in ['Progreso', 'IA hábitos', 'Perfil']) {
+    for (final destination in ['Progreso', 'Amigos', 'IA hábitos', 'Perfil']) {
       await tester.tap(find.text(destination));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

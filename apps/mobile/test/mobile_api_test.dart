@@ -42,6 +42,7 @@ class _FakeBackendTransport implements MobileHttpTransport {
 
   final List<Map<String, dynamic>> habits = [];
   final Map<String, List<Map<String, dynamic>>> checkInsByHabit = {};
+  final Set<String> sharedHabitIds = <String>{};
 
   MobileHttpResponse _json(int status, Object payload, {String type = 'application/json'}) =>
       MobileHttpResponse(
@@ -381,6 +382,67 @@ class _FakeBackendTransport implements MobileHttpTransport {
         'contextUsed': includeCtx,
         'generatedAt': '2026-11-24T18:15:00.000Z',
       });
+    }
+
+    if (method == 'GET' && path == '/api/v1/social/overview') {
+      return _json(200, {
+        'profile': {
+          'id': '11111111-1111-4111-8111-111111111111',
+          'friendCode': 'QC-TEST01',
+          'displayName': 'Usuario Quantify',
+          'bio': 'Construyendo hábitos sostenibles un día a la vez.',
+          'occupation': '',
+          'institution': '',
+          'avatarDataUrl': null,
+          'bannerPreset': 'aurora-obsidian',
+          'bannerCustomUrl': null,
+          'showcaseBadges': <Object>[],
+          'level': 1,
+          'xp': 0,
+          'achievementsCount': 0,
+          'bestStreak': 0,
+        },
+        'friends': <Object>[],
+        'incomingRequests': <Object>[],
+        'outgoingRequests': <Object>[],
+        'leaderboard': <Object>[],
+        'challenges': <Object>[],
+        'feed': <Object>[],
+        'nudges': <Object>[],
+        'sharedHabitIds': sharedHabitIds.toList(growable: false),
+      });
+    }
+
+    if (method == 'PUT' && path == '/api/v1/social/profile') {
+      return _json(200, {
+        'id': '11111111-1111-4111-8111-111111111111',
+        'friendCode': 'QC-TEST01',
+        'displayName': decoded?['displayName'] ?? 'Usuario Quantify',
+        'bio': decoded?['bio'] ?? 'Construyendo hábitos sostenibles un día a la vez.',
+        'occupation': decoded?['occupation'] ?? '',
+        'institution': decoded?['institution'] ?? '',
+        'avatarDataUrl': decoded?['avatarDataUrl'],
+        'bannerPreset': decoded?['bannerPreset'] ?? 'aurora-obsidian',
+        'bannerCustomUrl': null,
+        'showcaseBadges': decoded?['showcaseBadges'] ?? <Object>[],
+        'level': decoded?['level'] ?? 1,
+        'xp': decoded?['xp'] ?? 0,
+        'achievementsCount': decoded?['achievementsCount'] ?? 0,
+        'bestStreak': decoded?['bestStreak'] ?? 0,
+      });
+    }
+
+    if (method == 'PUT' &&
+        path.startsWith('/api/v1/social/habits/') &&
+        path.endsWith('/share')) {
+      final segments = path.split('/');
+      final habitId = segments[segments.length - 2];
+      if (decoded?['shared'] == true) {
+        sharedHabitIds.add(habitId);
+      } else {
+        sharedHabitIds.remove(habitId);
+      }
+      return _json(200, {'sharedHabitIds': sharedHabitIds.toList(growable: false)});
     }
 
     throw StateError('Unhandled route: $method $uri');
