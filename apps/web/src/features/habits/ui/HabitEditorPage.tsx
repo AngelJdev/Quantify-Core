@@ -235,6 +235,8 @@ function Editor({
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    // Safari no enfoca un botón al pulsarlo; sin esto la hoja no devuelve el foco al abrirla desde aquí.
+    (e.nativeEvent as SubmitEvent).submitter?.focus();
     const next = validateDraft(draft);
     setErrors(next);
     if (Object.keys(next).length) {
@@ -351,7 +353,7 @@ function Editor({
             </div>
             <div className="qc-field-group">
               <label htmlFor="habit-unit">Unidad</label>
-              <select
+              <span className="qc-select"><select
                 id="habit-unit"
                 value={draft.dto.unit}
                 onChange={(e) => update({ unit: e.target.value })}
@@ -363,7 +365,7 @@ function Editor({
                 <option value="páginas">páginas</option>
                 <option value="km">kilómetros</option>
                 <option value="horas">horas</option>
-              </select>
+              </select></span>
             </div>
           </div>
 
@@ -479,7 +481,7 @@ function Editor({
           <div className="qc-form-row-2">
             <div className="qc-field-group">
               <label htmlFor="habit-moment">Momento del día</label>
-              <select
+              <span className="qc-select"><select
                 id="habit-moment"
                 value={draft.detail}
                 onChange={(e) => updateDraft({ ...draft, detail: e.target.value })}
@@ -495,11 +497,11 @@ function Editor({
                 ].map((m) => (
                   <option key={m}>{m}</option>
                 ))}
-              </select>
+              </select></span>
             </div>
             <div className="qc-field-group">
               <label htmlFor="habit-color">Color del hábito</label>
-              <select
+              <span className="qc-select"><select
                 id="habit-color"
                 value={draft.color}
                 onChange={(e) =>
@@ -512,7 +514,7 @@ function Editor({
                 <option value="blue">Laser Blue</option>
                 <option value="cyan">Electric Cyan</option>
                 <option value="emerald">Emerald</option>
-              </select>
+              </select></span>
             </div>
           </div>
 

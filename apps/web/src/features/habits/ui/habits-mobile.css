@@ -45,8 +45,27 @@
     min-height: var(--qc-touch-target);
     min-width: 0;
   }
-  .qc-habit-editor-form select {
+  /* WebKit ignora la altura de un <select> nativo: con apariencia propia sí la respeta. El chevron lo pinta el contenedor. */
+  .qc-habit-editor-form .qc-select {
+    position: relative;
+    display: block;
+  }
+  .qc-habit-editor-form .qc-select select {
+    appearance: none;
     min-height: var(--qc-touch-target);
+    padding-inline-end: 2.5rem !important;
+  }
+  .qc-habit-editor-form .qc-select::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 1.1rem;
+    top: 50%;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: solid var(--qc-muted);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
   }
   .qc-habit-editor-form .qc-preset-chip {
     min-height: var(--qc-touch-target);

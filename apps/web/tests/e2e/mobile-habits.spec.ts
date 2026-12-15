@@ -14,7 +14,7 @@ test("pluraliza la cantidad: +1 vaso, +5 min", async ({ page }) => {
   await expect(page.getByRole("button", { name: /\+1 vasos/ })).toHaveCount(0);
 });
 
-test("formulario: objetivos táctiles, sin desbordes y acciones sobre la barra inferior", async ({ page, browserName }) => {
+test("formulario: objetivos táctiles, sin desbordes y acciones sobre la barra inferior", async ({ page }) => {
   for (const w of [320, 390, 430]) {
     await page.setViewportSize({ width: w, height: 844 });
     await page.goto("/nuevo");
@@ -24,8 +24,7 @@ test("formulario: objetivos táctiles, sin desbordes y acciones sobre la barra i
   const small = await page
     .locator(".qc-habit-editor-form :is(button, .qc-day-tile, select, input:not([type=checkbox]))")
     .evaluateAll((els) => els.filter((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.height < 43.5; }).map((e) => e.outerHTML.slice(0, 70) + Math.round(e.getBoundingClientRect().height)));
-  // Safari de escritorio ignora la altura de un <select> nativo; en iOS/Android sí se respeta (verificar en dispositivo).
-  expect(browserName === "webkit" ? small.filter((h) => !h.startsWith("<select")) : small).toEqual([]);
+  expect(small).toEqual([]);
   const save = page.getByRole("button", { name: "Previsualizar hábito" });
   const nav = (await page.getByRole("navigation", { name: "Navegación móvil" }).boundingBox())!;
   const box = (await save.boundingBox())!;
@@ -75,4 +74,31 @@ test("axe en /habitos y /nuevo", async ({ page }) => {
     await page.locator("h1").waitFor();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   }
+});
+
+test("navegar dentro de la app con cambios conserva el borrador al volver", async ({ page }) => {
+  await page.goto("/nuevo");
+  await page.getByLabel("Nombre del hábito").fill("Borrador a salvo");
+  await page.getByLabel("Nombre del hábito").blur(); // con el campo enfocado la barra inferior está oculta
+  await page.getByRole("navigation", { name: "Navegación móvil" }).getByRole("link", { name: "Progreso" }).click();
+  await expect(page).toHaveURL(/\/analisis/);
+  await page.goto("/nuevo");
+  await expect(page.getByLabel("Nombre del hábito")).toHaveValue("Borrador a salvo");
+});
+
+test("estado vacío del listado ofrece volver a activos y crear", async ({ page }) => {
+  await page.goto("/habitos");
+  await page.getByRole("button", { name: "Archivados" }).click();
+  await expect(page.getByText("Todavía no hay hábitos en este estado")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Crear hábito" })).toBeVisible();
+});
+
+test("escritorio: la previsualización usa BottomSheet y el pie no es fijo", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/nuevo");
+  await page.getByLabel("Nombre del hábito").fill("Escritorio");
+  await page.getByRole("button", { name: "Previsualizar hábito" }).click();
+  await expect(page.getByRole("dialog", { name: "Así se verá tu hábito" })).toBeVisible();
+  await page.getByRole("button", { name: "Seguir editando" }).click();
+  await expect(page.locator(".qc-editor-footer")).toHaveCSS("position", "static");
 });

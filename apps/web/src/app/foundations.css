@@ -47,3 +47,14 @@
     font-size: var(--qc-text-control);
   }
 }
+
+/* Etiquetas que no deben partirse: "100 %" en barras y "Hábito:" junto a su selector (auditoría de Fase 0). */
+@media (max-width: 800px) {
+  .qc-bar-fill > i {
+    white-space: nowrap;
+  }
+  .island-content label:has(> select) > .caption {
+    flex: none;
+    white-space: nowrap;
+  }
+}
