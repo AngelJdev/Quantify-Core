@@ -58,3 +58,10 @@ Marca ✔/✘ y anota modelo de iPhone e iOS.
 18. Claro y oscuro (ajustes del sistema): contraste legible en Hoy, Hábitos y formulario.
 
 Android: pendiente (sin dispositivo).
+
+### Fase 4A: PWA instalada (puntos adicionales para iPhone)
+19. PWA instalada en tema claro: la hora y los iconos de la barra de estado se leen sobre la banda azul; en oscuro, sobre la banda oscura.
+20. Notch/Dynamic Island: la cabecera no queda bajo la isla; en horizontal tampoco bajo los laterales.
+21. Al abrir la PWA, el aviso "ya funciona sin conexión" dura ~5 s y se puede tocar el contenido que queda bajo él.
+22. Al arrastrar hacia abajo en la parte superior no hay rebote que desmonte la cabecera.
+23. Color de la barra del sistema (Android/Chrome) cambia al alternar el tema.

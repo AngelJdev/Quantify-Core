@@ -254,3 +254,24 @@
   display: inline;
   font-size: inherit;
 }
+
+/* PWA instalada (standalone): la barra de estado translúcida de iOS deja ver lo que haya bajo la zona segura.
+   Una banda del color del tema mantiene legible la hora y los iconos en claro y oscuro (solo existe si hay zona segura superior). */
+@media (display-mode: standalone) {
+  html {
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: var(--qc-safe-top);
+    z-index: 200;
+    pointer-events: none;
+    background: #275bc0;
+  }
+  [data-qc-theme="dark"] body::before {
+    background: #0b0f17;
+  }
+}
