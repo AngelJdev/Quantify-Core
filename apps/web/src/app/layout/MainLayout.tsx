@@ -1,5 +1,6 @@
 import { useDemo } from "@/app/DemoProvider";
 import { OutboxPanel } from "@/app/pwa/OutboxPanel";
+import { ConnectionStatus } from "@/app/pwa/ConnectionStatus";
 import { evaluateAllAchievements } from "@/features/achievements/data/achievements";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -457,12 +458,7 @@ export function MainLayout() {
               </Link>
             )}
           </div>
-          {!online && (
-            <p className="form-note" role="status">
-              Sin conexión. Puedes consultar lo cargado; los cambios requieren
-              red.
-            </p>
-          )}
+          <ConnectionStatus />
           <div className="island-scene" key={pathname}>
             <Outlet />
           </div>
